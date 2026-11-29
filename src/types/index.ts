@@ -454,11 +454,14 @@ export interface VideoCreativeAudit {
   };
 }
 
+export type ViralTrendCategory = 'all' | 'massive_viral' | 'breakout_gem';
+
 export interface ViralRecommendedVideo {
   id: string;
   platform: VideoPlatform;
   title: string;
   creator: string;
+  creatorFollowers?: string;
   videoUrl?: string;
   embedUrl?: string;
   coverUrl: string;
@@ -468,6 +471,8 @@ export interface ViralRecommendedVideo {
   nicheLabel: string;
   viewsCount: string;
   likesCount: string;
+  trendCategory: 'massive_viral' | 'breakout_gem';
+  breakoutRatioBadge?: string;
   hook0to3s: {
     hookText: string;
     hookType: string;
@@ -475,5 +480,6 @@ export interface ViralRecommendedVideo {
   };
   keyTakeaway: string;
   remixFormula: string;
+  noviceProTip?: string;
 }
 

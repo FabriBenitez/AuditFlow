@@ -3,21 +3,23 @@
 import React, { useState } from 'react';
 import { 
   Play, 
-  Pause,
   Sparkles, 
   Flame, 
   Eye, 
   Heart, 
   X, 
-  Compass, 
   Zap, 
   Check, 
   Copy,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  HelpCircle,
+  Smartphone,
+  TrendingUp,
+  Award
 } from 'lucide-react';
 import { CURATED_VIRAL_BENCHMARKS } from '@/lib/viralRecommendationsData';
-import { ViralRecommendedVideo, ContentPillarType, BusinessArchetype } from '@/types';
+import { ViralRecommendedVideo, ContentPillarType, BusinessArchetype, ViralTrendCategory } from '@/types';
 
 function TikTokIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -38,7 +40,7 @@ function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
 }
 
 const PILLAR_FILTERS: { id: ContentPillarType | 'all'; label: string; icon: string }[] = [
-  { id: 'all', label: 'Todos', icon: '🌟' },
+  { id: 'all', label: 'Todos los Pilares', icon: '🌟' },
   { id: 'entertainment', label: 'Entretenimiento', icon: '🚀' },
   { id: 'education', label: 'Educación', icon: '💡' },
   { id: 'storytelling', label: 'Narración', icon: '🤝' },
@@ -54,7 +56,14 @@ const NICHE_FILTERS: { id: BusinessArchetype | 'all'; label: string }[] = [
   { id: 'b2b_services_high_ticket', label: '💼 B2B High-Ticket' },
 ];
 
+const TREND_CATEGORY_FILTERS: { id: ViralTrendCategory; label: string; badge: string; desc: string }[] = [
+  { id: 'all', label: 'Ver Todo', badge: 'Radar Completo', desc: 'Catálogo de virales masivos y gemas breakout.' },
+  { id: 'breakout_gem', label: '💎 Gemas Breakout (Cuentas Pequeñas)', badge: 'Para Novatos', desc: 'Creadores de < 1.000 seguidores con 100k+ vistas. Triunfaron por formato, no por fama.' },
+  { id: 'massive_viral', label: '🔥 Virales Masivos (1M+ vistas)', badge: 'Tendencia Consolidada', desc: 'Videos millonarios con ganchos masivos que marcan tendencia en la industria.' },
+];
+
 export function ViralRadarFeed() {
+  const [selectedCategory, setSelectedCategory] = useState<ViralTrendCategory>('all');
   const [selectedPillar, setSelectedPillar] = useState<ContentPillarType | 'all'>('all');
   const [selectedNiche, setSelectedNiche] = useState<BusinessArchetype | 'all'>('all');
 
@@ -72,6 +81,7 @@ export function ViralRadarFeed() {
   const [copied, setCopied] = useState(false);
 
   const filteredVideos = CURATED_VIRAL_BENCHMARKS.filter((item) => {
+    if (selectedCategory !== 'all' && item.trendCategory !== selectedCategory) return false;
     if (selectedPillar !== 'all' && item.pillar !== selectedPillar) return false;
     if (selectedNiche !== 'all' && item.niche !== selectedNiche) return false;
     return true;
@@ -120,29 +130,75 @@ export function ViralRadarFeed() {
   };
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto pb-28 px-2 sm:px-4 mt-1">
+    <div className="space-y-6 max-w-5xl mx-auto pb-28 px-2 sm:px-4 mt-1">
       
-      {/* Header Compacto Optimizado para Móvil */}
-      <div className="rounded-2xl sm:rounded-3xl border border-neutral-800 bg-neutral-900/90 p-4 sm:p-6 backdrop-blur-xl shadow-xl">
-        <div className="flex items-center justify-between gap-2 mb-2">
+      {/* Header Compacto con Inteligencia de Tendencias */}
+      <div className="rounded-2xl sm:rounded-3xl border border-neutral-800 bg-neutral-900/95 p-4 sm:p-6 backdrop-blur-xl shadow-xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            RADAR VIRAL EN VIVO
+            RADAR VIRAL TIKTOK + REELS
           </div>
           <span className="text-xs text-neutral-400 font-mono">
-            {filteredVideos.length} videos
+            {filteredVideos.length} videos auditados
           </span>
         </div>
 
-        <h2 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight">
-          Recomendaciones de Videos Virales
-        </h2>
-        <p className="text-xs sm:text-sm text-neutral-400 mt-1 leading-relaxed">
-          Tocá cualquier video para reproducirlo verticalmente en 9:16 y usá su gancho de 0 a 3s adaptado a tu negocio.
-        </p>
+        <div>
+          <h2 className="text-lg sm:text-2xl font-black text-white tracking-tight">
+            Inteligencia Viral: Qué Está Funcionando Ahora
+          </h2>
+          <p className="text-xs sm:text-sm text-neutral-400 mt-1 leading-relaxed">
+            Analizamos videos virales reales y descubrimos el patrón exacto que hace que el algoritmo los recomiende.
+          </p>
+        </div>
+
+        {/* SELECTOR MAESTRO: Virales Masivos vs Gemas Breakout */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-neutral-800/80">
+          {TREND_CATEGORY_FILTERS.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`p-3 rounded-xl text-left transition-all btn-press border ${
+                  isSelected
+                    ? 'bg-gradient-to-r from-cyan-950/60 to-purple-950/60 border-cyan-500 text-white shadow-md'
+                    : 'bg-black/40 border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-neutral-300'}`}>
+                    {cat.label}
+                  </span>
+                  <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${
+                    isSelected ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-neutral-800 text-neutral-400'
+                  }`}>
+                    {cat.badge}
+                  </span>
+                </div>
+                <p className="text-[10px] text-neutral-400 leading-tight">
+                  {cat.desc}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* BANNER EDUCATIVO PARA EL NOVATO: El Secreto del Ratio de Viralidad */}
+        {selectedCategory === 'breakout_gem' && (
+          <div className="p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-800/50 flex items-start gap-2.5 animate-in fade-in">
+            <Award className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-cyan-200 leading-snug">
+              <strong className="text-white block mb-0.5">💡 ¿Por qué estas gemas son oro para un novato?</strong>
+              Si una cuenta con 400 seguidores logra 280.000 vistas, demuestra que el video triunfó 
+              <strong> 100% por el formato y gancho visual</strong>, no por la fama del creador. Copiar esta estructura te da las mayores probabilidades de explotar.
+            </div>
+          </div>
+        )}
 
         {/* Filtros de Pilares (Scroll horizontal táctil) */}
-        <div className="mt-4 pt-3 border-t border-neutral-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
           {PILLAR_FILTERS.map((p) => {
             const isSelected = selectedPillar === p.id;
             return (
@@ -163,7 +219,7 @@ export function ViralRadarFeed() {
         </div>
 
         {/* Filtros de Rubro (Scroll horizontal táctil) */}
-        <div className="mt-2 flex items-center gap-1 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
           {NICHE_FILTERS.map((n) => {
             const isSelected = selectedNiche === n.id;
             return (
@@ -183,7 +239,7 @@ export function ViralRadarFeed() {
         </div>
       </div>
 
-      {/* Lista de Videos en Feed Vertical (Estilo Reels/TikTok) */}
+      {/* Grid de Videos en Feed Vertical 9:16 */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredVideos.map((video) => {
           const isPlaying = playingVideoId === video.id;
@@ -192,12 +248,11 @@ export function ViralRadarFeed() {
           return (
             <div
               key={video.id}
-              className="rounded-2xl sm:rounded-3xl border border-neutral-800 bg-neutral-900/80 overflow-hidden flex flex-col justify-between shadow-lg"
+              className="rounded-2xl sm:rounded-3xl border border-neutral-800 bg-neutral-900/90 overflow-hidden flex flex-col justify-between shadow-lg hover:border-neutral-700 transition-colors"
             >
-              {/* Visor de Video 9:16 o Portada */}
-              <div className="relative aspect-[9/14] bg-black overflow-hidden flex items-center justify-center">
+              {/* Visor de Video 9:14 o Portada */}
+              <div className="relative aspect-[9/13] bg-black overflow-hidden flex items-center justify-center">
                 {isPlaying ? (
-                  // Video en reproducción directa inline
                   video.videoUrl ? (
                     <video
                       src={video.videoUrl}
@@ -216,7 +271,6 @@ export function ViralRadarFeed() {
                     />
                   )
                 ) : (
-                  // Portada previa con botón de play gigante
                   <div 
                     className="relative w-full h-full cursor-pointer group"
                     onClick={() => togglePlayInline(video.id)}
@@ -236,8 +290,8 @@ export function ViralRadarFeed() {
                     </div>
 
                     {/* Badges superiores */}
-                    <div className="absolute top-3 inset-x-3 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/75 backdrop-blur-md text-white border border-neutral-700">
+                    <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-1">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/80 backdrop-blur-md text-white border border-neutral-700">
                         {video.platform === 'tiktok' ? (
                           <><TikTokIcon className="w-3 h-3 text-cyan-400" /> TikTok</>
                         ) : (
@@ -250,6 +304,15 @@ export function ViralRadarFeed() {
                       </span>
                     </div>
 
+                    {/* Badge de Ratio Breakout o Masa */}
+                    {video.breakoutRatioBadge && (
+                      <div className="absolute top-11 inset-x-3">
+                        <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-black/80 backdrop-blur-md border border-neutral-700 text-amber-300">
+                          {video.breakoutRatioBadge}
+                        </span>
+                      </div>
+                    )}
+
                     {/* Métricas inferiores */}
                     <div className="absolute bottom-3 inset-x-3 flex items-center justify-between text-xs text-white font-mono">
                       <div className="flex items-center gap-3">
@@ -260,7 +323,9 @@ export function ViralRadarFeed() {
                           <Heart className="w-3.5 h-3.5 text-pink-400" /> {video.likesCount}
                         </span>
                       </div>
-                      <span className="text-[11px] text-neutral-300 font-sans">@{video.creator}</span>
+                      <span className="text-[11px] text-neutral-300 font-sans truncate max-w-[120px]">
+                        @{video.creator} {video.creatorFollowers ? `(${video.creatorFollowers})` : ''}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -277,33 +342,46 @@ export function ViralRadarFeed() {
                 </button>
               )}
 
-              {/* Datos & Desglose de Gancho (Hook) */}
+              {/* Desglose de Por Qué Funcionó */}
               <div className="p-4 space-y-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                  <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                     {video.pillarLabel}
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-400 bg-neutral-800 px-1.5 py-0.5 rounded">
+                    {video.trendCategory === 'breakout_gem' ? 'Gema Breakout' : 'Tendencia Viral'}
                   </span>
                 </div>
 
-                <h3 className="text-sm font-bold text-white line-clamp-2">
+                <h3 className="text-sm font-bold text-white line-clamp-2 leading-snug">
                   {video.title}
                 </h3>
 
-                {/* Caja de Hook */}
-                <div className="p-3 rounded-xl bg-black/50 border border-neutral-800 text-xs space-y-1.5">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 block">
-                    ⚡ Gancho 0 a 3s ({video.hook0to3s.hookType}):
-                  </span>
-                  <p className="font-semibold text-white italic text-xs leading-snug">
-                    "{video.hook0to3s.hookText}"
+                {/* Caja de Hook Detallada */}
+                <div className="p-3 rounded-xl bg-black/50 border border-neutral-800 text-xs space-y-2">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 block mb-0.5">
+                      ⚡ Gancho 0 a 3s ({video.hook0to3s.hookType}):
+                    </span>
+                    <p className="font-semibold text-white italic text-xs leading-snug">
+                      "{video.hook0to3s.hookText}"
+                    </p>
+                  </div>
+
+                  <p className="text-[11px] text-neutral-400 leading-relaxed border-t border-neutral-800 pt-1.5">
+                    💡 <strong>Por qué el algoritmo lo premia:</strong> {video.hook0to3s.whyItHooked}
                   </p>
-                  <p className="text-[11px] text-neutral-400 leading-relaxed pt-1">
-                    💡 <strong>Por qué se viralizó:</strong> {video.hook0to3s.whyItHooked}
-                  </p>
+
+                  {video.noviceProTip && (
+                    <div className="p-2 rounded-lg bg-indigo-950/40 border border-indigo-800/40 text-[11px] text-indigo-300 flex items-start gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-indigo-400 shrink-0 mt-0.5" />
+                      <span><strong>Consejo para celular:</strong> {video.noviceProTip}</span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Botón Desplegable de Adaptación a Mi Marca */}
+                {/* Botón Adaptador a Mi Marca */}
                 <button
                   type="button"
                   onClick={() => toggleRemix(video.id)}
@@ -314,15 +392,16 @@ export function ViralRadarFeed() {
                   }`}
                 >
                   <Zap className="w-3.5 h-3.5 fill-white" />
-                  <span>{isRemixOpen ? 'Ocultar Adaptador' : 'Adaptar a Mi Marca'}</span>
+                  <span>{isRemixOpen ? 'Ocultar Adaptador' : '🚀 Replicar Formato con mi Producto'}</span>
                   {isRemixOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </button>
 
-                {/* Formulario y Guión de Adaptación Inline */}
+                {/* Panel de Adaptación Inline */}
                 {isRemixOpen && (
-                  <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-800/50 space-y-2.5 animate-in fade-in duration-200">
-                    <div className="text-[11px] font-bold text-purple-300">
-                      Adaptar esta estructura a lo que vendés:
+                  <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-800/50 space-y-3 animate-in fade-in duration-200">
+                    <div className="text-[11px] font-bold text-purple-300 flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                      Adaptador Inmediato para Novatos:
                     </div>
 
                     <div className="flex gap-1.5">
@@ -330,7 +409,7 @@ export function ViralRadarFeed() {
                         type="text"
                         value={userProductName}
                         onChange={(e) => setUserProductName(e.target.value)}
-                        placeholder="Nombre de tu producto o servicio..."
+                        placeholder="Escribí tu producto o servicio..."
                         className="flex-1 px-3 py-2 rounded-lg bg-black/60 border border-purple-700/60 text-xs text-white placeholder-neutral-500 focus:outline-none"
                       />
                       <button
@@ -338,27 +417,27 @@ export function ViralRadarFeed() {
                         onClick={() => handleGenerateCustomRemix(video)}
                         className="px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shrink-0"
                       >
-                        Crear
+                        Generar
                       </button>
                     </div>
 
                     {generatedScript && (
                       <div className="pt-2 space-y-2 border-t border-purple-800/40 text-xs">
-                        <div>
-                          <span className="text-[10px] uppercase font-bold text-purple-300 block">
-                            Tu Frase de Gancho (Decí esto a cámara):
+                        <div className="p-2.5 rounded-lg bg-black/40 border border-purple-900/50">
+                          <span className="text-[10px] uppercase font-bold text-amber-300 block mb-0.5">
+                            Tu Frase de Gancho Exacta (Decí esto a cámara):
                           </span>
-                          <p className="font-bold text-white italic text-xs mt-0.5">
+                          <p className="font-bold text-white italic text-xs">
                             {generatedScript.hook}
                           </p>
                         </div>
 
                         <div className="space-y-1">
                           <span className="text-[10px] uppercase font-bold text-neutral-400 block">
-                            Guión paso a paso:
+                            Tomas a grabar con tu celular:
                           </span>
                           {generatedScript.steps.map((st, i) => (
-                            <p key={i} className="text-neutral-300 text-[11px]">
+                            <p key={i} className="text-neutral-300 text-[11px] bg-neutral-900/60 p-1.5 rounded border border-neutral-800">
                               {st}
                             </p>
                           ))}
@@ -367,12 +446,12 @@ export function ViralRadarFeed() {
                         <button
                           type="button"
                           onClick={copyScriptToClipboard}
-                          className="w-full py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-medium flex items-center justify-center gap-1.5"
+                          className="w-full py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
                         >
                           {copied ? (
-                            <><Check className="w-3.5 h-3.5 text-emerald-400" /> Copiado</>
+                            <><Check className="w-3.5 h-3.5 text-emerald-400" /> ¡Guión Copiado al Portapapeles!</>
                           ) : (
-                            <><Copy className="w-3.5 h-3.5" /> Copiar Guión</>
+                            <><Copy className="w-3.5 h-3.5" /> Copiar Guión y Tomas</>
                           )}
                         </button>
                       </div>

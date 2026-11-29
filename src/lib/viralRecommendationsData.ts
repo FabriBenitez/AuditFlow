@@ -1,11 +1,15 @@
 import { ViralRecommendedVideo } from '@/types';
 
 export const CURATED_VIRAL_BENCHMARKS: ViralRecommendedVideo[] = [
+  // ==========================================
+  // VIRALES MASIVOS (TENDENCIAS CONSOLIDADAS)
+  // ==========================================
   {
     id: 'viral-1',
     platform: 'tiktok',
     title: 'Desafío interactivo de escaneo visual con gamificación y repetición',
-    creator: 'tiktok',
+    creator: 'gadget.zone',
+    creatorFollowers: '1.2M',
     viewsCount: '2.4M',
     likesCount: '390k',
     coverUrl: 'https://images.unsplash.com/photo-1612287233202-094e9f743ee8?auto=format&fit=crop&w=600&q=80',
@@ -15,19 +19,23 @@ export const CURATED_VIRAL_BENCHMARKS: ViralRecommendedVideo[] = [
     pillarLabel: 'Entretenimiento (Alcance)',
     niche: 'ecommerce_physical',
     nicheLabel: 'E-Commerce / Productos',
+    trendCategory: 'massive_viral',
+    breakoutRatioBadge: '🔥 Tendencia Masiva (140% Retención Algorítmica)',
     hook0to3s: {
       hookText: '¿Cuántos detalles ocultos podés encontrar antes de que termine el audio?',
       hookType: 'Reto Visual de Búsqueda Interactiva (Pattern Interrupt)',
       whyItHooked: 'Obliga al espectador a pausar el video o verlo 3 veces seguidas para contar, disparando la métrica de retención del algoritmo al 140%.'
     },
     keyTakeaway: 'No muestres tu producto de forma aburrida; escondelo en una dinámica de juego o búsqueda rápida de 10 segundos.',
-    remixFormula: 'Grabá un plano cenital (desde arriba) con 5 productos sobre la mesa. Decí el hook en el segundo 1 y retá a tu audiencia a comentar el detalle secreto.'
+    remixFormula: 'Grabá un plano cenital (desde arriba) con 5 productos sobre la mesa. Decí el hook en el segundo 1 y retá a tu audiencia a comentar el detalle secreto.',
+    noviceProTip: 'Poné tu celular boca abajo sobre un vaso o caja para lograr un plano cenital estable sin necesidad de comprar trípode.'
   },
   {
     id: 'viral-2',
     platform: 'instagram',
     title: 'El atajo secreto de productividad que el 95% de los negocios desconoce',
     creator: 'growth.scale',
+    creatorFollowers: '680k',
     viewsCount: '1.8M',
     likesCount: '210k',
     coverUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80',
@@ -37,41 +45,23 @@ export const CURATED_VIRAL_BENCHMARKS: ViralRecommendedVideo[] = [
     pillarLabel: 'Educación (Valor)',
     niche: 'saas_tech_digital',
     nicheLabel: 'SaaS / Servicios Digitales',
+    trendCategory: 'massive_viral',
+    breakoutRatioBadge: '🔥 Gran Escala B2B (32% Ratio Guardados)',
     hook0to3s: {
       hookText: 'Si todavía hacés esto manual en 2026, estás perdiendo 3 horas por día...',
       hookType: 'Dolor Agudo de Pérdida de Tiempo + Solución 1 Clic',
       whyItHooked: 'Ataca un dolor tangible (perder horas) y promete un truco que se resuelve en pantalla en menos de 15 segundos.'
     },
     keyTakeaway: 'Los tutoriales virales no explican teoría: van directo al botón o truco exacto en los primeros 2 segundos.',
-    remixFormula: 'Compartí pantalla de tu software o servicio resolviendo en 3 clics el dolor de cabeza más recurrente de tus clientes.'
-  },
-  {
-    id: 'viral-3',
-    platform: 'tiktok',
-    title: 'La historia real de cómo abrí mi local cuando todos me decían que iba a quebrar',
-    creator: 'cafeboutique.ar',
-    viewsCount: '940k',
-    likesCount: '125k',
-    coverUrl: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80',
-    videoUrl: '/videos/pillar-storytelling.mp4',
-    embedUrl: 'https://www.tiktok.com/embed/v2/7106594312292453675',
-    pillar: 'storytelling',
-    pillarLabel: 'Narración (Confianza / Founder)',
-    niche: 'personal_brand_creator',
-    nicheLabel: 'Creator Founder / Marca Personal',
-    hook0to3s: {
-      hookText: 'Mi papá me dijo que no renunciara a mi trabajo de oficina. Hoy cumplimos 1 año.',
-      hookType: 'Vulnerabilidad del Underdog + Desafío Superado',
-      whyItHooked: 'Genera empatía humana inmediata. La gente no compra marcas frías, compra la lucha y perseverancia del creador detrás.'
-    },
-    keyTakeaway: 'Contar tus errores, dudas o el momento más difícil genera 10 veces más conexión y confianza que un anuncio publicitario.',
-    remixFormula: 'Cámara en mano tipo selfie a 40cm, luz natural. Contá el día que casi tirás la toalla antes de lograr tu primera venta importante.'
+    remixFormula: 'Compartí pantalla de tu software o servicio resolviendo en 3 clics el dolor de cabeza más recurrente de tus clientes.',
+    noviceProTip: 'Grabá tu pantalla con OBS o Loom en vertical (1080x1920) y hacé zoom digital al botón clave en los primeros 3 segundos.'
   },
   {
     id: 'viral-4',
     platform: 'tiktok',
     title: 'Prueba de impacto y resistencia extrema: ¿Realmente sirve este producto?',
     creator: 'gadgetarmor',
+    creatorFollowers: '850k',
     viewsCount: '3.6M',
     likesCount: '480k',
     coverUrl: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80',
@@ -81,19 +71,23 @@ export const CURATED_VIRAL_BENCHMARKS: ViralRecommendedVideo[] = [
     pillarLabel: 'Conversión (Venta Inmediata)',
     niche: 'ecommerce_physical',
     nicheLabel: 'E-Commerce Físico',
+    trendCategory: 'massive_viral',
+    breakoutRatioBadge: '🔥 Prueba de Choque Masiva (3.6M)',
     hook0to3s: {
       hookText: 'Tiré mi celular desde 2 metros de altura para comprobar si esta funda es real o humo.',
       hookType: 'Demostración de Choque con Riesgo Percibido',
       whyItHooked: 'El espectador no puede apartar la mirada porque hay algo valioso en juego en el primer segundo.'
     },
     keyTakeaway: 'Para vender en redes no hagas un pitch de ventas: poné a prueba tu producto frente al lente sin cortes de cámara.',
-    remixFormula: 'Someté tu producto a la prueba más extrema de durabilidad, velocidad o eficacia. El resultado es tu argumento de venta irrebatible.'
+    remixFormula: 'Someté tu producto a la prueba más extrema de durabilidad, velocidad o eficacia. El resultado es tu argumento de venta irrebatible.',
+    noviceProTip: 'Cero cortes en la caída: la continuidad del plano demuestra que no hay trucos de edición y genera confianza total.'
   },
   {
     id: 'viral-5',
     platform: 'instagram',
     title: 'El audio táctil crujiente de 5cm que hipnotiza sin música de fondo',
     creator: 'burger.house',
+    creatorFollowers: '490k',
     viewsCount: '4.2M',
     likesCount: '580k',
     coverUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=600&q=80',
@@ -103,34 +97,124 @@ export const CURATED_VIRAL_BENCHMARKS: ViralRecommendedVideo[] = [
     pillarLabel: 'Entretenimiento (Sensorial / ASMR)',
     niche: 'local_gastro_retail',
     nicheLabel: 'Local / Gastronomía',
+    trendCategory: 'massive_viral',
+    breakoutRatioBadge: '🔥 Sensorial Puro (4.2M vistas)',
     hook0to3s: {
       hookText: 'Subí el volumen y escuchá este crujido antes de que sigas bajando el feed...',
       hookType: 'Interrupción Auditiva con Audio Táctil Puro',
       whyItHooked: 'Rompe la saturación de voces y músicas trending con un sonido ultra nítido y cercano que despierta apetito sensorial.'
     },
     keyTakeaway: 'El microfonito corbatero pegado al objeto o ingrediente genera 3x más retención que cualquier voz en off explicativa.',
-    remixFormula: 'Pegá el micrófono a 5cm de tu producto mientras lo abrís, cortás o aplicás. Cero música, 100% sonido ambiente crujiente.'
+    remixFormula: 'Pegá el micrófono a 5cm de tu producto mientras lo abrís, cortás o aplicás. Cero música, 100% sonido ambiente crujiente.',
+    noviceProTip: 'Usá los auriculares con cable de tu celular como micrófono de contacto colocándolos bien pegados a la mesa.'
+  },
+
+  // ==========================================
+  // GEMAS EMERGENTES / BREAKOUT (CUENTAS PEQUEÑAS)
+  // ¡Ideal para novatos! Se viralizaron por formato, no por seguidores.
+  // ==========================================
+  {
+    id: 'breakout-1',
+    platform: 'tiktok',
+    title: 'El error fatal de 5 segundos que arruina el desmolde de tus velas',
+    creator: 'luna.velas.art',
+    creatorFollowers: '420 seguidores',
+    viewsCount: '280k',
+    likesCount: '44k',
+    coverUrl: 'https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&w=600&q=80',
+    videoUrl: '/videos/pillar-education.mp4',
+    embedUrl: 'https://www.tiktok.com/embed/v2/7133742410884812037',
+    pillar: 'education',
+    pillarLabel: 'Educación (Gema Breakout)',
+    niche: 'ecommerce_physical',
+    nicheLabel: 'Artesanías & Deco',
+    trendCategory: 'breakout_gem',
+    breakoutRatioBadge: '💎 Ratio 660x: 420 followers ➔ 280k vistas',
+    hook0to3s: {
+      hookText: 'Si desmoldás tu vela así de rápido, vas a partir la punta el 90% de las veces.',
+      hookType: 'Alerta de Error Frustrante + Corrección en 1 Movimiento',
+      whyItHooked: 'Muestra el molde de silicona a 3cm de la cámara rompiéndose en el segundo 1. La frustración compartida retuvo al público.'
+    },
+    keyTakeaway: 'Los creadores pequeños explotan cuando muestran el ERROR primero y la solución después en cámara macro.',
+    remixFormula: 'Filmá el peor error que comete la gente al usar o hacer tu producto. Mostrá el fallo en 1.5s y después enseñá la forma correcta.',
+    noviceProTip: 'Acercá la lente del celular a 10cm y tocá la pantalla para fijar el foco (bloqueo AE/AF). Así se ve nítido como de estudio.'
   },
   {
-    id: 'viral-6',
+    id: 'breakout-2',
     platform: 'instagram',
-    title: 'La regla de oro para filtrar clientes tóxicos antes de firmar contrato',
-    creator: 'agencyscaling.b2b',
-    viewsCount: '780k',
-    likesCount: '89k',
-    coverUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80',
-    videoUrl: '/videos/pillar-conversion.mp4',
-    embedUrl: 'https://www.instagram.com/reel/C_q8XqXsq7c/embed/captioned/',
-    pillar: 'conversion',
-    pillarLabel: 'Conversión (High-Ticket)',
+    title: 'La cláusula en letra chica que tu inquilino o casero no quiere que leas',
+    creator: 'abogada.pyme.ar',
+    creatorFollowers: '580 seguidores',
+    viewsCount: '340k',
+    likesCount: '52k',
+    coverUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80',
+    videoUrl: '/videos/pillar-education.mp4',
+    embedUrl: 'https://www.instagram.com/reel/C-xyz123/embed/',
+    pillar: 'education',
+    pillarLabel: 'Educación (Gema Breakout)',
     niche: 'b2b_services_high_ticket',
-    nicheLabel: 'Servicios B2B & Consultoría',
+    nicheLabel: 'Servicios Profesionales',
+    trendCategory: 'breakout_gem',
+    breakoutRatioBadge: '💎 Ratio 586x: 580 followers ➔ 340k vistas',
     hook0to3s: {
-      hookText: 'Si un prospecto te hace esta pregunta en la llamada inicial, no le cobres: salí corriendo.',
-      hookType: 'Consejo Anti-Intuitivo de Alta Autoridad',
-      whyItHooked: 'Posiciona al creador como un experto cotizado que elige con quién trabajar, activando el principio de escasez.'
+      hookText: 'Frená todo antes de firmar cualquier contrato este mes: mirá el renglón 14.',
+      hookType: 'Urgencia Legal de Alto Riesgo con Documento Físico',
+      whyItHooked: 'Hoja de papel real con resaltador flúor amarillo en el segundo 0.5. No hubo introducción ni presentación aburrida.'
     },
-    keyTakeaway: 'Enseñar qué NO hacer demuestra 5 veces más madurez profesional que prometer resultados mágicos.',
-    remixFormula: 'Mirá a cámara con seriedad y revelá la señal de alarma ("red flag") que cualquier persona en tu rubro debería evitar.'
+    keyTakeaway: 'Los servicios profesionales no se viralizan hablando de títulos universitarios; se viralizan salvando a la gente de perder dinero.',
+    remixFormula: 'Imprimí un documento, contrato o presupuesto. Resaltá con marcador un punto crítico y decí el gancho directo sin decir hola.',
+    noviceProTip: 'Poné tu teléfono en modo vertical apoyado en una taza frente a una ventana para que la luz ilumine la hoja de forma pareja.'
+  },
+  {
+    id: 'breakout-3',
+    platform: 'tiktok',
+    title: 'Le tiramos café hirviendo a este buzo blanco para ver si el repelente funciona',
+    creator: 'urbandrop_lab',
+    creatorFollowers: '750 seguidores',
+    viewsCount: '410k',
+    likesCount: '63k',
+    coverUrl: 'https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=600&q=80',
+    videoUrl: '/videos/pillar-conversion.mp4',
+    embedUrl: 'https://www.tiktok.com/embed/v2/7106594312292453675',
+    pillar: 'conversion',
+    pillarLabel: 'Conversión (Gema Breakout)',
+    niche: 'ecommerce_physical',
+    nicheLabel: 'Moda & Indumentaria',
+    trendCategory: 'breakout_gem',
+    breakoutRatioBadge: '💎 Ratio 546x: 750 followers ➔ 410k vistas',
+    hook0to3s: {
+      hookText: 'Dicen que es imposible que un buzo blanco repela el café... vamos a comprobarlo.',
+      hookType: 'Desafío Escéptico de Producto en Riesgo',
+      whyItHooked: 'Vaso de café inclinándose sobre la tela en el segundo 0.8. El espectador espera el desastre y se sorprende al ver que resbala.'
+    },
+    keyTakeaway: 'Poner en peligro tu propio producto genera el doble de retención que cualquier modelo posando con él.',
+    remixFormula: 'Buscá la objeción o duda más grande que tienen sobre tu producto y hacé una prueba extrema en los primeros 2 segundos.',
+    noviceProTip: 'Grabá la acción en cámara lenta (120fps o 60fps) si tu celular lo permite para que el líquido o impacto se vea cinematográfico.'
+  },
+  {
+    id: 'breakout-4',
+    platform: 'tiktok',
+    title: 'Por qué renuncié a mi empleo de oficina para abrir un taller desde mi cocina',
+    creator: 'fundador.indie',
+    creatorFollowers: '310 seguidores',
+    viewsCount: '190k',
+    likesCount: '27k',
+    coverUrl: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80',
+    videoUrl: '/videos/pillar-storytelling.mp4',
+    embedUrl: 'https://www.tiktok.com/embed/v2/7106594312292453675',
+    pillar: 'storytelling',
+    pillarLabel: 'Narración (Gema Breakout)',
+    niche: 'personal_brand_creator',
+    nicheLabel: 'Creator Founder',
+    trendCategory: 'breakout_gem',
+    breakoutRatioBadge: '💎 Ratio 612x: 310 followers ➔ 190k vistas',
+    hook0to3s: {
+      hookText: 'Mi jefe me dijo que duraba 2 meses si renunciaba. Hoy despaché mi pedido número 500.',
+      hookType: 'Revancha Constructiva del Emprendedor (Underdog)',
+      whyItHooked: 'Muestra la mesada llena de cajas con etiquetas de envío mientras habla con voz tranquila y honesta a cámara.'
+    },
+    keyTakeaway: 'La autenticidad sin maquillaje vence a la producción de agencia: la gente quiere ver la trinchera real del negocio.',
+    remixFormula: 'Contá la frase escéptica que alguien te dijo al empezar mientras mostrás cómo estás trabajando hoy en tu espacio real.',
+    noviceProTip: 'Mirá directo al lente de la cámara (el circulito negro), no a tu cara en la pantalla. Así generás contacto visual real con el espectador.'
   }
 ];

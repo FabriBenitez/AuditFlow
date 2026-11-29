@@ -21,7 +21,13 @@ import {
   BookOpen, 
   HeartHandshake, 
   ShoppingBag,
-  Sparkles
+  Sparkles,
+  Smartphone,
+  AlertTriangle,
+  Lightbulb,
+  Zap,
+  TrendingUp,
+  Award
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -615,6 +621,91 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
                 </span>
               </div>
 
+            </div>
+          </div>
+
+          {/* ======================================================== */}
+          {/* SECCIÓN ESPECIAL: ANATOMÍA VIRAL PARA CREADORES NOVATOS  */}
+          {/* ======================================================== */}
+          <div className="mt-8 pt-6 border-t border-slate-200/90 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                  <Lightbulb className="w-4 h-4" />
+                </span>
+                <div>
+                  <h4 className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-1.5">
+                    Anatomía Viral para Novatos: Por Qué Este Video Explotó
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Instrucciones directas para replicar este formato con la cámara de tu celular, sin gastar en equipo profesional.
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-white shrink-0 self-start sm:self-auto">
+                <Smartphone className="w-3 h-3 text-cyan-400" /> GUÍA DE RODAJE
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              
+              {/* Tarjeta 1: La Interrupción de Patrón (0-3s) */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                  <span className="flex items-center gap-1.5 text-rose-600 font-mono">
+                    <Zap className="w-3.5 h-3.5" /> 1. Gancho Físico (0-3s)
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">Detener el scroll</span>
+                </div>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  {currentItem.referenceVideo?.hookExplanation || 'El video inicia con un movimiento físico o primer plano sin rodeos. En redes no se saluda: se muestra la consecuencia o el objeto en el segundo 0.5.'}
+                </p>
+                <div className="pt-2 border-t border-slate-200 text-[11px] text-indigo-700 font-medium">
+                  👉 <strong>Tu toma con celular:</strong> Apoyá el teléfono a la altura del objeto y empezá el video ya en movimiento, nunca quieto ni con pausas.
+                </div>
+              </div>
+
+              {/* Tarjeta 2: Retención Algorítmica (3-15s) */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                  <span className="flex items-center gap-1.5 text-indigo-600 font-mono">
+                    <TrendingUp className="w-3.5 h-3.5" /> 2. Retención (3-15s)
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">Mantener la vista</span>
+                </div>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  {currentItem.referenceVideo?.whyItWorked || 'La atención se sostiene porque cambia el encuadre o muestra una prueba rápida antes de que el usuario se aburra.'}
+                </p>
+                <div className="pt-2 border-t border-slate-200 text-[11px] text-indigo-700 font-medium">
+                  👉 <strong>Corte en CapCut:</strong> Cortá cada 2 segundos o aplicá un ligero zoom digital (1.1x) en las frases clave para refrescar el ojo del espectador.
+                </div>
+              </div>
+
+              {/* Tarjeta 3: Truco Psicológico para Comentarios y Ventas */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+                  <span className="flex items-center gap-1.5 text-emerald-600 font-mono">
+                    <Award className="w-3.5 h-3.5" /> 3. Detonante Viral
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">Comentarios & Guardados</span>
+                </div>
+                <p className="text-xs text-slate-700 leading-relaxed">
+                  El algoritmo de TikTok y Reels premia videos que se guardan o debaten en comentarios. Este video lo logra ofreciendo una solución que nadie recuerda de memoria.
+                </p>
+                <div className="pt-2 border-t border-slate-200 text-[11px] text-emerald-700 font-medium">
+                  👉 <strong>Llamado de baja fricción:</strong> No pidas "comprame en el link". Pedí comentar una palabra clave para enviarles el checklist por mensaje directo.
+                </div>
+              </div>
+
+            </div>
+
+            {/* Alerta de Error Común del Novato */}
+            <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-900 leading-snug">
+                <strong>❌ Error número 1 que arruina el video de un novato:</strong> Empezar diciendo <em>"Hola a todos, hoy les vengo a hablar de mi producto..."</em> o poner una cortina animada con logo. 
+                El usuario promedio decide si se queda en <strong>0.8 segundos</strong>. Empezá diciendo directo tu frase de gancho: <strong className="underline">"{currentItem.hook0to3s.spokenText.slice(0, 60)}..."</strong>.
+              </div>
             </div>
           </div>
         </motion.div>
