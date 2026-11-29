@@ -28,6 +28,9 @@ export interface ProductInput {
   imagePreviewUrl?: string;
   digitalDetails?: DigitalServiceDetails;
   selectedArchetype?: CreatorArchetypeId;
+  competitorProfile?: string; // ej: "@nike", "https://instagram.com/cuenta"
+  referenceVideoUrl?: string; // ej: un video específico de TikTok o Reel
+  detectedNiche?: string;
 }
 
 // ==========================================
@@ -83,6 +86,11 @@ export interface FourPillarsPlan {
   entityType: ProductType;
   creatorArchetype: CreatorArchetypeId;
   createdAt: string;
+  detectedNiche?: string;
+  nicheLabel?: string;
+  nicheEmoji?: string;
+  competitorProfile?: string;
+  referenceVideoSource?: 'niche_curated' | 'custom_video' | 'competitor_profile';
   entertainment: PillarVideoItem;
   education: PillarVideoItem;
   storytelling: PillarVideoItem;

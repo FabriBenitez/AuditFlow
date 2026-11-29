@@ -344,11 +344,27 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
       {/* Top Bar with Project Info & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 rec-dot" />
             <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-slate-500">
-              PLAN DE CONTENIDO SEMANAL 4X4 CON VIDEOS VIRALES
+              PLAN DE CONTENIDO 4X4
             </span>
+            {plan.nicheLabel && (
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1">
+                <span>{plan.nicheEmoji || '🎯'}</span>
+                <span>{plan.nicheLabel}</span>
+              </span>
+            )}
+            {plan.competitorProfile && (
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Modelando: {plan.competitorProfile}
+              </span>
+            )}
+            {plan.referenceVideoSource === 'custom_video' && (
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">
+                Video Personalizado
+              </span>
+            )}
             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border">
               {plan.entityType.toUpperCase()}
             </span>

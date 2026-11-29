@@ -19,6 +19,8 @@ import {
   VideoCreativeAudit
 } from '@/types';
 import { fetchRealInstagramProfile, fetchRealTikTokProfile, RealSocialProfile } from './socialScraper';
+import { getBenchmarkVideoForPillar as getNicheBenchmark, detectNicheFromText, NICHE_DATABASE, BusinessNicheId } from './nicheBenchmarks';
+import { resolveTikTokVideo, resolveInstagramReel, detectVideoPlatform } from './videoResolver';
 
 // Inicializar cliente Gemini con la API Key configurada
 const apiKey = process.env.GEMINI_API_KEY || '';
@@ -1126,6 +1128,42 @@ export async function generateFourPillarsPlanWithGemini(input: ProductInput): Pr
   const isDigital = input.type === 'digital' || input.type === 'service';
   const digitalInfo = input.digitalDetails;
 
+  // 1. Detectar nicho comercial del producto o servicio
+  const detectedNicheId = detectNicheFromText(`${input.name} ${input.description || ''} ${input.detectedNiche || ''}`);
+  const nicheDef = NICHE_DATABASE[detectedNicheId] || NICHE_DATABASE.general_ecommerce;
+
+  // 2. Si el usuario ingresó un video específico de TikTok o Reel
+  let customResolvedVideo: ResolvedVideo | null = null;
+  if (input.referenceVideoUrl && input.referenceVideoUrl.trim()) {
+    try {
+      const platform = detectVideoPlatform(input.referenceVideoUrl);
+      if (platform === 'tiktok') {
+        customResolvedVideo = await resolveTikTokVideo(input.referenceVideoUrl);
+      } else if (platform === 'instagram') {
+        customResolvedVideo = await resolveInstagramReel(input.referenceVideoUrl);
+      }
+    } catch (e) {
+      console.warn('Error resolviendo video personalizado:', e);
+    }
+  }
+
+  // 3. Si el usuario ingresó un perfil de competidor específico
+  let competitorContext = '';
+  if (input.competitorProfile && input.competitorProfile.trim()) {
+    try {
+      const cleanProfile = input.competitorProfile.trim();
+      if (cleanProfile.includes('tiktok.com') || cleanProfile.startsWith('@')) {
+        const profile = await fetchRealTikTokProfile(cleanProfile);
+        if (profile) competitorContext = `PERFIL COMPETIDOR MODELADO: @${profile.username} (${profile.bio}).`;
+      } else {
+        const profile = await fetchRealInstagramProfile(cleanProfile);
+        if (profile) competitorContext = `PERFIL COMPETIDOR MODELADO: @${profile.username} (${profile.bio}).`;
+      }
+    } catch (e) {
+      console.warn('Error resolviendo perfil competidor:', e);
+    }
+  }
+
   const archetypesDict: Record<CreatorArchetypeId, string> = {
     creator_founder: 'Creator Founder (Construye en público, muestra el negocio detrás de escena, decisiones difíciles y visión)',
     industry_specialist: 'Especialista de Nicho (Autoridad implacable, datos duros, desgloses paso a paso y tutoriales de alta densidad)',
@@ -1151,8 +1189,10 @@ Actúas como el Director Creativo de mayor nivel para creadores de video vertica
 
 Tu misión es crear el PLAN ESTRATÉGICO DE LOS 4 PILARES DE REDES SOCIALES para esta oferta:
 Nombre: "${input.name}"
+Nicho Comercial Detectado: ${nicheDef.label}
 Tipo: ${input.type.toUpperCase()}
 Arquetipo de Voz: ${archetypesDict[archetype]}
+${competitorContext}
 
 DETALLE DE LA OFERTA:
 ${entityDescription}
@@ -1229,102 +1269,144 @@ Genera ÚNICAMENTE un objeto JSON válido con esta estructura:
       entityType: input.type,
       creatorArchetype: archetype,
       createdAt: new Date().toISOString(),
+      detectedNiche: detectedNicheId,
+      nicheLabel: nicheDef.label,
+      nicheEmoji: nicheDef.emoji,
+      competitorProfile: input.competitorProfile,
+      referenceVideoSource: customResolvedVideo ? 'custom_video' : input.competitorProfile ? 'competitor_profile' : 'niche_curated',
       entertainment: {
         id: 'pill-ent',
         pillar: 'entertainment',
         pillarLabel: '1. Entretenimiento (Alcance Masivo)',
-        referenceVideo: getBenchmarkVideoForPillar('entertainment'),
+        referenceVideo: getNicheBenchmark('entertainment', detectedNicheId, customResolvedVideo),
         ...parsed.entertainment
       },
       education: {
         id: 'pill-edu',
         pillar: 'education',
         pillarLabel: '2. Educación (Autoridad y Valor)',
-        referenceVideo: getBenchmarkVideoForPillar('education'),
+        referenceVideo: getNicheBenchmark('education', detectedNicheId, customResolvedVideo),
         ...parsed.education
       },
       storytelling: {
         id: 'pill-sto',
         pillar: 'storytelling',
         pillarLabel: '3. Narración (Confianza y Conexión)',
-        referenceVideo: getBenchmarkVideoForPillar('storytelling'),
+        referenceVideo: getNicheBenchmark('storytelling', detectedNicheId, customResolvedVideo),
         ...parsed.storytelling
       },
       conversion: {
         id: 'pill-con',
         pillar: 'conversion',
         pillarLabel: '4. Conversión (Venta y Monetización)',
-        referenceVideo: getBenchmarkVideoForPillar('conversion'),
+        referenceVideo: getNicheBenchmark('conversion', detectedNicheId, customResolvedVideo),
         ...parsed.conversion
       }
     };
   } catch (err) {
     console.warn('Fallback 4 Pilares activado:', err);
-    return getFallbackFourPillarsPlan(input);
+    return getFallbackFourPillarsPlan(input, customResolvedVideo);
   }
 }
 
-export function getBenchmarkVideoForPillar(pillar: ContentPillarType) {
-  switch (pillar) {
-    case 'entertainment':
-      return {
-        platform: 'tiktok' as const,
-        title: 'Reto de Escaneo Visual & Gamificación (2.4M vistas)',
-        creator: 'tiktok_viral',
-        views: '2.4M',
-        likes: '390k',
-        videoUrl: '/videos/pillar-entertainment.mp4',
-        embedUrl: 'https://www.tiktok.com/embed/v2/7106594312292453675',
-        coverUrl: 'https://images.unsplash.com/photo-1612287233202-094e9f743ee8?auto=format&fit=crop&w=600&q=80',
-        whyItWorked: 'Retención de 140%: Desafío visual en los primeros 2 segundos que fuerza al usuario a reproducir 3 veces el video.',
-        hookExplanation: 'Frase gancho: "¿Cuántos detalles ocultos podés encontrar antes de que termine el audio?"'
-      };
-    case 'education':
-      return {
-        platform: 'instagram' as const,
-        title: 'El Atajo Secreto que el 95% Desconoce (1.8M vistas)',
-        creator: 'growth.scale',
-        views: '1.8M',
-        likes: '210k',
-        videoUrl: '/videos/pillar-education.mp4',
-        embedUrl: 'https://www.instagram.com/reel/C_q8XqXsq7c/embed/captioned/',
-        coverUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80',
-        whyItWorked: 'Alto ratio de guardados: Ataca el dolor de perder horas de trabajo con una demostración paso a paso en pantalla.',
-        hookExplanation: 'Frase gancho: "Si todavía hacés esto manual en 2026, estás perdiendo 3 horas por día..."'
-      };
-    case 'storytelling':
-      return {
-        platform: 'tiktok' as const,
-        title: 'Historia Real del Fundador: De la Crisis al Éxito (940k vistas)',
-        creator: 'founder.story',
-        views: '940k',
-        likes: '125k',
-        videoUrl: '/videos/pillar-storytelling.mp4',
-        embedUrl: 'https://www.tiktok.com/embed/v2/7106594312292453675',
-        coverUrl: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80',
-        whyItWorked: 'Conexión humana profunda: El creador muestra su vulnerabilidad y el momento en que casi renuncia.',
-        hookExplanation: 'Frase gancho: "Mi papá me dijo que no renunciara a mi trabajo. Hoy cumplimos 1 año."'
-      };
-    case 'conversion':
-      return {
-        platform: 'tiktok' as const,
-        title: 'Prueba de Choque y Demostración Irrefutable (3.6M vistas)',
-        creator: 'gadgetarmor',
-        views: '3.6M',
-        likes: '480k',
-        videoUrl: '/videos/pillar-conversion.mp4',
-        embedUrl: 'https://www.tiktok.com/embed/v2/7106594312292453675',
-        coverUrl: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80',
-        whyItWorked: 'Demostración de alto riesgo percibido en 1.5 segundos que elimina cualquier objeción de compra.',
-        hookExplanation: 'Frase gancho: "Tiré mi celular desde 2 metros de altura para comprobar si esto es real o humo."'
-      };
-  }
+export function getBenchmarkVideoForPillar(pillar: ContentPillarType, nicheOrText?: string) {
+  return getNicheBenchmark(pillar, nicheOrText);
 }
 
-// Fallback determinista para 4 Pilares
-function getFallbackFourPillarsPlan(input: ProductInput): FourPillarsPlan {
+// Fallback determinista hiper-especializado por nicho
+function getFallbackFourPillarsPlan(input: ProductInput, customVideo?: ResolvedVideo | null): FourPillarsPlan {
   const isDigital = input.type === 'digital' || input.type === 'service';
   const name = input.name || 'tu proyecto';
+  const detectedNicheId = detectNicheFromText(`${name} ${input.description || ''} ${input.detectedNiche || ''}`);
+  const nicheDef = NICHE_DATABASE[detectedNicheId] || NICHE_DATABASE.general_ecommerce;
+
+  // Ganchos y acciones adaptadas al nicho
+  let entHook = `"Si todavía hacés esto en 2026, estás perdiendo plata todos los días."`;
+  let entAction = isDigital 
+    ? 'Mirada atónita a la pantalla de la laptop, golpe suave en el escritorio y giro rápido hacia el lente.'
+    : 'Sostener el producto a 10cm de la cámara, sacarlo de cuadro de golpe y traer el reemplazo.';
+  let entSafe = 'PAREN DE HACER ESTO ⚠️';
+
+  let eduHook = `"Acá tenés la fórmula exacta para resolver esto en menos de 2 minutos."`;
+  let eduAction = 'Mano levantando 3 dedos rápido mientras te acercas a la cámara.';
+  let eduSafe = '3 REGLAS CLAVE 🧠';
+
+  let stoHook = `"Casi nadie sabe esto, pero hace unos meses estuve a punto de mandar todo al diablo."`;
+  let stoAction = 'Sentado en el taller o escritorio en posición relajada y vulnerable, acomodando el celular.';
+  let stoSafe = 'Casi lo dejo acá... 💭';
+
+  let conHook = `"Si estabas buscando una solución definitiva para esto, tenés que ver esto antes de que cerremos cupos."`;
+  let conAction = isDigital 
+    ? 'Split screen: a la izquierda tu rostro hablando, a la derecha el software funcionando o resultados reales.'
+    : 'Plano cenital con el producto en mano mostrando el unboxing limpio y empaque prémium.';
+  let conSafe = 'SOLO POR HOY 🚀';
+
+  // Especializaciones por nicho
+  if (detectedNicheId === 'artesanias_deco') {
+    entHook = `"Si encendés tu vela y la apagás a los 10 minutos, la acabás de arruinar para siempre."`;
+    entAction = 'Sosteniendo la vela de soja con mecha de madera a 5cm de la cámara, acercando el fósforo largo sin encenderla aún.';
+    entSafe = 'NO LA APAGUES TODAVÍA 🕯️';
+
+    eduHook = `"El error número uno que hace que tus velas aromáticas pierdan el olor a los dos días."`;
+    eduAction = 'Plano macro mostrando la superficie pareja de la cera y cómo recortar la mecha a 5mm.';
+    eduSafe = 'TRUCO DE AROMA REAL 👃';
+
+    stoHook = `"Empecé con una olla prestada en la cocina de mi abuela. Hoy despachamos 4.000 pedidos al mes."`;
+    stoAction = 'Mostrando el primer molde gastado de 2022 y levantando la mirada con sonrisa auténtica.';
+    stoSafe = 'NUESTRA HISTORIA REAL ✨';
+
+    conHook = `"Le dimos a oler esta vela a 10 personas a ciegas en la calle... mirá lo que pasó."`;
+    conAction = 'Plano detalle del packaging artesanal, encendiendo la vela y mostrando la etiqueta personalizada.';
+    conSafe = 'EDICIÓN LIMITADA 🎁';
+  } else if (detectedNicheId === 'servicios_profesionales') {
+    entHook = `"Cuando el cliente te dice: '¿Por qué me cobrás eso si es redactar un párrafo?'"`;
+    entAction = 'Cameo doble rol: actuando el cliente confiado a la izquierda y el profesional sonriendo con calma a la derecha.';
+    entSafe = 'POV: COBRAR TUS SERVICIOS ⚖️';
+
+    eduHook = `"Si tu contrato de alquiler o servicios tiene esta palabra en la cláusula 4, salí corriendo."`;
+    eduAction = 'Cámara selfie en escritorio, mostrando el documento impreso y marcando con resaltador la línea exacta.';
+    eduSafe = 'REVISÁ ESTA CLÁUSULA 📄';
+
+    stoHook = `"Renuncié a un estudio tradicional de 80 horas semanales para hacer las cosas a mi manera."`;
+    stoAction = 'Acomodando los anteojos y mirando a cámara con tono sincero y relajado en la oficina.';
+    stoSafe = 'POR QUÉ ME INDEPENDICÉ 💼';
+
+    conHook = `"Si estás por firmar un acuerdo este mes, comentá 'AUDITAR' y te paso el checklist de 5 puntos."`;
+    conAction = 'Mano señalando hacia abajo mientras en pantalla aparece el checklist resumido en 3 segundos.';
+    conSafe = 'CHECKLIST GRATIS 👇';
+  } else if (detectedNicheId === 'gastronomia_locales') {
+    entHook = `"Subí el volumen y escuchá este crujido antes de que sigas bajando el feed..."`;
+    entAction = 'Partiendo el plato al medio a 3cm del micrófono corbatero con queso fundido y humo.';
+    entSafe = 'SUBÍ EL VOLUMEN 🔊';
+
+    eduHook = `"La diferencia real entre un café comercial quemado y un café de especialidad."`;
+    eduAction = 'Mostrando granos negros aceitosos vs granos tostado medio en la palma de la mano.';
+    eduSafe = 'CAFÉ REAL VS QUEMADO ☕';
+
+    stoHook = `"El primer día que abrimos vinieron 2 personas y sobró el 80% de la comida. Hoy cumplimos 1 año."`;
+    stoAction = 'Plano en la cocina acomodando los ingredientes con delantal puesto y sonrisa de alivio.';
+    stoSafe = 'DE CASI QUEBRAR A LLENAR ❤️';
+
+    conHook = `"Si venís a nuestro local esta semana y le decís esta palabra al mozo, te regalamos esto."`;
+    conAction = 'Plano detalle del producto estrella recién salido de la cocina con salsa chorreando.';
+    conSafe = 'PROMO SECRETA 🍔';
+  } else if (detectedNicheId === 'moda_calzado') {
+    entHook = `"Outfit check en 3 segundos: mirá cómo cambia todo solo cambiando el calzado."`;
+    entAction = 'Salto en el lugar cayendo vestido con el outfit completo y las zapatillas en primer plano.';
+    entSafe = 'OUTFIT EN 3 SEGUNDOS 👟';
+
+    eduHook = `"Cómo saber si una prenda o zapatilla es de calidad real o tela descartable en 5 segundos."`;
+    eduAction = 'Estirando la costura y mostrando la etiqueta interior y el grosor del algodón al trasluz.';
+    eduSafe = 'TEST DE CALIDAD 🧵';
+
+    stoHook = `"Diseñé este primer drop en mi habitación cuando nadie creía que íbamos a vender uno solo."`;
+    stoAction = 'Mostrando los primeros bocetos en papel arrugado y cortando a la prenda terminada.';
+    stoSafe = 'DEL BOCETO AL DROP 👕';
+
+    conHook = `"Lanzamos solo 100 unidades de este diseño y no se vuelve a fabricar nunca más."`;
+    conAction = 'Caja prémium abriéndose con papel de seda, sticker de regalo y prenda impecable.';
+    conSafe = 'DROP EXCLUSIVO 🔥';
+  }
 
   return {
     id: `plan-${Date.now()}`,
@@ -1332,33 +1414,36 @@ function getFallbackFourPillarsPlan(input: ProductInput): FourPillarsPlan {
     entityType: input.type,
     creatorArchetype: input.selectedArchetype || 'creator_founder',
     createdAt: new Date().toISOString(),
+    detectedNiche: detectedNicheId,
+    nicheLabel: nicheDef.label,
+    nicheEmoji: nicheDef.emoji,
+    competitorProfile: input.competitorProfile,
+    referenceVideoSource: customVideo ? 'custom_video' : input.competitorProfile ? 'competitor_profile' : 'niche_curated',
     entertainment: {
       id: 'pill-ent',
       pillar: 'entertainment',
       pillarLabel: '1. Entretenimiento (Alcance Masivo)',
-      referenceVideo: getBenchmarkVideoForPillar('entertainment'),
-      title: `El error que el 90% comete con ${name}`,
+      referenceVideo: getNicheBenchmark('entertainment', detectedNicheId, customVideo),
+      title: `${entSafe}: El formato de mayor retención para ${name}`,
       hook0to3s: {
-        spokenText: `"Si todavía hacés esto en 2026, estás perdiendo plata todos los días."`,
-        visualAction: isDigital 
-          ? 'Mirada atónita a la pantalla de la laptop, golpe suave en el escritorio y giro rápido hacia el lente.'
-          : 'Sostener el producto a 10cm de la cámara, sacarlo de cuadro de golpe y traer el reemplazo.',
-        onScreenText: 'PAREN DE HACER ESTO ⚠️',
-        psychologicalTrigger: 'Disrupción cognitiva instantánea y miedo a perder ventaja'
+        spokenText: entHook,
+        visualAction: entAction,
+        onScreenText: entSafe,
+        psychologicalTrigger: 'Disrupción cognitiva instantánea y curiosidad de retención'
       },
       scriptOutline: [
-        { section: 'Gancho', time: '0s - 3s', whatToSay: 'Si todavía haces esto, estás tirando tiempo a la basura.', whatToShow: 'Primer plano expresivo.' },
-        { section: 'Quiebre', time: '3s - 14s', whatToSay: 'Todo el mundo cree que más esfuerzo significa más resultados, pero la realidad es otra.', whatToShow: isDigital ? 'Screen recording mostrando el dolor habitual.' : 'Plano detalle del producto en acción rápida.' },
-        { section: 'Remate', time: '14s - 22s', whatToSay: 'Guardá esto antes de que cometas el mismo error mañana.', whatToShow: 'Mirada directa con micro-zoom.' }
+        { section: 'Gancho', time: '0s - 3s', whatToSay: entHook, whatToShow: 'Primer plano dinámico directo al grano.' },
+        { section: 'Demostración', time: '3s - 14s', whatToSay: 'La mayoría sigue haciendo esto al revés por costumbre.', whatToShow: entAction },
+        { section: 'Remate', time: '14s - 22s', whatToSay: 'Guardá este video antes de que cometas el mismo error.', whatToShow: 'Mirada a cámara con micro-zoom.' }
       ],
       directorNotes: {
-        shotAngle: 'Plano Medio a la altura de los ojos (45° respecto a ventana)',
-        domesticLighting: 'Luz natural de ventana lateral con cortina blanca como difusor casero',
-        pacingAndCuts: 'Corte rápido cada 1.4s en los primeros 5 segundos',
-        recommendedSoundtrack: 'Trending beat de suspenso / Phonk sutil al 12% de volumen'
+        shotAngle: 'Plano Medio Frontal a 45° de ventana lateral',
+        domesticLighting: 'Luz natural suave con cortina translúcida como difusor',
+        pacingAndCuts: 'Cortes rápidos cada 1.3s eliminando silencios',
+        recommendedSoundtrack: 'Trending beat rítmico al 12% de volumen'
       },
       callToAction: {
-        spokenCta: 'Guardalo para cuando te pase.',
+        spokenCta: 'Guardalo para tenerlo a mano.',
         onScreenText: 'Guardar 📌',
         frictionLevel: 'ultra_low'
       }
@@ -1367,27 +1452,27 @@ function getFallbackFourPillarsPlan(input: ProductInput): FourPillarsPlan {
       id: 'pill-edu',
       pillar: 'education',
       pillarLabel: '2. Educación (Autoridad y Valor)',
-      referenceVideo: getBenchmarkVideoForPillar('education'),
-      title: `3 reglas no negociables de ${name}`,
+      referenceVideo: getNicheBenchmark('education', detectedNicheId, customVideo),
+      title: `Guía Práctica: 3 secretos de ${name}`,
       hook0to3s: {
-        spokenText: `"Acá tenés la fórmula exacta para resolver esto en menos de 2 minutos."`,
-        visualAction: 'Mano levantando 3 dedos rápido mientras te acercas a la cámara.',
-        onScreenText: '3 REGLAS CLAVE 🧠',
+        spokenText: eduHook,
+        visualAction: eduAction,
+        onScreenText: eduSafe,
         psychologicalTrigger: 'Promesa de utilidad tangible de alta densidad'
       },
       scriptOutline: [
-        { section: 'Regla 1', time: '0s - 7s', whatToSay: 'Regla 1: Cortá lo que no suma. Menos es más.', whatToShow: 'Paso 1 en pantalla con texto grande.' },
-        { section: 'Regla 2', time: '7s - 15s', whatToSay: 'Regla 2: El orden importa más que la velocidad.', whatToShow: 'B-roll en plano cenital mostrando el método.' },
-        { section: 'Regla 3', time: '15s - 24s', whatToSay: 'Regla 3: Si no lo mides, no existe.', whatToShow: 'Cierre con resumen en 1 frase.' }
+        { section: 'Paso 1', time: '0s - 7s', whatToSay: 'Primer secreto: Evitá el error más común desde el día uno.', whatToShow: 'Texto grande en zona segura con el tip 1.' },
+        { section: 'Paso 2', time: '7s - 15s', whatToSay: 'Segundo secreto: La técnica exacta que multiplica resultados.', whatToShow: 'Demostración en primer plano.' },
+        { section: 'Paso 3', time: '15s - 24s', whatToSay: 'Tercer secreto: Aplicalo hoy mismo en menos de 2 minutos.', whatToShow: 'Resumen en pantalla dividida.' }
       ],
       directorNotes: {
-        shotAngle: 'Plano Picado 45° a la mesa de trabajo o monitor',
-        domesticLighting: 'Lámpara de escritorio rebotada contra pared blanca para evitar brillos',
-        pacingAndCuts: 'Corte exacto cada vez que cambia el número de regla',
-        recommendedSoundtrack: 'Lofi orgánico con ritmo constante sin picos distractores'
+        shotAngle: 'Plano Picado 45° a la mesa de trabajo o producto',
+        domesticLighting: 'Lámpara de escritorio rebotada contra pared blanca para luz envolvente',
+        pacingAndCuts: 'Corte exacto en cada transición de número',
+        recommendedSoundtrack: 'Lofi orgánico con ritmo constante sin estridencias'
       },
       callToAction: {
-        spokenCta: 'Compartilo con quien lo necesite hoy.',
+        spokenCta: 'Compartilo con quien lo necesite.',
         onScreenText: 'Enviar a un amigo ↗️',
         frictionLevel: 'ultra_low'
       }
@@ -1396,27 +1481,27 @@ function getFallbackFourPillarsPlan(input: ProductInput): FourPillarsPlan {
       id: 'pill-sto',
       pillar: 'storytelling',
       pillarLabel: '3. Narración (Confianza y Conexión)',
-      referenceVideo: getBenchmarkVideoForPillar('storytelling'),
+      referenceVideo: getNicheBenchmark('storytelling', detectedNicheId, customVideo),
       title: `Por qué creé ${name} (La historia sin filtro)`,
       hook0to3s: {
-        spokenText: `"Casi nadie sabe esto, pero hace unos meses estuve a punto de mandar todo al diablo."`,
-        visualAction: 'Sentado en el taller o escritorio en posición relajada y vulnerable, acomodando el celular.',
-        onScreenText: 'Casi lo dejo acá... 💭',
-        psychologicalTrigger: 'Vulnerabilidad real y empatía de Founder'
+        spokenText: stoHook,
+        visualAction: stoAction,
+        onScreenText: stoSafe,
+        psychologicalTrigger: 'Vulnerabilidad auténtica y conexión de Founder'
       },
       scriptOutline: [
-        { section: 'Crisis', time: '0s - 8s', whatToSay: 'Estaba cansado de ver productos que prometían todo y no cumplían nada.', whatToShow: 'Plano cerrado al rostro, iluminación más cálida.' },
-        { section: 'Punto de Inflexión', time: '8s - 18s', whatToSay: 'Ahí fue cuando decidí hacer las cosas a mi manera, aunque fuera más difícil.', whatToShow: 'Metraje real del trabajo, bocetos o el taller.' },
-        { section: 'Misión', time: '18s - 28s', whatToSay: 'Hoy esto no es solo un negocio, es una obsesión por hacer las cosas bien.', whatToShow: 'Plano medio sonriendo con el producto o equipo en mano.' }
+        { section: 'Confesión', time: '0s - 8s', whatToSay: stoHook, whatToShow: 'Plano cerrado al rostro, iluminación más íntima.' },
+        { section: 'Punto de Giro', time: '8s - 18s', whatToSay: 'En ese momento entendí que había que cambiar la forma de hacer las cosas.', whatToShow: 'Metraje real del proceso, manos trabajando o taller.' },
+        { section: 'Propósito', time: '18s - 28s', whatToSay: `Hoy ${name} es el resultado de no haber bajado los brazos.`, whatToShow: 'Plano medio con el producto terminado.' }
       ],
       directorNotes: {
-        shotAngle: 'Plano Primer Plano (Close-up) mirando a cámara',
-        domesticLighting: 'Iluminación cálida lateral, ambiente íntimo sin luces de techo directas',
-        pacingAndCuts: 'Tomas más largas (2.5s - 3.5s) dejando respirar la emoción',
-        recommendedSoundtrack: 'Piano o cuerdas emotivas cinemáticas al 8% de volumen'
+        shotAngle: 'Plano Primer Plano mirando a cámara en ángulo relajado',
+        domesticLighting: 'Luz cálida lateral para crear atmósfera íntima',
+        pacingAndCuts: 'Tomas más largas (2.5s) dejando respirar la emoción',
+        recommendedSoundtrack: 'Acústico o piano cinemático al 8% de volumen'
       },
       callToAction: {
-        spokenCta: 'Contame en los comentarios si te sentiste identificado alguna vez.',
+        spokenCta: 'Dejame en comentarios si te sentiste identificado alguna vez.',
         onScreenText: '¿Te pasó alguna vez? Dejalo en comentarios 👇',
         frictionLevel: 'low'
       }
@@ -1425,29 +1510,27 @@ function getFallbackFourPillarsPlan(input: ProductInput): FourPillarsPlan {
       id: 'pill-con',
       pillar: 'conversion',
       pillarLabel: '4. Conversión (Venta y Monetización)',
-      referenceVideo: getBenchmarkVideoForPillar('conversion'),
-      title: `Cómo conseguir ${name} antes de que se agote`,
+      referenceVideo: getNicheBenchmark('conversion', detectedNicheId, customVideo),
+      title: `Oferta Irresistible: Cómo acceder a ${name}`,
       hook0to3s: {
-        spokenText: `"Si estabas buscando una solución definitiva para esto, tenés que ver esto antes de que cerremos cupos."`,
-        visualAction: isDigital 
-          ? 'Split screen: a la izquierda tu rostro hablando, a la derecha el chat de un cliente feliz o el software funcionando.'
-          : 'Plano cenital con el producto en mano mostrando el unboxing limpio y empaque prémium.',
-        onScreenText: 'SOLO POR HOY 🚀',
-        psychologicalTrigger: 'Urgencia legítima y propuesta de valor sin vueltas'
+        spokenText: conHook,
+        visualAction: conAction,
+        onScreenText: conSafe,
+        psychologicalTrigger: 'Urgencia legítima y prueba visual indiscutible'
       },
       scriptOutline: [
-        { section: 'Beneficio', time: '0s - 7s', whatToSay: `Con ${name} resolvés el problema de raíz en menos de 24 horas.`, whatToShow: 'Demostración del producto en uso.' },
-        { section: 'Objeción', time: '7s - 15s', whatToSay: 'Y si tenés dudas, te lo garantizamos al 100%. Cero riesgo para vos.', whatToShow: 'Texto claro con la garantía en pantalla.' },
-        { section: 'Cierre', time: '15s - 22s', whatToSay: 'Comentá la palabra "ACCESO" y te paso el enlace directo por privado.', whatToShow: 'Mano señalando hacia el perfil o botón.' }
+        { section: 'Beneficio Clave', time: '0s - 7s', whatToSay: conHook, whatToShow: 'Demostración de alto impacto del producto o servicio.' },
+        { section: 'Garantía Cero Riesgo', time: '7s - 15s', whatToSay: 'Respaldado al 100% con garantía de satisfacción total.', whatToShow: 'Texto claro con la oferta o garantía en pantalla.' },
+        { section: 'Llamado a la Acción', time: '15s - 22s', whatToSay: 'Comentá la palabra clave abajo y te paso el link directo al privado.', whatToShow: 'Mano señalando el botón o perfil.' }
       ],
       directorNotes: {
         shotAngle: 'Plano Medio Frontal con producto en primer plano',
-        domesticLighting: 'Luz limpia y blanca de frente para máxima nitidez de producto o rostro',
-        pacingAndCuts: 'Cortes dinámicos cada 1.5s eliminando cualquier segundo muerto',
+        domesticLighting: 'Iluminación frontal clara para máxima nitidez',
+        pacingAndCuts: 'Cortes dinámicos cada 1.4s manteniendo el ritmo alto',
         recommendedSoundtrack: 'Beat moderno y enérgico de alta frecuencia'
       },
       callToAction: {
-        spokenCta: 'Comentá "ACCESO" ahora mismo.',
+        spokenCta: 'Comentá la palabra "ACCESO" abajo.',
         onScreenText: 'Comentá "ACCESO" 👇',
         frictionLevel: 'direct'
       }

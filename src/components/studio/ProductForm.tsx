@@ -11,7 +11,10 @@ import {
   Laptop, 
   Layers, 
   Film, 
-  Lightbulb
+  Lightbulb,
+  AtSign,
+  Video,
+  CheckCircle2
 } from 'lucide-react';
 import { 
   ProductInput, 
@@ -21,6 +24,7 @@ import {
   DigitalServiceCategory, 
   DigitalServiceInputMethod 
 } from '@/types';
+import { detectNicheFromText, NICHE_DATABASE, BusinessNicheId } from '@/lib/nicheBenchmarks';
 import { IdeaLabView } from './IdeaLabView';
 import { MicroClipsVaultView } from './MicroClipsVaultView';
 import { CREATOR_ARCHETYPES } from '../profile/ArchetypeScreen';
@@ -52,6 +56,11 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
   const [goal, setGoal] = useState<VideoGoal>('sales');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
+  // Perfil específico o video viral personalizado
+  const [competitorProfile, setCompetitorProfile] = useState('');
+  const [referenceVideoUrl, setReferenceVideoUrl] = useState('');
+  const [manualNiche, setManualNiche] = useState<BusinessNicheId | null>(null);
+
   // Digital / Service Specific Fields
   const [digitalCategory, setDigitalCategory] = useState<DigitalServiceCategory>('software_saas');
   const [digitalInputMethod, setDigitalInputMethod] = useState<DigitalServiceInputMethod>('express_quiz');
@@ -62,6 +71,10 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
   const [deliveryFormat, setDeliveryFormat] = useState('Llamada 1 a 1');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Nicho detectado en tiempo real según el texto que escribe el usuario
+  const detectedNicheId = manualNiche || detectNicheFromText(`${name} ${description}`);
+  const detectedNicheDef = NICHE_DATABASE[detectedNicheId] || NICHE_DATABASE.general_ecommerce;
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -74,26 +87,53 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
     }
   };
 
-  const handleUseSamplePhysical = () => {
+  const handleUseSampleCandles = () => {
     setOfferType('physical');
     setName('Vela Aromática de Soja (Lavanda & Vainilla)');
-    setDescription('Hecha a mano, aroma relajante, frasco de vidrio ámbar reutilizable, 200g.');
+    setDescription('Hecha a mano con cera de soja 100% natural, mecha de madera crujiente, frasco de vidrio ámbar reutilizable, 200g.');
     setGoal('sales');
+    setCompetitorProfile('@velas_botanicas');
+    setManualNiche('artesanias_deco');
     setImagePreview('https://images.unsplash.com/photo-1603006905003-be475563bc59?auto=format&fit=crop&q=80&w=600');
   };
 
-  const handleUseSampleDigital = () => {
+  const handleUseSampleLawyer = () => {
     setOfferType('service');
-    setName('Automatizaciones de Facturación para Abogados');
-    setDescription('Sistema no-code que extrae contratos y emite facturas en 15 segundos.');
+    setName('Estudio Jurídico Especialista en Contratos Comerciales');
+    setDescription('Auditoría preventiva de contratos de alquiler y acuerdos de socios para pymes y emprendedores.');
     setGoal('authority');
-    setDigitalCategory('consulting_coaching');
+    setCompetitorProfile('@abogados_digital');
+    setManualNiche('servicios_profesionales');
+    setDigitalCategory('agency_freelance');
     setDigitalInputMethod('express_quiz');
-    setTargetAudience('Estudios jurídicos y abogados independientes');
-    setPainPointSolved('Pierden 12 horas por semana en tareas administrativas manuales');
-    setTransformationPromise('Ahorro de 50 horas mensuales garantizado');
-    setDeliveryFormat('Implementación + Asesoría 1 a 1');
+    setTargetAudience('Pymes y emprendedores que firman contratos comerciales');
+    setPainPointSolved('Cláusulas abusivas y penalidades ocultas');
+    setTransformationPromise('Blindaje legal de tu negocio en 48hs');
+    setDeliveryFormat('Auditoría escrita + Llamada 1 a 1');
   };
+
+  const handleUseSampleSneakers = () => {
+    setOfferType('physical');
+    setName('Zapatillas Streetwear Urbanas (Drop Limitado)');
+    setDescription('Cuero genuino, suela vulcanizada de alta resistencia, detalles reflectivos y caja coleccionable.');
+    setGoal('viral');
+    setCompetitorProfile('@streetwear_drops');
+    setManualNiche('moda_calzado');
+    setImagePreview('https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&q=80&w=600');
+  };
+
+  const handleUseSampleCoffee = () => {
+    setOfferType('physical');
+    setName('Café de Especialidad Tostado en Grano (Origen Colombia)');
+    setDescription('Notas a chocolate y frutos rojos, tueste medio fresco, 250g con válvula desgasificadora.');
+    setGoal('sales');
+    setCompetitorProfile('@cafeboutique.ar');
+    setManualNiche('gastronomia_locales');
+    setImagePreview('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&q=80&w=600');
+  };
+
+  const handleUseSamplePhysical = handleUseSampleCandles;
+  const handleUseSampleDigital = handleUseSampleLawyer;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,6 +146,9 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
       goal,
       imagePreviewUrl: imagePreview || undefined,
       selectedArchetype: activeArchetype,
+      competitorProfile: competitorProfile.trim() || undefined,
+      referenceVideoUrl: referenceVideoUrl.trim() || undefined,
+      detectedNiche: detectedNicheId,
       digitalDetails: offerType !== 'physical' ? {
         category: digitalCategory,
         inputMethod: digitalInputMethod,
@@ -189,20 +232,37 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block sm:inline w-full sm:w-auto">
+                Probar Nicho:
+              </span>
               <button
                 type="button"
-                onClick={handleUseSamplePhysical}
-                className="text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition-all btn-press"
+                onClick={handleUseSampleCandles}
+                className="text-[11px] font-semibold text-amber-750 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
               >
-                Ejemplo Físico ✨
+                🕯️ Velas & Deco
               </button>
               <button
                 type="button"
-                onClick={handleUseSampleDigital}
-                className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-all btn-press"
+                onClick={handleUseSampleLawyer}
+                className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
               >
-                Ejemplo Servicio 💻
+                ⚖️ Abogados & B2B
+              </button>
+              <button
+                type="button"
+                onClick={handleUseSampleSneakers}
+                className="text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
+              >
+                👟 Ropa & Zapatillas
+              </button>
+              <button
+                type="button"
+                onClick={handleUseSampleCoffee}
+                className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
+              >
+                ☕ Café & Gastro
               </button>
             </div>
           </div>
@@ -495,9 +555,29 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={offerType === 'physical' ? 'Ej: Crema Hidratante Facial con Ácido Hialurónico' : 'Ej: Consultoría de Automatización con IA'}
+                  placeholder={offerType === 'physical' ? 'Ej: Velas de Soja Aromáticas' : 'Ej: Estudio Jurídico para Pymes'}
                   className="w-full p-3.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-sm bg-slate-50/40"
                 />
+
+                {/* Badge de Nicho Detectado en Tiempo Real */}
+                {name.trim() && (
+                  <div className="mt-2 flex items-center justify-between p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs animate-in fade-in duration-200">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">{detectedNicheDef.emoji}</span>
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                          Nicho Detectado para Benchmarks:
+                        </span>
+                        <span className="font-bold text-slate-900">
+                          {detectedNicheDef.label}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Videos Específicos Vinculados ✓
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -541,6 +621,55 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                     </span>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Personalización Opcional: Perfil o Video Específico */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5 font-mono">
+                  <Sparkles className="w-3.5 h-3.5 text-watermelon-500" />
+                  Personalización con Perfil o Video (Opcional)
+                </span>
+                <span className="text-[10px] text-slate-500 font-mono">
+                  TikTok / Instagram
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* 1. Perfil o Competidor */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
+                    <AtSign className="w-3 h-3 text-indigo-500" /> Modelar Perfil o Competidor:
+                  </label>
+                  <input
+                    type="text"
+                    value={competitorProfile}
+                    onChange={(e) => setCompetitorProfile(e.target.value)}
+                    placeholder="Ej: @luna_velas o @abogadosba"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Adaptará el tono y hooks al estilo de esa cuenta.
+                  </span>
+                </div>
+
+                {/* 2. Video Viral Específico */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
+                    <Video className="w-3 h-3 text-cyan-500" /> Video Viral que te gustó:
+                  </label>
+                  <input
+                    type="url"
+                    value={referenceVideoUrl}
+                    onChange={(e) => setReferenceVideoUrl(e.target.value)}
+                    placeholder="https://www.tiktok.com/@... o Reel URL"
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Lo pondrá en el reproductor como referencia visual directa.
+                  </span>
+                </div>
               </div>
             </div>
 
