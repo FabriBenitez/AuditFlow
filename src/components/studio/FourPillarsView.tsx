@@ -362,10 +362,15 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
               </span>
             )}
             {plan.competitorProfile && (
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                Modelando: {plan.competitorProfile}
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1">
+                <span>🔍</span>
+                <span>Apify Scraper: {plan.competitorProfile}</span>
               </span>
             )}
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200 flex items-center gap-1">
+              <span>🔥</span>
+              <span>TikTok Creative Center (Método 1 & 2)</span>
+            </span>
             {plan.referenceVideoSource === 'custom_video' && (
               <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">
                 Video Personalizado
