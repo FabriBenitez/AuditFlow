@@ -44,13 +44,14 @@ export interface PillarVideoItem {
   pillarLabel: string; // "Entretenimiento (Alcance)", "Educación (Valor)", etc.
   title: string;
   referenceVideo?: {
-    platform: 'tiktok' | 'instagram';
+    platform: 'tiktok' | 'instagram' | 'youtube_shorts';
     title: string;
     creator: string;
     views: string;
     likes: string;
     videoUrl?: string;
     embedUrl?: string;
+    originalUrl?: string;
     coverUrl: string;
     whyItWorked: string;
     hookExplanation: string;
@@ -90,7 +91,7 @@ export interface FourPillarsPlan {
   nicheLabel?: string;
   nicheEmoji?: string;
   competitorProfile?: string;
-  referenceVideoSource?: 'niche_curated' | 'custom_video' | 'competitor_profile';
+  referenceVideoSource?: 'niche_curated' | 'custom_video' | 'competitor_profile' | 'live_search';
   entertainment: PillarVideoItem;
   education: PillarVideoItem;
   storytelling: PillarVideoItem;

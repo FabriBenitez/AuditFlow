@@ -19,8 +19,9 @@ import {
   VideoCreativeAudit
 } from '@/types';
 import { fetchRealInstagramProfile, fetchRealTikTokProfile, RealSocialProfile } from './socialScraper';
-import { getBenchmarkVideoForPillar as getNicheBenchmark, detectNicheFromText, NICHE_DATABASE, BusinessNicheId } from './nicheBenchmarks';
+import { getBenchmarkVideoForPillar as getNicheBenchmark, detectNicheFromText, NICHE_DATABASE } from './nicheBenchmarks';
 import { resolveTikTokVideo, resolveInstagramReel, detectVideoPlatform } from './videoResolver';
+import { searchLiveTrendingVideosForProduct, LiveTrendingVideo } from './liveViralSearch';
 
 // Inicializar cliente Gemini con la API Key configurada
 const apiKey = process.env.GEMINI_API_KEY || '';
@@ -1147,6 +1148,44 @@ export async function generateFourPillarsPlanWithGemini(input: ProductInput): Pr
     }
   }
 
+  // 2b. Búsqueda REAL EN VIVO de videos tendencia para este producto específico
+  let liveTrendingVideos: LiveTrendingVideo[] = [];
+  if (!customResolvedVideo && input.name && input.name.trim().length >= 2) {
+    try {
+      const liveSearch = await searchLiveTrendingVideosForProduct(input.name.trim());
+      liveTrendingVideos = liveSearch.videos || [];
+    } catch (e) {
+      console.warn('Búsqueda live de videos tendencia falló, usando curados:', e);
+    }
+  }
+
+  // Helper para elegir el mejor video real por pilar (o fallback curado)
+  const pickReferenceForPillar = (pillar: ContentPillarType, fallbackIdx: number) => {
+    if (customResolvedVideo) {
+      return getNicheBenchmark(pillar, detectedNicheId, customResolvedVideo);
+    }
+    if (liveTrendingVideos.length > 0) {
+      const exactMatch = liveTrendingVideos.find((v) => v.pillar === pillar);
+      const picked = exactMatch || liveTrendingVideos[fallbackIdx % liveTrendingVideos.length];
+      if (picked) {
+        return {
+          platform: picked.platform,
+          title: picked.title,
+          creator: picked.creator,
+          views: picked.viewsCount,
+          likes: picked.likesCount || 'Viral',
+          videoUrl: picked.videoUrl,
+          embedUrl: picked.embedUrl,
+          originalUrl: picked.originalUrl,
+          coverUrl: picked.coverUrl,
+          whyItWorked: picked.whyItWorked,
+          hookExplanation: picked.hookFormula
+        };
+      }
+    }
+    return getNicheBenchmark(pillar, detectedNicheId, null);
+  };
+
   // 3. Si el usuario ingresó un perfil de competidor específico
   let competitorContext = '';
   if (input.competitorProfile && input.competitorProfile.trim()) {
@@ -1251,7 +1290,7 @@ Genera ÚNICAMENTE un objeto JSON válido con esta estructura:
   try {
     if (!apiKey) throw new Error('No API key');
     const response = await client.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-3-flash-preview',
       contents: [promptText],
       config: {
         responseMimeType: 'application/json',
@@ -1273,39 +1312,39 @@ Genera ÚNICAMENTE un objeto JSON válido con esta estructura:
       nicheLabel: nicheDef.label,
       nicheEmoji: nicheDef.emoji,
       competitorProfile: input.competitorProfile,
-      referenceVideoSource: customResolvedVideo ? 'custom_video' : input.competitorProfile ? 'competitor_profile' : 'niche_curated',
+      referenceVideoSource: customResolvedVideo ? 'custom_video' : liveTrendingVideos.length > 0 ? 'live_search' : input.competitorProfile ? 'competitor_profile' : 'niche_curated',
       entertainment: {
         id: 'pill-ent',
         pillar: 'entertainment',
         pillarLabel: '1. Entretenimiento (Alcance Masivo)',
-        referenceVideo: getNicheBenchmark('entertainment', detectedNicheId, customResolvedVideo),
+        referenceVideo: pickReferenceForPillar('entertainment', 0),
         ...parsed.entertainment
       },
       education: {
         id: 'pill-edu',
         pillar: 'education',
         pillarLabel: '2. Educación (Autoridad y Valor)',
-        referenceVideo: getNicheBenchmark('education', detectedNicheId, customResolvedVideo),
+        referenceVideo: pickReferenceForPillar('education', 1),
         ...parsed.education
       },
       storytelling: {
         id: 'pill-sto',
         pillar: 'storytelling',
         pillarLabel: '3. Narración (Confianza y Conexión)',
-        referenceVideo: getNicheBenchmark('storytelling', detectedNicheId, customResolvedVideo),
+        referenceVideo: pickReferenceForPillar('storytelling', 2),
         ...parsed.storytelling
       },
       conversion: {
         id: 'pill-con',
         pillar: 'conversion',
         pillarLabel: '4. Conversión (Venta y Monetización)',
-        referenceVideo: getNicheBenchmark('conversion', detectedNicheId, customResolvedVideo),
+        referenceVideo: pickReferenceForPillar('conversion', 3),
         ...parsed.conversion
       }
     };
   } catch (err) {
     console.warn('Fallback 4 Pilares activado:', err);
-    return getFallbackFourPillarsPlan(input, customResolvedVideo);
+    return getFallbackFourPillarsPlan(input, customResolvedVideo, liveTrendingVideos);
   }
 }
 
@@ -1313,12 +1352,40 @@ export function getBenchmarkVideoForPillar(pillar: ContentPillarType, nicheOrTex
   return getNicheBenchmark(pillar, nicheOrText);
 }
 
-// Fallback determinista hiper-especializado por nicho
-function getFallbackFourPillarsPlan(input: ProductInput, customVideo?: ResolvedVideo | null): FourPillarsPlan {
+// Fallback determinista hiper-especializado por nicho + videos reales en vivo
+function getFallbackFourPillarsPlan(
+  input: ProductInput,
+  customVideo?: ResolvedVideo | null,
+  liveVideos: LiveTrendingVideo[] = []
+): FourPillarsPlan {
   const isDigital = input.type === 'digital' || input.type === 'service';
   const name = input.name || 'tu proyecto';
   const detectedNicheId = detectNicheFromText(`${name} ${input.description || ''} ${input.detectedNiche || ''}`);
   const nicheDef = NICHE_DATABASE[detectedNicheId] || NICHE_DATABASE.general_ecommerce;
+
+  const pickRef = (pillar: ContentPillarType, idx: number) => {
+    if (customVideo) return getNicheBenchmark(pillar, detectedNicheId, customVideo);
+    if (liveVideos.length > 0) {
+      const match = liveVideos.find((v) => v.pillar === pillar);
+      const picked = match || liveVideos[idx % liveVideos.length];
+      if (picked) {
+        return {
+          platform: picked.platform,
+          title: picked.title,
+          creator: picked.creator,
+          views: picked.viewsCount,
+          likes: picked.likesCount || 'Viral',
+          videoUrl: picked.videoUrl,
+          embedUrl: picked.embedUrl,
+          originalUrl: picked.originalUrl,
+          coverUrl: picked.coverUrl,
+          whyItWorked: picked.whyItWorked,
+          hookExplanation: picked.hookFormula
+        };
+      }
+    }
+    return getNicheBenchmark(pillar, detectedNicheId, null);
+  };
 
   // Ganchos y acciones adaptadas al nicho
   let entHook = `"Si todavía hacés esto en 2026, estás perdiendo plata todos los días."`;
@@ -1418,12 +1485,12 @@ function getFallbackFourPillarsPlan(input: ProductInput, customVideo?: ResolvedV
     nicheLabel: nicheDef.label,
     nicheEmoji: nicheDef.emoji,
     competitorProfile: input.competitorProfile,
-    referenceVideoSource: customVideo ? 'custom_video' : input.competitorProfile ? 'competitor_profile' : 'niche_curated',
+    referenceVideoSource: customVideo ? 'custom_video' : liveVideos.length > 0 ? 'live_search' : input.competitorProfile ? 'competitor_profile' : 'niche_curated',
     entertainment: {
       id: 'pill-ent',
       pillar: 'entertainment',
       pillarLabel: '1. Entretenimiento (Alcance Masivo)',
-      referenceVideo: getNicheBenchmark('entertainment', detectedNicheId, customVideo),
+      referenceVideo: pickRef('entertainment', 0),
       title: `${entSafe}: El formato de mayor retención para ${name}`,
       hook0to3s: {
         spokenText: entHook,
@@ -1452,7 +1519,7 @@ function getFallbackFourPillarsPlan(input: ProductInput, customVideo?: ResolvedV
       id: 'pill-edu',
       pillar: 'education',
       pillarLabel: '2. Educación (Autoridad y Valor)',
-      referenceVideo: getNicheBenchmark('education', detectedNicheId, customVideo),
+      referenceVideo: pickRef('education', 1),
       title: `Guía Práctica: 3 secretos de ${name}`,
       hook0to3s: {
         spokenText: eduHook,
@@ -1481,7 +1548,7 @@ function getFallbackFourPillarsPlan(input: ProductInput, customVideo?: ResolvedV
       id: 'pill-sto',
       pillar: 'storytelling',
       pillarLabel: '3. Narración (Confianza y Conexión)',
-      referenceVideo: getNicheBenchmark('storytelling', detectedNicheId, customVideo),
+      referenceVideo: pickRef('storytelling', 2),
       title: `Por qué creé ${name} (La historia sin filtro)`,
       hook0to3s: {
         spokenText: stoHook,
@@ -1510,7 +1577,7 @@ function getFallbackFourPillarsPlan(input: ProductInput, customVideo?: ResolvedV
       id: 'pill-con',
       pillar: 'conversion',
       pillarLabel: '4. Conversión (Venta y Monetización)',
-      referenceVideo: getNicheBenchmark('conversion', detectedNicheId, customVideo),
+      referenceVideo: pickRef('conversion', 3),
       title: `Oferta Irresistible: Cómo acceder a ${name}`,
       hook0to3s: {
         spokenText: conHook,
@@ -1590,7 +1657,7 @@ Devuelve ÚNICAMENTE un JSON con esta estructura:
   try {
     if (!apiKey) throw new Error('No API key');
     const response = await client.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-3-flash-preview',
       contents: [promptText],
       config: { responseMimeType: 'application/json' }
     });
@@ -1778,7 +1845,7 @@ Genera una auditoría quirúrgica y profesional en formato JSON estricto:
     if (!apiKey) throw new Error('No API key configurada');
 
     const response = await client.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-3-flash-preview',
       contents: [promptText],
       config: {
         responseMimeType: 'application/json'

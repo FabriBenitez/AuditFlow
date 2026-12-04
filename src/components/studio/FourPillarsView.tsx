@@ -145,12 +145,14 @@ function PillarVideoPlayer({ reference }: PillarVideoPlayerProps) {
           <span className="flex items-center gap-1.5 font-bold text-white">
             {reference.platform === 'tiktok' ? (
               <><TikTokIcon className="w-3.5 h-3.5 text-cyan-400" /> TikTok</>
+            ) : reference.platform === 'youtube_shorts' ? (
+              <><Play className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> Shorts 9:16</>
             ) : (
               <><InstagramIcon className="w-3.5 h-3.5 text-pink-400" /> Reel</>
             )}
           </span>
-          <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
-            9:16 BENCHMARK
+          <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300">
+            {reference.views ? `${reference.views} vistas` : '9:16 BENCHMARK'}
           </span>
         </div>
 
@@ -262,8 +264,9 @@ function PillarVideoPlayer({ reference }: PillarVideoPlayerProps) {
             </>
           ) : reference.embedUrl ? (
             <iframe
-              src={reference.embedUrl}
+              src={reference.embedUrl.replace('autoplay=1&', '')}
               className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
               scrolling="no"
             />
@@ -275,14 +278,19 @@ function PillarVideoPlayer({ reference }: PillarVideoPlayerProps) {
         </div>
 
         {/* Creator Handle */}
-        <div className="mt-2.5 px-2 flex items-center justify-between text-xs">
-          <span className="text-slate-400 font-mono text-[11px]">
-            @{reference.creator}
+        <div className="mt-2.5 px-2 flex items-center justify-between text-xs gap-2">
+          <span className="text-slate-400 font-mono text-[11px] truncate">
+            {reference.creator}
           </span>
-          <span className="text-cyan-400 font-bold text-[11px] flex items-center gap-1">
-            <Sparkles className="w-3 h-3" /> Benchmark Viral
+          <span className="text-cyan-400 font-bold text-[11px] flex items-center gap-1 shrink-0">
+            <Sparkles className="w-3 h-3" /> Tendencia Real
           </span>
         </div>
+        {reference.title && (
+          <p className="mt-1.5 px-2 text-[11px] text-slate-300 line-clamp-2 leading-snug">
+            {reference.title}
+          </p>
+        )}
       </div>
 
       {/* Viral Intelligence Breakdown Card */}
@@ -304,14 +312,14 @@ function PillarVideoPlayer({ reference }: PillarVideoPlayerProps) {
           </p>
         </div>
 
-        {reference.embedUrl && (
+        {(reference.originalUrl || reference.embedUrl) && (
           <a
-            href={reference.embedUrl.replace('/embed/', '/video/')}
+            href={reference.originalUrl || reference.embedUrl?.replace('/embed/', '/video/')}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white pt-1 transition-colors"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-400 hover:text-white pt-1 transition-colors"
           >
-            <span>Ver fuente original</span>
+            <span>Abrir video original</span>
             <ExternalLink className="w-3 h-3" />
           </a>
         )}
