@@ -5,6 +5,9 @@ export interface LiveTrendingVideo {
   platform: 'youtube_shorts' | 'tiktok' | 'instagram';
   title: string;
   creator: string;
+  creatorFollowers?: string;
+  creatorFollowersNumeric?: number;
+  outlierRatio?: number; // views / followers (ej: 18.2x)
   viewsCount: string;
   viewsNumeric: number;
   likesCount?: string;
@@ -27,6 +30,7 @@ export interface LiveViralSearchResponse {
   query: string;
   totalFound: number;
   sourcesUsed: string[];
+  cached?: boolean;
   videos: LiveTrendingVideo[];
   quickPlatformLinks: {
     tiktokSearchUrl: string;
@@ -34,6 +38,10 @@ export interface LiveViralSearchResponse {
     instagramTagUrl: string;
   };
 }
+
+// Caché en memoria (30 min) para ahorrar créditos de ScrapeCreators / Apify en búsquedas repetidas
+const SEARCH_CACHE = new Map<string, { expiresAt: number; data: LiveViralSearchResponse }>();
+const CACHE_TTL_MS = 30 * 60 * 1000;
 
 /**
  * Convierte textos de vistas como "131 k vistas", "2.4 M views", "8,234 vistas" a número
@@ -46,7 +54,6 @@ export function parseViewCount(raw?: string): number {
     .replace(/vistas|views|visualizaciones|reproducciones/gi, '')
     .trim();
 
-  // Detectar multiplicador (M / mill / k / mil)
   const match = clean.match(/([\d.,]+)\s*(m|mill|k|mil)?/i);
   if (!match) return 0;
 
@@ -62,7 +69,6 @@ export function parseViewCount(raw?: string): number {
     return Math.round(parseFloat(numStr) * 1_000);
   }
 
-  // Sin sufijo: eliminar separadores de miles
   const digits = numStr.replace(/[.,]/g, '');
   return parseInt(digits, 10) || 0;
 }
@@ -74,7 +80,7 @@ export function formatViewsShort(n: number): string {
 }
 
 /**
- * Clasifica un video real en uno de los 4 pilares según su título y contexto
+ * Clasifica un video real en uno de los 4 pilares según su título/descripción
  */
 function classifyPillarFromTitle(title: string, index: number): {
   pillar: ContentPillarType;
@@ -85,22 +91,22 @@ function classifyPillarFromTitle(title: string, index: number): {
 } {
   const t = title.toLowerCase();
 
-  if (/(como|cómo|tutorial|secreto|tip|truco|error|paso a paso|guia|guía|hack|aprende|evita|antes de)/.test(t)) {
+  if (/(como|cómo|tutorial|secreto|tip|truco|error|paso a paso|guia|guía|hack|aprende|evita|antes de|por esto|debés|debes)/.test(t)) {
     return {
       pillar: 'education',
       pillarLabel: 'Educación (Valor)',
-      whyItWorked: 'Promete un aprendizaje rápido o evitar un error común en menos de 30 segundos, lo que dispara la tasa de guardados.',
-      hookFormula: `Gancho de valor directo: "${title.slice(0, 68)}"`,
+      whyItWorked: 'Promete un aprendizaje rápido o evitar un error común en pocos segundos, disparando guardados y compartidos.',
+      hookFormula: `Gancho de valor directo: "${title.slice(0, 72)}"`,
       noviceTip: 'Mostrá el problema o truco en los primeros 1.5 segundos con el producto bien cerca de la cámara, sin saludar.'
     };
   }
 
-  if (/(review|prueba|test|vale la pena|resiste|mejor|vs|comparativa|unboxing|precio|comprar|ideal|perfecto|oferta|link)/.test(t)) {
+  if (/(review|prueba|test|vale la pena|resiste|mejor|vs|comparativa|unboxing|precio|comprar|ideal|perfecto|oferta|link|promo)/.test(t)) {
     return {
       pillar: 'conversion',
       pillarLabel: 'Conversión (Venta)',
       whyItWorked: 'Demostración real del producto en uso que elimina la desconfianza del comprador antes de preguntar precio.',
-      hookFormula: `Gancho de prueba real: "${title.slice(0, 68)}"`,
+      hookFormula: `Gancho de prueba real: "${title.slice(0, 72)}"`,
       noviceTip: 'Hacé una prueba real sin cortes de cámara y cerrá pidiendo comentar una palabra clave para enviar precio por mensaje.'
     };
   }
@@ -110,7 +116,7 @@ function classifyPillarFromTitle(title: string, index: number): {
       pillar: 'storytelling',
       pillarLabel: 'Narración (Confianza)',
       whyItWorked: 'Humaniza la marca mostrando el detrás de escena real, generando empatía y seguidores fieles.',
-      hookFormula: `Gancho de historia real: "${title.slice(0, 68)}"`,
+      hookFormula: `Gancho de historia real: "${title.slice(0, 72)}"`,
       noviceTip: 'Grabá tipo selfie o manos trabajando con luz de ventana mientras contás una anécdota breve y honesta.'
     };
   }
@@ -120,7 +126,7 @@ function classifyPillarFromTitle(title: string, index: number): {
       pillar: 'entertainment',
       pillarLabel: 'Entretenimiento (Alcance)',
       whyItWorked: 'Alto impacto visual o sensorial en el primer segundo que frena el scroll y genera repeticiones automáticas.',
-      hookFormula: `Gancho visual/viral: "${title.slice(0, 68)}"`,
+      hookFormula: `Gancho visual/viral: "${title.slice(0, 72)}"`,
       noviceTip: 'Empezá el video ya en movimiento (sonido táctil, transición o primer plano llamativo) en el segundo 0.'
     };
   }
@@ -137,163 +143,177 @@ function classifyPillarFromTitle(title: string, index: number): {
   return {
     pillar: chosen,
     pillarLabel: labels[chosen],
-    whyItWorked: 'Formato vertical directo al punto con título claro que conecta con una búsqueda activa del nicho.',
-    hookFormula: `Estructura de referencia: "${title.slice(0, 68)}"`,
+    whyItWorked: 'Formato vertical directo al punto que conecta con una búsqueda activa del nicho.',
+    hookFormula: `Estructura de referencia: "${title.slice(0, 72)}"`,
     noviceTip: 'Mantené cortes cada 2 segundos y colocá el texto principal en el centro de la pantalla (zona segura).'
   };
 }
 
 /**
- * Fuente 1 (Live, Gratis, Instantánea): Búsqueda en vivo de YouTube Shorts verticales (9:16)
+ * FUENTE 1: ScrapeCreators TikTok Live Search (Rápido, 1-2s, con seguidores + vistas reales para Outlier Ratio)
  */
-async function searchLiveYouTubeShorts(query: string, limit = 12): Promise<LiveTrendingVideo[]> {
-  // sp=EgIYAQ%3D%3D filtra videos cortos (< 4 min) donde YouTube entrega los shelves de Shorts reales
-  const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIYAQ%3D%3D`;
+async function searchScrapeCreatorsTikTok(query: string, limit = 8): Promise<LiveTrendingVideo[]> {
+  const apiKey = process.env.SCRAPECREATORS_API_KEY;
+  if (!apiKey) return [];
 
-  const response = await fetch(searchUrl, {
-    headers: {
-      'Accept-Language': 'es-419,es;q=0.9,en;q=0.8',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
-    },
-    cache: 'no-store'
-  });
-
-  if (!response.ok) return [];
-
-  const html = await response.text();
-  const startIdx = html.indexOf('var ytInitialData = ');
-  if (startIdx === -1) return [];
-  const endIdx = html.indexOf(';</script>', startIdx);
-  if (endIdx === -1) return [];
-
-  let data: unknown;
   try {
-    data = JSON.parse(html.slice(startIdx + 20, endIdx));
-  } catch {
+    const url = `https://api.scrapecreators.com/v1/tiktok/search/keyword?query=${encodeURIComponent(query)}&sort_by=most-liked`;
+    const res = await fetch(url, {
+      headers: { 'x-api-key': apiKey },
+      cache: 'no-store'
+    });
+
+    if (!res.ok) return [];
+    const data = await res.json();
+    const list = data.search_item_list || data.data || [];
+    if (!Array.isArray(list)) return [];
+
+    const results: LiveTrendingVideo[] = [];
+
+    for (let i = 0; i < list.length && results.length < limit; i++) {
+      const item = list[i]?.aweme_info || list[i];
+      if (!item) continue;
+
+      const id = String(item.aweme_id || item.id || '');
+      if (!id) continue;
+
+      const title = (item.desc || `TikTok viral sobre ${query}`).trim();
+      const author = item.author?.unique_id || item.author?.nickname || 'creador_tiktok';
+      const followers = Number(item.author?.follower_count || 0);
+      const plays = Number(item.statistics?.play_count || 0);
+      const likes = Number(item.statistics?.digg_count || 0);
+      const cover =
+        item.video?.cover?.url_list?.[0] ||
+        item.video?.origin_cover?.url_list?.[0] ||
+        'https://images.unsplash.com/photo-1612287233202-094e9f743ee8?auto=format&fit=crop&w=600&q=80';
+
+      const outlierRatio = followers > 0 && plays > 0 ? Number((plays / followers).toFixed(1)) : undefined;
+      const isBreakout = (outlierRatio !== undefined && outlierRatio >= 4) || (followers > 0 && followers < 20_000 && plays >= 30_000);
+      const classified = classifyPillarFromTitle(title, i);
+
+      const viralScore = Math.min(
+        99,
+        Math.max(
+          72,
+          (plays >= 500_000 ? 94 : plays >= 100_000 ? 88 : 80) + (outlierRatio && outlierRatio >= 5 ? 5 : 0)
+        )
+      );
+
+      let trendBadge = `🔥 TikTok Viral (${formatViewsShort(plays)} vistas)`;
+      if (isBreakout && outlierRatio) {
+        trendBadge = `💎 Gema Breakout ${outlierRatio}x (${formatViewsShort(plays)} vistas vs ${formatViewsShort(followers)} seg)`;
+      }
+
+      results.push({
+        id: `sc-tt-${id}`,
+        platform: 'tiktok',
+        title,
+        creator: `@${author}`,
+        creatorFollowers: followers > 0 ? formatViewsShort(followers) : undefined,
+        creatorFollowersNumeric: followers || undefined,
+        outlierRatio,
+        viewsCount: formatViewsShort(plays),
+        viewsNumeric: plays,
+        likesCount: likes > 0 ? formatViewsShort(likes) : undefined,
+        coverUrl: cover,
+        embedUrl: `https://www.tiktok.com/embed/v2/${id}`,
+        originalUrl: `https://www.tiktok.com/@${author}/video/${id}`,
+        pillar: classified.pillar,
+        pillarLabel: classified.pillarLabel,
+        viralScore,
+        trendCategory: isBreakout ? 'breakout_gem' : 'massive_viral',
+        trendBadge,
+        whyItWorked: outlierRatio && outlierRatio >= 4
+          ? `Este video logró ${outlierRatio}x más vistas que seguidores tiene @${author}. ${classified.whyItWorked}`
+          : classified.whyItWorked,
+        hookFormula: classified.hookFormula,
+        noviceTip: classified.noviceTip,
+        isLiveResult: true
+      });
+    }
+
+    return results;
+  } catch (err) {
+    console.warn('ScrapeCreators TikTok search error:', err);
     return [];
   }
-
-  const seenIds = new Set<string>();
-  const rawItems: {
-    id: string;
-    title: string;
-    creator: string;
-    viewsText: string;
-    viewsNum: number;
-    coverUrl: string;
-    isShort: boolean;
-  }[] = [];
-
-  // Recorrido recursivo para extraer tanto shortsLockupViewModel (Shorts 9:16) como videoRenderer cortos
-  function walk(node: unknown) {
-    if (!node || typeof node !== 'object') return;
-    const obj = node as Record<string, unknown>;
-
-    // 1. Shorts reales (9:16 verticales)
-    if (obj.shortsLockupViewModel && typeof obj.shortsLockupViewModel === 'object') {
-      const s = obj.shortsLockupViewModel as Record<string, any>;
-      const videoId: string | undefined = s.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId;
-      if (videoId && !seenIds.has(videoId)) {
-        seenIds.add(videoId);
-        const title: string = s.overlayMetadata?.primaryText?.content || `Short viral sobre ${query}`;
-        const viewsText: string = s.overlayMetadata?.secondaryText?.content || '';
-        const viewsNum = parseViewCount(viewsText);
-        const coverUrl: string =
-          s.thumbnail?.sources?.[0]?.url || `https://i.ytimg.com/vi/${videoId}/oar2.jpg`;
-
-        rawItems.push({
-          id: videoId,
-          title,
-          creator: 'YouTube Shorts',
-          viewsText: viewsNum > 0 ? formatViewsShort(viewsNum) : (viewsText || 'Tendencia'),
-          viewsNum,
-          coverUrl,
-          isShort: true
-        });
-      }
-    }
-
-    // 2. VideoRenderers cortos (incluyendo Shorts que aparecen como videoRenderer)
-    if (obj.videoRenderer && typeof obj.videoRenderer === 'object') {
-      const v = obj.videoRenderer as Record<string, any>;
-      const videoId: string | undefined = v.videoId;
-      if (videoId && !seenIds.has(videoId)) {
-        const navUrl: string = v.navigationEndpoint?.commandMetadata?.webCommandMetadata?.url || '';
-        const isShort = navUrl.includes('/shorts/');
-        const lengthText: string = v.lengthText?.simpleText || '';
-        // Solo aceptar Shorts o videos menores a 2 minutos
-        const isVeryShort = isShort || /^(0|1):\d{2}$/.test(lengthText);
-        if (isVeryShort) {
-          seenIds.add(videoId);
-          const title: string = v.title?.runs?.[0]?.text || `Video sobre ${query}`;
-          const viewsText: string = v.viewCountText?.simpleText || v.shortViewCountText?.simpleText || '';
-          const viewsNum = parseViewCount(viewsText);
-          const creator: string = v.ownerText?.runs?.[0]?.text || 'Creador';
-          const coverUrl: string =
-            isShort
-              ? `https://i.ytimg.com/vi/${videoId}/oar2.jpg`
-              : (v.thumbnail?.thumbnails?.slice(-1)?.[0]?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`);
-
-          rawItems.push({
-            id: videoId,
-            title,
-            creator,
-            viewsText: viewsNum > 0 ? formatViewsShort(viewsNum) : (viewsText || 'Tendencia'),
-            viewsNum,
-            coverUrl,
-            isShort
-          });
-        }
-      }
-    }
-
-    for (const key of Object.keys(obj)) {
-      walk(obj[key]);
-    }
-  }
-
-  walk(data);
-
-  // Priorizar Shorts reales (9:16) y ordenar por cantidad real de vistas descendente
-  rawItems.sort((a, b) => {
-    if (a.isShort !== b.isShort) return a.isShort ? -1 : 1;
-    return b.viewsNum - a.viewsNum;
-  });
-
-  return rawItems.slice(0, limit).map((item, idx) => {
-    const classified = classifyPillarFromTitle(item.title, idx);
-    const isMassive = item.viewsNum >= 50_000;
-    const viralScore = item.viewsNum >= 500_000 ? 97 : item.viewsNum >= 100_000 ? 92 : item.viewsNum >= 20_000 ? 85 : 78;
-
-    return {
-      id: `yt-${item.id}`,
-      platform: 'youtube_shorts',
-      title: item.title,
-      creator: item.creator,
-      viewsCount: item.viewsText,
-      viewsNumeric: item.viewsNum,
-      coverUrl: item.coverUrl,
-      embedUrl: `https://www.youtube.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1`,
-      originalUrl: item.isShort
-        ? `https://www.youtube.com/shorts/${item.id}`
-        : `https://www.youtube.com/watch?v=${item.id}`,
-      pillar: classified.pillar,
-      pillarLabel: classified.pillarLabel,
-      viralScore,
-      trendCategory: isMassive ? 'massive_viral' : 'breakout_gem',
-      trendBadge: isMassive
-        ? `🔥 Viral Real (${item.viewsText} vistas)`
-        : `💎 Oportunidad Emergente (${item.viewsText} vistas)`,
-      whyItWorked: classified.whyItWorked,
-      hookFormula: classified.hookFormula,
-      noviceTip: classified.noviceTip,
-      isLiveResult: true
-    };
-  });
 }
 
 /**
- * Fuente 2 (Opcional con APIFY_API_TOKEN): Búsqueda en vivo en TikTok por palabra clave
+ * FUENTE 2: ScrapeCreators Instagram Reels Live Search (Reels reales con video_url y shortcode)
+ */
+async function searchScrapeCreatorsInstagramReels(query: string, limit = 6): Promise<LiveTrendingVideo[]> {
+  const apiKey = process.env.SCRAPECREATORS_API_KEY;
+  if (!apiKey) return [];
+
+  try {
+    const url = `https://api.scrapecreators.com/v2/instagram/reels/search?query=${encodeURIComponent(query)}`;
+    const res = await fetch(url, {
+      headers: { 'x-api-key': apiKey },
+      cache: 'no-store'
+    });
+
+    if (!res.ok) return [];
+    const data = await res.json();
+    const reels = data.reels || data.data || [];
+    if (!Array.isArray(reels)) return [];
+
+    const results: LiveTrendingVideo[] = [];
+
+    for (let i = 0; i < reels.length && results.length < limit; i++) {
+      const r = reels[i];
+      if (!r) continue;
+
+      const shortcode = r.shortcode || r.code || '';
+      const id = String(r.id || shortcode || i);
+      const caption = (typeof r.caption === 'string' ? r.caption : r.caption?.text || `Reel viral sobre ${query}`).trim();
+      const views = Number(r.video_play_count || r.video_view_count || r.play_count || 0);
+      const likes = Number(r.like_count || r.edge_liked_by?.count || 0);
+      const owner = r.owner?.username || r.user?.username || 'reel_creator';
+      const cover =
+        r.thumbnail_src ||
+        r.display_url ||
+        'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=600&q=80';
+
+      const classified = classifyPillarFromTitle(caption, i);
+      const isMassive = views >= 50_000;
+      const viralScore = views >= 500_000 ? 96 : views >= 100_000 ? 91 : views >= 20_000 ? 85 : 79;
+
+      results.push({
+        id: `sc-ig-${id}`,
+        platform: 'instagram',
+        title: caption.slice(0, 140),
+        creator: `@${owner}`,
+        viewsCount: views > 0 ? formatViewsShort(views) : 'Reel Activo',
+        viewsNumeric: views,
+        likesCount: likes > 0 ? formatViewsShort(likes) : undefined,
+        coverUrl: cover,
+        videoUrl: r.video_url || undefined,
+        embedUrl: shortcode ? `https://www.instagram.com/reel/${shortcode}/embed/` : '',
+        originalUrl: r.url || (shortcode ? `https://www.instagram.com/reel/${shortcode}/` : 'https://www.instagram.com/'),
+        pillar: classified.pillar,
+        pillarLabel: classified.pillarLabel,
+        viralScore,
+        trendCategory: isMassive ? 'massive_viral' : 'breakout_gem',
+        trendBadge: isMassive
+          ? `🔥 IG Reel Viral (${formatViewsShort(views)} vistas)`
+          : `💎 IG Reel Emergente (${views > 0 ? formatViewsShort(views) + ' vistas' : 'En tendencia'})`,
+        whyItWorked: classified.whyItWorked,
+        hookFormula: classified.hookFormula,
+        noviceTip: classified.noviceTip,
+        isLiveResult: true
+      });
+    }
+
+    return results;
+  } catch (err) {
+    console.warn('ScrapeCreators IG Reels search error:', err);
+    return [];
+  }
+}
+
+/**
+ * FUENTE 3 (Backup): Apify TikTok Scraper (si ScrapeCreators no devolvió resultados de TikTok)
  */
 async function searchLiveApifyTikTok(query: string, limit = 6): Promise<LiveTrendingVideo[]> {
   const token = process.env.APIFY_API_TOKEN;
@@ -319,17 +339,22 @@ async function searchLiveApifyTikTok(query: string, limit = 6): Promise<LiveTren
     return items.slice(0, limit).map((it: any, idx: number) => {
       const views = Number(it.playCount || it.views || 0);
       const likes = Number(it.diggCount || it.likes || 0);
+      const followers = Number(it.authorMeta?.fans || 0);
       const id = String(it.id || `apify-${idx}`);
       const author = it.authorMeta?.name || it.author || 'creador_tiktok';
       const title = it.text || `TikTok viral sobre ${query}`;
+      const outlierRatio = followers > 0 && views > 0 ? Number((views / followers).toFixed(1)) : undefined;
+      const isBreakout = outlierRatio !== undefined && outlierRatio >= 4;
       const classified = classifyPillarFromTitle(title, idx);
-      const isMassive = views >= 100_000;
 
       return {
-        id: `tt-${id}`,
+        id: `apify-tt-${id}`,
         platform: 'tiktok',
         title,
-        creator: author,
+        creator: `@${author}`,
+        creatorFollowers: followers > 0 ? formatViewsShort(followers) : undefined,
+        creatorFollowersNumeric: followers || undefined,
+        outlierRatio,
         viewsCount: formatViewsShort(views),
         viewsNumeric: views,
         likesCount: likes > 0 ? formatViewsShort(likes) : undefined,
@@ -339,11 +364,11 @@ async function searchLiveApifyTikTok(query: string, limit = 6): Promise<LiveTren
         videoUrl: it.mediaUrls?.[0] || undefined,
         pillar: classified.pillar,
         pillarLabel: classified.pillarLabel,
-        viralScore: views >= 500_000 ? 98 : views >= 100_000 ? 93 : 84,
-        trendCategory: isMassive ? 'massive_viral' : 'breakout_gem',
-        trendBadge: isMassive
-          ? `🔥 TikTok Viral (${formatViewsShort(views)})`
-          : `💎 TikTok Breakout (${formatViewsShort(views)})`,
+        viralScore: views >= 500_000 ? 97 : views >= 100_000 ? 92 : 84,
+        trendCategory: isBreakout ? 'breakout_gem' : 'massive_viral',
+        trendBadge: isBreakout && outlierRatio
+          ? `💎 TikTok Breakout ${outlierRatio}x (${formatViewsShort(views)})`
+          : `🔥 TikTok Viral (${formatViewsShort(views)})`,
         whyItWorked: classified.whyItWorked,
         hookFormula: classified.hookFormula,
         noviceTip: classified.noviceTip,
@@ -357,28 +382,152 @@ async function searchLiveApifyTikTok(query: string, limit = 6): Promise<LiveTren
 }
 
 /**
- * Motor Principal: Busca videos tendencia REALES en vivo para un producto o servicio específico
+ * FUENTE 4 (Siempre gratis): Búsqueda en vivo de YouTube Shorts verticales (9:16)
+ */
+async function searchLiveYouTubeShorts(query: string, limit = 6): Promise<LiveTrendingVideo[]> {
+  try {
+    const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&sp=EgIYAQ%3D%3D`;
+    const response = await fetch(searchUrl, {
+      headers: {
+        'Accept-Language': 'es-419,es;q=0.9,en;q=0.8',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+      },
+      cache: 'no-store'
+    });
+
+    if (!response.ok) return [];
+    const html = await response.text();
+    const startIdx = html.indexOf('var ytInitialData = ');
+    if (startIdx === -1) return [];
+    const endIdx = html.indexOf(';</script>', startIdx);
+    if (endIdx === -1) return [];
+
+    const data = JSON.parse(html.slice(startIdx + 20, endIdx));
+    const seenIds = new Set<string>();
+    const rawItems: {
+      id: string;
+      title: string;
+      creator: string;
+      viewsText: string;
+      viewsNum: number;
+      coverUrl: string;
+      isShort: boolean;
+    }[] = [];
+
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== 'object') return;
+      const obj = node as Record<string, unknown>;
+
+      if (obj.shortsLockupViewModel && typeof obj.shortsLockupViewModel === 'object') {
+        const s = obj.shortsLockupViewModel as Record<string, any>;
+        const videoId: string | undefined = s.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId;
+        if (videoId && !seenIds.has(videoId)) {
+          seenIds.add(videoId);
+          const title: string = s.overlayMetadata?.primaryText?.content || `Short viral sobre ${query}`;
+          const viewsText: string = s.overlayMetadata?.secondaryText?.content || '';
+          const viewsNum = parseViewCount(viewsText);
+          const coverUrl: string = s.thumbnail?.sources?.[0]?.url || `https://i.ytimg.com/vi/${videoId}/oar2.jpg`;
+          rawItems.push({
+            id: videoId,
+            title,
+            creator: 'YouTube Shorts',
+            viewsText: viewsNum > 0 ? formatViewsShort(viewsNum) : (viewsText || 'Tendencia'),
+            viewsNum,
+            coverUrl,
+            isShort: true
+          });
+        }
+      }
+
+      for (const key of Object.keys(obj)) {
+        walk(obj[key]);
+      }
+    }
+
+    walk(data);
+    rawItems.sort((a, b) => b.viewsNum - a.viewsNum);
+
+    return rawItems.slice(0, limit).map((item, idx) => {
+      const classified = classifyPillarFromTitle(item.title, idx);
+      const isMassive = item.viewsNum >= 50_000;
+      const viralScore = item.viewsNum >= 500_000 ? 96 : item.viewsNum >= 100_000 ? 90 : 82;
+
+      return {
+        id: `yt-${item.id}`,
+        platform: 'youtube_shorts',
+        title: item.title,
+        creator: item.creator,
+        viewsCount: item.viewsText,
+        viewsNumeric: item.viewsNum,
+        coverUrl: item.coverUrl,
+        embedUrl: `https://www.youtube.com/embed/${item.id}?autoplay=1&rel=0&playsinline=1`,
+        originalUrl: `https://www.youtube.com/shorts/${item.id}`,
+        pillar: classified.pillar,
+        pillarLabel: classified.pillarLabel,
+        viralScore,
+        trendCategory: isMassive ? 'massive_viral' : 'breakout_gem',
+        trendBadge: isMassive
+          ? `🔥 Short Viral (${item.viewsText} vistas)`
+          : `💎 Short Emergente (${item.viewsText} vistas)`,
+        whyItWorked: classified.whyItWorked,
+        hookFormula: classified.hookFormula,
+        noviceTip: classified.noviceTip,
+        isLiveResult: true
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Motor Principal Unificado: TikTok Live + Instagram Reels Live + YouTube Shorts Live
+ * Con caché de 30 minutos para cuidar tus créditos gratuitos.
  */
 export async function searchLiveTrendingVideosForProduct(query: string): Promise<LiveViralSearchResponse> {
   const cleanQuery = query.trim();
+  const cacheKey = cleanQuery.toLowerCase();
+
+  const cachedEntry = SEARCH_CACHE.get(cacheKey);
+  if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
+    return { ...cachedEntry.data, cached: true };
+  }
+
   const hashtagSlug = cleanQuery
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]/g, '');
 
-  const [ytVideos, tiktokVideos] = await Promise.all([
-    searchLiveYouTubeShorts(cleanQuery, 12),
-    searchLiveApifyTikTok(cleanQuery, 6)
+  // Ejecutamos en paralelo TikTok (ScrapeCreators), Instagram Reels (ScrapeCreators) y YouTube Shorts
+  const [scTikTok, scIgReels, ytShorts] = await Promise.all([
+    searchScrapeCreatorsTikTok(cleanQuery, 8),
+    searchScrapeCreatorsInstagramReels(cleanQuery, 6),
+    searchLiveYouTubeShorts(cleanQuery, 6)
   ]);
 
-  const combined = [...tiktokVideos, ...ytVideos].sort((a, b) => b.viewsNumeric - a.viewsNumeric);
+  // Si ScrapeCreators TikTok no trajo resultados (ej. sin créditos), activamos Apify como respaldo
+  let tiktokVideos = scTikTok;
+  let usedApify = false;
+  if (tiktokVideos.length === 0) {
+    tiktokVideos = await searchLiveApifyTikTok(cleanQuery, 6);
+    usedApify = tiktokVideos.length > 0;
+  }
+
+  // Mezclamos intercalando plataformas para que el usuario vea TikTok + IG Reels + Shorts reales arriba
+  const combined = [...tiktokVideos, ...scIgReels, ...ytShorts].sort((a, b) => {
+    // Priorizar TikTok e IG Reels cuando tienen buenas vistas, ordenando por viralScore + views
+    const scoreDiff = b.viralScore - a.viralScore;
+    if (Math.abs(scoreDiff) >= 5) return scoreDiff;
+    return b.viewsNumeric - a.viewsNumeric;
+  });
 
   const sourcesUsed: string[] = [];
-  if (tiktokVideos.length > 0) sourcesUsed.push('TikTok Live (Apify)');
-  if (ytVideos.length > 0) sourcesUsed.push('YouTube Shorts Live (9:16)');
+  if (tiktokVideos.length > 0) sourcesUsed.push(usedApify ? 'TikTok Live (Apify)' : 'TikTok Live');
+  if (scIgReels.length > 0) sourcesUsed.push('Instagram Reels Live');
+  if (ytShorts.length > 0) sourcesUsed.push('YouTube Shorts Live');
 
-  return {
+  const result: LiveViralSearchResponse = {
     query: cleanQuery,
     totalFound: combined.length,
     sourcesUsed,
@@ -389,4 +538,13 @@ export async function searchLiveTrendingVideosForProduct(query: string): Promise
       instagramTagUrl: `https://www.instagram.com/explore/tags/${encodeURIComponent(hashtagSlug || 'tendencias')}/`
     }
   };
+
+  if (combined.length > 0) {
+    SEARCH_CACHE.set(cacheKey, {
+      expiresAt: Date.now() + CACHE_TTL_MS,
+      data: result
+    });
+  }
+
+  return result;
 }

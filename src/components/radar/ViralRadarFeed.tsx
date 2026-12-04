@@ -81,6 +81,7 @@ export function ViralRadarFeed() {
   const [liveResult, setLiveResult] = useState<LiveViralSearchResponse | null>(null);
 
   // Filtros
+  const [selectedPlatform, setSelectedPlatform] = useState<'all' | 'tiktok' | 'instagram' | 'youtube_shorts'>('all');
   const [selectedCategory, setSelectedCategory] = useState<ViralTrendCategory>('all');
   const [selectedPillar, setSelectedPillar] = useState<ContentPillarType | 'all'>('all');
   const [selectedNiche, setSelectedNiche] = useState<BusinessArchetype | 'all'>('all');
@@ -127,6 +128,7 @@ export function ViralRadarFeed() {
 
       setLiveResult(data as LiveViralSearchResponse);
       setUserProductName(q);
+      setSelectedPlatform('all');
       setSelectedPillar('all');
       setSelectedCategory('all');
     } catch (err: unknown) {
@@ -147,6 +149,7 @@ export function ViralRadarFeed() {
 
   // Filtrar videos en vivo si hay búsqueda activa
   const filteredLiveVideos: LiveTrendingVideo[] = (liveResult?.videos || []).filter((v) => {
+    if (selectedPlatform !== 'all' && v.platform !== selectedPlatform) return false;
     if (selectedCategory !== 'all' && v.trendCategory !== selectedCategory) return false;
     if (selectedPillar !== 'all' && v.pillar !== selectedPillar) return false;
     return true;
@@ -383,6 +386,34 @@ export function ViralRadarFeed() {
           </div>
         )}
 
+        {/* Filtros de Plataforma (solo en búsqueda en vivo) */}
+        {liveResult && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+            {[
+              { id: 'all' as const, label: `Todas (${liveResult.videos.length})` },
+              { id: 'tiktok' as const, label: `TikTok (${liveResult.videos.filter((v) => v.platform === 'tiktok').length})` },
+              { id: 'instagram' as const, label: `Instagram Reels (${liveResult.videos.filter((v) => v.platform === 'instagram').length})` },
+              { id: 'youtube_shorts' as const, label: `Shorts (${liveResult.videos.filter((v) => v.platform === 'youtube_shorts').length})` }
+            ].map((pl) => {
+              const active = selectedPlatform === pl.id;
+              return (
+                <button
+                  key={pl.id}
+                  type="button"
+                  onClick={() => setSelectedPlatform(pl.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all btn-press ${
+                    active
+                      ? 'bg-cyan-500 text-black shadow-md'
+                      : 'bg-black/50 text-neutral-300 border border-neutral-800 hover:border-neutral-600'
+                  }`}
+                >
+                  {pl.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Filtros de Pilares */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
           {PILLAR_FILTERS.map((p) => {
@@ -476,6 +507,10 @@ export function ViralRadarFeed() {
                         <img
                           src={video.coverUrl}
                           alt={video.title}
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1612287233202-094e9f743ee8?auto=format&fit=crop&w=600&q=80';
+                          }}
                           className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
