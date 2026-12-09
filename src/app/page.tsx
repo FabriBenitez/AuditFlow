@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Header } from '@/components/Header';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
 import { ProductForm } from '@/components/studio/ProductForm';
@@ -61,70 +62,80 @@ export default function HomePage() {
     <div className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)] flex flex-col font-sans">
       <Header activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28">
         {errorMessage && (
-          <div className="mb-4 p-3 bg-red-50 border border-watermelon-500/20 rounded-xl text-watermelon-500 text-sm flex items-center justify-between soft-card">
-            <span>Aviso: {errorMessage} (revisa tu conexión o clave de API)</span>
-            <button onClick={() => setErrorMessage(null)} className="font-bold ml-2 hover:opacity-70">×</button>
+          <div className="mb-4 p-3.5 bg-[#FFF0F0] border-2 border-[#FFC9CA] rounded-2xl text-[#C8282D] text-sm font-bold flex items-center justify-between shadow-sm">
+            <span>Aviso: {errorMessage} (revisá tu conexión o clave de API)</span>
+            <button onClick={() => setErrorMessage(null)} className="font-black ml-2 hover:opacity-70 px-1">×</button>
           </div>
         )}
 
-        {/* PESTAÑA 0: RADAR VIRAL EN VIVO & RECOMENDACIONES DIRECTAS */}
-        {activeTab === 'radar' && (
-          <ViralRadarFeed />
-        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+          >
+            {/* PESTAÑA 0: RADAR VIRAL EN VIVO & RECOMENDACIONES DIRECTAS */}
+            {activeTab === 'radar' && (
+              <ViralRadarFeed />
+            )}
 
-        {/* PESTAÑA 1: STUDIO ENGINE 2.0 */}
-        {activeTab === 'studio' && (
-          <div className="space-y-6">
-            {currentPillarsPlan ? (
-              <FourPillarsView
-                plan={currentPillarsPlan}
-                onNewPlan={() => setCurrentPillarsPlan(null)}
-                onSaveToTracker={() => setActiveTab('tracker')}
-              />
-            ) : currentKit ? (
-              <ShootingKitView
-                kit={currentKit}
-                onSaveToTracker={() => setActiveTab('tracker')}
-                onNewProduct={() => setCurrentKit(null)}
-              />
-            ) : (
-              <ProductForm 
-                onSubmitPillars={handleGeneratePillars} 
-                isLoading={isLoading} 
-                onNavigateToArchetypes={() => setActiveTab('profile')}
+            {/* PESTAÑA 1: STUDIO ENGINE 2.0 */}
+            {activeTab === 'studio' && (
+              <div className="space-y-6">
+                {currentPillarsPlan ? (
+                  <FourPillarsView
+                    plan={currentPillarsPlan}
+                    onNewPlan={() => setCurrentPillarsPlan(null)}
+                    onSaveToTracker={() => setActiveTab('tracker')}
+                  />
+                ) : currentKit ? (
+                  <ShootingKitView
+                    kit={currentKit}
+                    onSaveToTracker={() => setActiveTab('tracker')}
+                    onNewProduct={() => setCurrentKit(null)}
+                  />
+                ) : (
+                  <ProductForm 
+                    onSubmitPillars={handleGeneratePillars} 
+                    isLoading={isLoading} 
+                    onNavigateToArchetypes={() => setActiveTab('profile')}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* PESTAÑA 2: AUDIT ENGINE (CQS SCORE 0-100) */}
+            {activeTab === 'audit' && (
+              <AuditScreen />
+            )}
+
+            {/* PESTAÑA 3: ARQUETIPOS DE MARCA & BENCHMARKING */}
+            {activeTab === 'profile' && (
+              <ArchetypeScreen onSelectArchetype={() => {}} />
+            )}
+
+            {/* PESTAÑA 4: CONTENT TRACKER */}
+            {activeTab === 'tracker' && (
+              <TrackerScreen
+                onGoToStudio={() => {
+                  setCurrentKit(null);
+                  setCurrentPillarsPlan(null);
+                  setActiveTab('studio');
+                }}
+                onSelectKit={handleSelectKitFromTracker}
               />
             )}
-          </div>
-        )}
 
-        {/* PESTAÑA 2: AUDIT ENGINE (CQS SCORE 0-100) */}
-        {activeTab === 'audit' && (
-          <AuditScreen />
-        )}
-
-        {/* PESTAÑA 3: ARQUETIPOS DE MARCA & BENCHMARKING */}
-        {activeTab === 'profile' && (
-          <ArchetypeScreen onSelectArchetype={() => {}} />
-        )}
-
-        {/* PESTAÑA 4: CONTENT TRACKER */}
-        {activeTab === 'tracker' && (
-          <TrackerScreen
-            onGoToStudio={() => {
-              setCurrentKit(null);
-              setCurrentPillarsPlan(null);
-              setActiveTab('studio');
-            }}
-            onSelectKit={handleSelectKitFromTracker}
-          />
-        )}
-
-        {/* PESTAÑA 5: BLUEPRINT TÉCNICO */}
-        {activeTab === 'doc' && (
-          <BlueprintDocView />
-        )}
+            {/* PESTAÑA 5: BLUEPRINT TÉCNICO */}
+            {activeTab === 'doc' && (
+              <BlueprintDocView />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       <MobileBottomNav activeTab={activeTab} setActiveTab={setActiveTab} />

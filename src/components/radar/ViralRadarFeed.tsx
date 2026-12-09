@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Play,
   Sparkles,
@@ -10,15 +10,15 @@ import {
   Zap,
   Check,
   Copy,
-  ChevronDown,
-  ChevronUp,
   Smartphone,
   Award,
   Search,
-  Loader2,
   ExternalLink,
-  RotateCcw
+  RotateCcw,
+  Flame,
+  TrendingUp
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { CURATED_VIRAL_BENCHMARKS } from '@/lib/viralRecommendationsData';
 import { ViralRecommendedVideo, ContentPillarType, BusinessArchetype, ViralTrendCategory } from '@/types';
 import type { LiveTrendingVideo, LiveViralSearchResponse } from '@/lib/liveViralSearch';
@@ -33,7 +33,7 @@ function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
 
 function InstagramIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
       <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
       <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
@@ -42,41 +42,66 @@ function InstagramIcon({ className = 'w-4 h-4' }: { className?: string }) {
 }
 
 const QUICK_PRODUCT_IDEAS = [
-  'Mate térmico Stanley',
-  'Velas de soja artesanales',
-  'Auriculares bluetooth',
-  'Skincare coreano',
-  'Café de especialidad',
-  'Zapatillas urbanas'
+  { label: '🧉 Mate térmico', query: 'Mate térmico Stanley' },
+  { label: '🕯️ Velas de soja', query: 'Velas de soja artesanales' },
+  { label: '🎧 Auriculares', query: 'Auriculares bluetooth' },
+  { label: '✨ Skincare', query: 'Skincare coreano' },
+  { label: '☕ Café', query: 'Café de especialidad' },
+  { label: '👟 Zapatillas', query: 'Zapatillas urbanas' }
 ];
 
-const PILLAR_FILTERS: { id: ContentPillarType | 'all'; label: string; icon: string }[] = [
-  { id: 'all', label: 'Todos los Pilares', icon: '🌟' },
-  { id: 'entertainment', label: 'Entretenimiento', icon: '🚀' },
-  { id: 'education', label: 'Educación', icon: '💡' },
-  { id: 'storytelling', label: 'Narración', icon: '🤝' },
-  { id: 'conversion', label: 'Ventas', icon: '💰' }
+const LOADING_STEPS = [
+  { emoji: '🔍', text: 'Carpi está escaneando TikTok en vivo...' },
+  { emoji: '📸', text: 'Buscando Reels que hoy la están rompiendo...' },
+  { emoji: '💎', text: 'Calculando ratio vistas ÷ seguidores...' },
+  { emoji: '🎬', text: 'Ordenando los mejores ganchos para tu producto...' }
 ];
+
+const PILLAR_FILTERS: { id: ContentPillarType | 'all'; label: string; emoji: string; pillBg: string; pillText: string }[] = [
+  { id: 'all', label: 'Todos', emoji: '✨', pillBg: 'bg-[#F2EDFF]', pillText: 'text-[#6C47FF]' },
+  { id: 'entertainment', label: 'Entretenimiento', emoji: '🚀', pillBg: 'bg-[#FFF0E6]', pillText: 'text-[#D9531E]' },
+  { id: 'education', label: 'Educación', emoji: '💡', pillBg: 'bg-[#E8F6FF]', pillText: 'text-[#1D77AD]' },
+  { id: 'storytelling', label: 'Narración', emoji: '🤝', pillBg: 'bg-[#F5E8FF]', pillText: 'text-[#8B3DFF]' },
+  { id: 'conversion', label: 'Ventas', emoji: '💰', pillBg: 'bg-[#E6FAF3]', pillText: 'text-[#008C63]' }
+];
+
+const PILLAR_BADGE_STYLES: Record<ContentPillarType, string> = {
+  entertainment: 'bg-[#FFF0E6] text-[#D9531E] border-[#FFD5B8]',
+  education: 'bg-[#E8F6FF] text-[#1D77AD] border-[#BDE4FF]',
+  storytelling: 'bg-[#F2EDFF] text-[#6C47FF] border-[#DFD4FF]',
+  conversion: 'bg-[#E6FAF3] text-[#008C63] border-[#B3F0DC]'
+};
 
 const NICHE_FILTERS: { id: BusinessArchetype | 'all'; label: string }[] = [
-  { id: 'all', label: 'Todos los Rubros' },
-  { id: 'ecommerce_physical', label: '🛍️ E-Commerce' },
-  { id: 'saas_tech_digital', label: '💻 Digital / SaaS' },
-  { id: 'personal_brand_creator', label: '👤 Creator Founder' },
-  { id: 'local_gastro_retail', label: '📍 Gastro / Local' },
-  { id: 'b2b_services_high_ticket', label: '💼 B2B High-Ticket' }
+  { id: 'all', label: 'Todos los rubros' },
+  { id: 'ecommerce_physical', label: '🛍️ Tienda / Físico' },
+  { id: 'saas_tech_digital', label: '💻 Digital' },
+  { id: 'personal_brand_creator', label: '👤 Marca Personal' },
+  { id: 'local_gastro_retail', label: '☕ Gastro / Local' },
+  { id: 'b2b_services_high_ticket', label: '💼 Servicios' }
 ];
 
-const TREND_CATEGORY_FILTERS: { id: ViralTrendCategory; label: string; badge: string; desc: string }[] = [
-  { id: 'all', label: 'Ver Todo', badge: 'Radar Completo', desc: 'Virales masivos y oportunidades emergentes.' },
-  { id: 'breakout_gem', label: '💎 Gemas Breakout', badge: 'Para Novatos', desc: 'Cuentas chicas con alto potencial replicable.' },
-  { id: 'massive_viral', label: '🔥 Virales Masivos', badge: 'Tendencia Consolidada', desc: 'Videos con decenas o cientos de miles de vistas.' }
+const TREND_CATEGORY_FILTERS: { id: ViralTrendCategory; label: string; shortDesc: string }[] = [
+  { id: 'all', label: '✨ Todo', shortDesc: 'Todos los videos' },
+  { id: 'breakout_gem', label: '💎 Gemas Breakout', shortDesc: 'Cuentas chicas con alto ratio' },
+  { id: 'massive_viral', label: '🔥 Virales Masivos', shortDesc: 'Cientos de miles de vistas' }
 ];
+
+interface BottomSheetTarget {
+  id: string;
+  title: string;
+  creator: string;
+  viewsCount: string;
+  hookFormula: string;
+  whyItWorked: string;
+  noviceTip: string;
+}
 
 export function ViralRadarFeed() {
-  // Estado del Buscador Real en Vivo por Producto Específico
+  // Buscador en vivo
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
+  const [loadingStepIdx, setLoadingStepIdx] = useState(0);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [liveResult, setLiveResult] = useState<LiveViralSearchResponse | null>(null);
 
@@ -86,9 +111,11 @@ export function ViralRadarFeed() {
   const [selectedPillar, setSelectedPillar] = useState<ContentPillarType | 'all'>('all');
   const [selectedNiche, setSelectedNiche] = useState<BusinessArchetype | 'all'>('all');
 
-  // Reproducción inline y Remix
+  // Reproductor inline
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
-  const [activeRemixId, setActiveRemixId] = useState<string | null>(null);
+
+  // Bottom Sheet nativo móvil (Mobbin / Pageflows style) para Replicar Video
+  const [sheetVideo, setSheetVideo] = useState<BottomSheetTarget | null>(null);
   const [userProductName, setUserProductName] = useState('');
   const [generatedScript, setGeneratedScript] = useState<{
     hook: string;
@@ -96,6 +123,18 @@ export function ViralRadarFeed() {
     cta: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Ciclar pasos de animación mientras busca en vivo
+  useEffect(() => {
+    if (!isSearching) {
+      setLoadingStepIdx(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      setLoadingStepIdx((prev) => (prev + 1) % LOADING_STEPS.length);
+    }, 1400);
+    return () => clearInterval(timer);
+  }, [isSearching]);
 
   const runLiveProductSearch = async (customQuery?: string) => {
     const q = (customQuery ?? searchQuery).trim();
@@ -111,8 +150,7 @@ export function ViralRadarFeed() {
     setIsSearching(true);
     setSearchError(null);
     setPlayingVideoId(null);
-    setActiveRemixId(null);
-    setGeneratedScript(null);
+    setSheetVideo(null);
 
     try {
       const res = await fetch('/api/viral/search', {
@@ -123,7 +161,7 @@ export function ViralRadarFeed() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'No se pudo completar la búsqueda en vivo.');
+        throw new Error(data.error || 'No pudimos completar la búsqueda en vivo.');
       }
 
       setLiveResult(data as LiveViralSearchResponse);
@@ -143,11 +181,8 @@ export function ViralRadarFeed() {
     setSearchQuery('');
     setSearchError(null);
     setPlayingVideoId(null);
-    setActiveRemixId(null);
-    setGeneratedScript(null);
   };
 
-  // Filtrar videos en vivo si hay búsqueda activa
   const filteredLiveVideos: LiveTrendingVideo[] = (liveResult?.videos || []).filter((v) => {
     if (selectedPlatform !== 'all' && v.platform !== selectedPlatform) return false;
     if (selectedCategory !== 'all' && v.trendCategory !== selectedCategory) return false;
@@ -155,7 +190,6 @@ export function ViralRadarFeed() {
     return true;
   });
 
-  // Filtrar catálogo curado cuando no hay búsqueda activa
   const filteredCuratedVideos: ViralRecommendedVideo[] = CURATED_VIRAL_BENCHMARKS.filter((item) => {
     if (selectedCategory !== 'all' && item.trendCategory !== selectedCategory) return false;
     if (selectedPillar !== 'all' && item.pillar !== selectedPillar) return false;
@@ -167,232 +201,248 @@ export function ViralRadarFeed() {
     setPlayingVideoId((prev) => (prev === videoId ? null : videoId));
   };
 
-  const toggleRemix = (videoId: string, defaultProduct?: string) => {
-    if (activeRemixId === videoId) {
-      setActiveRemixId(null);
-      setGeneratedScript(null);
-    } else {
-      setActiveRemixId(videoId);
-      setGeneratedScript(null);
-      if (defaultProduct) setUserProductName(defaultProduct);
-    }
-  };
-
-  const handleGenerateCustomRemix = (hookText: string, title: string) => {
-    const productName = userProductName.trim() || liveResult?.query || 'tu producto';
-    const keyword = productName.split(' ')[0].toUpperCase().slice(0, 8) || 'INFO';
+  const buildScriptFor = (target: BottomSheetTarget, productOverride?: string) => {
+    const productName = (productOverride ?? userProductName).trim() || liveResult?.query || 'tu producto';
+    const keyword = productName.split(' ')[0].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'INFO';
 
     setGeneratedScript({
-      hook: `"Si buscás ${productName}, mirá esto antes de comprar: ${hookText.replace(/^"|"$/g, '').slice(0, 75)}"`,
+      hook: `"Si estás buscando ${productName}, frená y mirá esto antes de comprar..."`,
       steps: [
-        `0-3s: Plano bien cercano (15cm) mostrando ${productName} en acción mientras decís el gancho directo, sin saludar.`,
-        `3-12s: Demostrá en vivo el punto clave que hizo viral a "${title.slice(0, 45)}..." con cortes cada 2 segundos.`,
-        `12-24s: Mostrá el resultado final o beneficio real con buena luz natural de ventana.`,
-        `24-30s: Cerrá con CTA de baja fricción: "Comentá '${keyword}' y te paso precio y detalles al privado".`
+        `0-3s (Gancho visual): Celular a 15cm mostrando ${productName} en movimiento. Decí la frase directo, sin saludar.`,
+        `3-12s (Prueba real): Replicá el ritmo de "${target.title.slice(0, 48)}..." haciendo cortes cada 2 segundos.`,
+        `12-24s (Resultado): Mostrá el beneficio principal con luz natural de ventana.`,
+        `24-30s (Cierre): "Comentá '${keyword}' y te paso precio y detalles por mensaje privado".`
       ],
-      cta: `Comentá "${keyword}" para recibir el link directo por mensaje.`
+      cta: `Comentá "${keyword}" para recibir toda la info al privado.`
     });
+  };
+
+  const openRemixSheet = (target: BottomSheetTarget) => {
+    const defaultName = userProductName || liveResult?.query || '';
+    setSheetVideo(target);
+    setUserProductName(defaultName);
+    setCopied(false);
+    buildScriptFor(target, defaultName);
   };
 
   const copyScriptToClipboard = () => {
     if (!generatedScript) return;
-    const text = `HOOK VIRAL:\n${generatedScript.hook}\n\nPASOS DE FILMACIÓN:\n${generatedScript.steps.join('\n')}\n\nCTA: ${generatedScript.cta}`;
+    const text = `GANCHO (0-3s):\n${generatedScript.hook}\n\nPASOS CON TU CELULAR:\n${generatedScript.steps.join('\n')}\n\nCIERRE (CTA): ${generatedScript.cta}`;
     navigator.clipboard.writeText(text);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopied(false), 2400);
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-28 px-2 sm:px-4 mt-1">
+    <div className="space-y-5 max-w-5xl mx-auto pb-28 px-1 sm:px-3">
 
       {/* ===================================================================== */}
-      {/* BUSCADOR EN VIVO DE VIDEOS TENDENCIA POR PRODUCTO ESPECÍFICO          */}
+      {/* HERO GAMIFICADO CON CARPI + BUSCADOR EN VIVO (Preezy + Talkie Style)  */}
       {/* ===================================================================== */}
-      <div className="rounded-2xl sm:rounded-3xl border border-cyan-500/30 bg-gradient-to-br from-neutral-900 via-neutral-900 to-cyan-950/40 p-4 sm:p-6 shadow-2xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            BUSCADOR LIVE DE TENDENCIAS POR PRODUCTO
-          </div>
-          <span className="text-xs text-neutral-400 font-mono">
-            {liveResult
-              ? `${filteredLiveVideos.length} videos reales encontrados`
-              : `${filteredCuratedVideos.length} ejemplos base`}
-          </span>
-        </div>
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.38, ease: [0.23, 1, 0.32, 1] }}
+        className="pegala-card p-5 sm:p-6 relative overflow-hidden"
+      >
+        {/* Decoraciones suaves de color */}
+        <div className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-[#6C47FF]/10 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 rounded-full bg-[#FFB800]/15 blur-2xl" />
 
-        <div>
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            Encontrá Videos Tendencia para tu Producto Específico
-          </h2>
-          <p className="text-xs sm:text-sm text-neutral-300 mt-1 leading-relaxed">
-            Escribí exactamente qué vendés (producto físico o servicio). Buscamos en vivo los videos verticales (9:16) con más vistas para ese producto y te mostramos cómo replicarlos.
-          </p>
-        </div>
-
-        {/* Input de Búsqueda + Botón */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            runLiveProductSearch();
-          }}
-          className="flex flex-col sm:flex-row gap-2"
-        >
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Ej: mate térmico, velas de soja, auriculares bluetooth, limpieza facial..."
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-black/70 border border-neutral-700 focus:border-cyan-400 text-sm text-white placeholder-neutral-500 focus:outline-none transition-colors"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isSearching}
-            className="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-cyan-950/50 active:scale-95 transition-all shrink-0"
-          >
-            {isSearching ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Buscando en vivo...</span>
-              </>
-            ) : (
-              <>
-                <Search className="w-4 h-4" />
-                <span>Buscar Tendencias</span>
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Chips rápidos para probar en 1 toque */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="text-[11px] text-neutral-400 shrink-0 mr-1">Probá con:</span>
-          {QUICK_PRODUCT_IDEAS.map((idea) => (
-            <button
-              key={idea}
-              type="button"
-              disabled={isSearching}
-              onClick={() => runLiveProductSearch(idea)}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/5 hover:bg-cyan-500/20 text-neutral-300 hover:text-cyan-200 border border-neutral-800 hover:border-cyan-500/40 shrink-0 transition-all"
+        <div className="relative z-10 space-y-4">
+          {/* Fila superior: Mascota Carpi + Saludo amigable */}
+          <div className="flex items-center gap-3.5 sm:gap-5">
+            <motion.div
+              whileTap={{ scale: 0.9, rotate: -6 }}
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-[26px] bg-[#FFF0E6] border-2 border-[#FFD5B8] shadow-[0_6px_0_#FFD5B8] overflow-hidden shrink-0 animate-float cursor-pointer relative"
             >
-              {idea}
-            </button>
-          ))}
-        </div>
+              <img
+                src="/mascot/carpi-hero.jpg"
+                alt="Carpi te ayuda a pegar tu video"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).style.display = 'none';
+                }}
+              />
+              <span className="absolute inset-0 flex items-center justify-center text-4xl -z-10">🦫</span>
+            </motion.div>
 
-        {searchError && (
-          <div className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-200">
-            ⚠️ {searchError}
-          </div>
-        )}
-
-        {/* Banner de resultados LIVE + Enlaces directos a TikTok / Creative Center / Instagram */}
-        {liveResult && (
-          <div className="p-3.5 rounded-xl bg-black/50 border border-cyan-500/30 space-y-2.5 animate-in fade-in">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs text-cyan-200">
-                <strong className="text-white">✅ Resultados en vivo para &ldquo;{liveResult.query}&rdquo;:</strong>{' '}
-                {liveResult.totalFound} videos reales encontrados ({liveResult.sourcesUsed.join(' + ') || 'Live Search'})
+            <div className="space-y-1.5 flex-1 min-w-0">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E6FAF3] border border-[#B3F0DC] text-[#008C63] text-[11px] font-extrabold">
+                <span className="w-2 h-2 rounded-full bg-[#00C48C] animate-pulse" />
+                <span>TikTok + Reels + Shorts en vivo</span>
               </div>
-              <button
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#181826] leading-[1.12] tracking-tight">
+                ¿Qué producto querés pegar hoy?
+              </h1>
+              <p className="text-xs sm:text-sm text-[#5B5B72] leading-snug">
+                Soy <strong>Carpi</strong>. Escribí lo que vendés y te muestro los videos reales que hoy explotan en redes para que copies el formato.
+              </p>
+            </div>
+          </div>
+
+          {/* Buscador Táctil Principal */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              runLiveProductSearch();
+            }}
+            className="flex flex-col sm:flex-row gap-2.5"
+          >
+            <div className="relative flex-1">
+              <Search className="w-5 h-5 text-[#6C47FF] absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Ej: mate térmico, velas de soja, skincare..."
+                className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#FFFBF5] border-2 border-[#E5DACB] focus:border-[#6C47FF] focus:bg-white text-sm font-semibold text-[#181826] placeholder-[#9B96A8] focus:outline-none transition-all shadow-inner"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSearching}
+              className="btn-3d-violet btn-press px-6 py-3.5 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60 shrink-0"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{isSearching ? 'Buscando...' : 'Buscar Virales'}</span>
+            </button>
+          </form>
+
+          {/* Chips rápidos con rebote */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            {QUICK_PRODUCT_IDEAS.map((idea) => (
+              <motion.button
+                key={idea.query}
                 type="button"
-                onClick={clearLiveSearch}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 font-semibold"
+                whileTap={{ scale: 0.92 }}
+                disabled={isSearching}
+                onClick={() => runLiveProductSearch(idea.query)}
+                className="px-3.5 py-2 rounded-2xl text-xs font-bold bg-[#FFF5E8] hover:bg-[#FFEAD0] text-[#4A3B2C] border-2 border-[#EFE0CC] shrink-0 transition-colors"
               >
-                <RotateCcw className="w-3 h-3" /> Volver al Radar Base
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-neutral-800">
-              <span className="text-[11px] text-neutral-400">Explorar también en vivo en:</span>
-              <a
-                href={liveResult.quickPlatformLinks.tiktokSearchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[11px] font-semibold text-white"
-              >
-                <TikTokIcon className="w-3 h-3 text-cyan-400" />
-                <span>TikTok (&ldquo;{liveResult.query}&rdquo;)</span>
-                <ExternalLink className="w-3 h-3 text-neutral-400" />
-              </a>
-              <a
-                href={liveResult.quickPlatformLinks.tiktokCreativeCenterUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[11px] font-semibold text-amber-300"
-              >
-                <span>🔥 TikTok Creative Center</span>
-                <ExternalLink className="w-3 h-3 text-neutral-400" />
-              </a>
-              <a
-                href={liveResult.quickPlatformLinks.instagramTagUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-[11px] font-semibold text-pink-300"
-              >
-                <InstagramIcon className="w-3 h-3 text-pink-400" />
-                <span>Instagram Reels</span>
-                <ExternalLink className="w-3 h-3 text-neutral-400" />
-              </a>
-            </div>
+                {idea.label}
+              </motion.button>
+            ))}
           </div>
-        )}
 
-        {/* SELECTOR: Virales Masivos vs Gemas Breakout */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-neutral-800/80">
-          {TREND_CATEGORY_FILTERS.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`p-3 rounded-xl text-left transition-all btn-press border ${
-                  isSelected
-                    ? 'bg-gradient-to-r from-cyan-950/60 to-purple-950/60 border-cyan-500 text-white shadow-md'
-                    : 'bg-black/40 border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700'
-                }`}
+          {/* Loader Animado Estilo AI Marketing App */}
+          <AnimatePresence>
+            {isSearching && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-neutral-300'}`}>
-                    {cat.label}
-                  </span>
-                  <span
-                    className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${
-                      isSelected
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'bg-neutral-800 text-neutral-400'
-                    }`}
+                <div className="p-4 rounded-2xl bg-[#F2EDFF] border-2 border-[#DFD4FF] flex items-center gap-3">
+                  <motion.div
+                    animate={{ rotate: [0, -10, 10, 0], scale: [1, 1.12, 1] }}
+                    transition={{ repeat: Infinity, duration: 1.1 }}
+                    className="w-10 h-10 rounded-xl bg-white border border-[#DFD4FF] flex items-center justify-center text-xl shadow-sm shrink-0"
                   >
-                    {cat.badge}
-                  </span>
+                    {LOADING_STEPS[loadingStepIdx].emoji}
+                  </motion.div>
+                  <div className="flex-1 min-w-0">
+                    <AnimatePresence mode="wait">
+                      <motion.p
+                        key={loadingStepIdx}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.2 }}
+                        className="text-xs sm:text-sm font-extrabold text-[#4B29D6]"
+                      >
+                        {LOADING_STEPS[loadingStepIdx].text}
+                      </motion.p>
+                    </AnimatePresence>
+                    <div className="mt-2 h-2 w-full rounded-full bg-white overflow-hidden">
+                      <motion.div
+                        className="h-full rounded-full bg-gradient-to-r from-[#6C47FF] via-[#FF5A5F] to-[#FFB800]"
+                        initial={{ width: '15%' }}
+                        animate={{ width: `${((loadingStepIdx + 1) / LOADING_STEPS.length) * 100}%` }}
+                        transition={{ duration: 0.45 }}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <p className="text-[10px] text-neutral-400 leading-tight">{cat.desc}</p>
-              </button>
-            );
-          })}
-        </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        {/* Banner Educativo Gemas Breakout */}
-        {selectedCategory === 'breakout_gem' && (
-          <div className="p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-800/50 flex items-start gap-2.5 animate-in fade-in">
-            <Award className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-            <div className="text-xs text-cyan-200 leading-snug">
-              <strong className="text-white block mb-0.5">💡 ¿Por qué las Gemas Breakout son oro para novatos?</strong>
-              Muestran formatos que están traccionando sin depender de millones de seguidores: triunfan por el gancho visual y la estructura.
+          {searchError && (
+            <div className="p-3.5 rounded-2xl bg-[#FFF0F0] border-2 border-[#FFC9CA] text-xs font-bold text-[#C8282D]">
+              ⚠️ {searchError}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Filtros de Plataforma (solo en búsqueda en vivo) */}
+          {/* Resumen de Resultados Live + Accesos Directos */}
+          {liveResult && !isSearching && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="p-4 rounded-2xl bg-[#E6FAF3] border-2 border-[#B3F0DC] space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs sm:text-sm font-bold text-[#0D5942]">
+                  🎉 Carpi encontró <span className="underline">{liveResult.totalFound} videos reales</span> para &ldquo;{liveResult.query}&rdquo;
+                </div>
+                <button
+                  type="button"
+                  onClick={clearLiveSearch}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#B3F0DC] text-[11px] font-extrabold text-[#0D5942] btn-press"
+                >
+                  <RotateCcw className="w-3 h-3" /> Nueva búsqueda
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <a
+                  href={liveResult.quickPlatformLinks.tiktokSearchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#D7EFE6] text-[11px] font-bold text-[#181826] hover:border-[#6C47FF] transition-colors"
+                >
+                  <TikTokIcon className="w-3 h-3 text-[#181826]" />
+                  <span>Abrir en TikTok</span>
+                  <ExternalLink className="w-3 h-3 text-[#8A8A9E]" />
+                </a>
+                <a
+                  href={liveResult.quickPlatformLinks.tiktokCreativeCenterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#D7EFE6] text-[11px] font-bold text-[#D9531E] hover:border-[#FF5A5F] transition-colors"
+                >
+                  <span>🔥 Creative Center</span>
+                  <ExternalLink className="w-3 h-3 text-[#8A8A9E]" />
+                </a>
+                <a
+                  href={liveResult.quickPlatformLinks.instagramTagUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#D7EFE6] text-[11px] font-bold text-[#C13584] hover:border-[#E1306C] transition-colors"
+                >
+                  <InstagramIcon className="w-3 h-3 text-[#E1306C]" />
+                  <span>Ver en Instagram</span>
+                  <ExternalLink className="w-3 h-3 text-[#8A8A9E]" />
+                </a>
+              </div>
+            </motion.div>
+          )}
+        </div>
+      </motion.section>
+
+      {/* ===================================================================== */}
+      {/* BARRA DE FILTROS ANIMADOS (Plataforma + Categoría + Pilares)          */}
+      {/* ===================================================================== */}
+      <div className="space-y-2.5">
+        {/* Filtros de Plataforma cuando hay resultados live */}
         {liveResult && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {[
               { id: 'all' as const, label: `Todas (${liveResult.videos.length})` },
               { id: 'tiktok' as const, label: `TikTok (${liveResult.videos.filter((v) => v.platform === 'tiktok').length})` },
-              { id: 'instagram' as const, label: `Instagram Reels (${liveResult.videos.filter((v) => v.platform === 'instagram').length})` },
+              { id: 'instagram' as const, label: `Reels (${liveResult.videos.filter((v) => v.platform === 'instagram').length})` },
               { id: 'youtube_shorts' as const, label: `Shorts (${liveResult.videos.filter((v) => v.platform === 'youtube_shorts').length})` }
             ].map((pl) => {
               const active = selectedPlatform === pl.id;
@@ -401,10 +451,10 @@ export function ViralRadarFeed() {
                   key={pl.id}
                   type="button"
                   onClick={() => setSelectedPlatform(pl.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all btn-press ${
+                  className={`relative px-4 py-2 rounded-2xl text-xs font-extrabold shrink-0 btn-press border-2 transition-colors ${
                     active
-                      ? 'bg-cyan-500 text-black shadow-md'
-                      : 'bg-black/50 text-neutral-300 border border-neutral-800 hover:border-neutral-600'
+                      ? 'bg-[#181826] text-white border-[#181826] shadow-[0_3px_0_#000000]'
+                      : 'bg-white text-[#4B4B60] border-[#EFE6DA] hover:border-[#6C47FF]/40'
                   }`}
                 >
                   {pl.label}
@@ -414,40 +464,89 @@ export function ViralRadarFeed() {
           </div>
         )}
 
-        {/* Filtros de Pilares */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+        {/* Selector Gamificado: Todo vs Gemas Breakout vs Virales Masivos */}
+        <div className="grid grid-cols-3 gap-2">
+          {TREND_CATEGORY_FILTERS.map((cat) => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`p-2.5 sm:p-3 rounded-2xl text-left border-2 transition-all btn-press ${
+                  isSelected
+                    ? 'bg-[#6C47FF] border-[#5230DB] text-white shadow-[0_4px_0_#5230DB]'
+                    : 'bg-white border-[#EFE6DA] text-[#181826] hover:border-[#6C47FF]/40'
+                }`}
+              >
+                <span className="block text-xs sm:text-sm font-extrabold leading-tight">
+                  {cat.label}
+                </span>
+                <span
+                  className={`block text-[10px] mt-0.5 leading-tight hidden sm:block ${
+                    isSelected ? 'text-white/80' : 'text-[#6B6B80]'
+                  }`}
+                >
+                  {cat.shortDesc}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tip educativo cuando filtra por Gemas Breakout */}
+        <AnimatePresence>
+          {selectedCategory === 'breakout_gem' && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              className="p-3.5 rounded-2xl bg-[#FFF4D6] border-2 border-[#FFE08A] flex items-start gap-2.5 text-xs text-[#6B4700]"
+            >
+              <Award className="w-4 h-4 text-[#D69800] shrink-0 mt-0.5" />
+              <p className="leading-snug">
+                <strong>Truco de oro para empezar:</strong> Una Gema Breakout tiene muchas más vistas que seguidores (ej. 18x). Eso prueba que funcionó por el formato y vos también podés replicarlo.
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Pills de Pilares */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {PILLAR_FILTERS.map((p) => {
             const isSelected = selectedPillar === p.id;
             return (
               <button
                 key={p.id}
+                type="button"
                 onClick={() => setSelectedPillar(p.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 flex items-center gap-1.5 transition-all btn-press ${
+                className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold shrink-0 flex items-center gap-1.5 border-2 btn-press transition-all ${
                   isSelected
-                    ? 'bg-white text-black shadow-md font-bold'
-                    : 'bg-neutral-800/80 text-neutral-300 border border-neutral-700/60'
+                    ? `${p.pillBg} ${p.pillText} border-current shadow-sm`
+                    : 'bg-white text-[#5B5B72] border-[#EFE6DA]'
                 }`}
               >
-                <span>{p.icon}</span>
+                <span>{p.emoji}</span>
                 <span>{p.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Filtros de Rubro (solo en vista curada) */}
+        {/* Rubros (solo en vista inicial curada) */}
         {!liveResult && (
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {NICHE_FILTERS.map((n) => {
               const isSelected = selectedNiche === n.id;
               return (
                 <button
                   key={n.id}
+                  type="button"
                   onClick={() => setSelectedNiche(n.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] shrink-0 transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 border transition-all ${
                     isSelected
-                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-medium'
-                      : 'bg-black/30 text-neutral-400 border border-neutral-800'
+                      ? 'bg-[#181826] text-white border-[#181826]'
+                      : 'bg-white/80 text-[#6B6B80] border-[#EFE6DA]'
                   }`}
                 >
                   {n.label}
@@ -459,27 +558,223 @@ export function ViralRadarFeed() {
       </div>
 
       {/* ===================================================================== */}
-      {/* FEED DE RESULTADOS REALES EN VIVO (CUANDO EL USUARIO BUSCÓ PRODUCTO)  */}
+      {/* FEED DE TARJETAS BENTO MÓVILES (LIVE O CURADAS)                       */}
       {/* ===================================================================== */}
       {liveResult ? (
         filteredLiveVideos.length === 0 ? (
-          <div className="p-8 rounded-2xl border border-neutral-800 bg-neutral-900/80 text-center space-y-2">
-            <p className="text-sm font-bold text-white">No hay videos en este filtro para &ldquo;{liveResult.query}&rdquo;.</p>
-            <p className="text-xs text-neutral-400">Probá seleccionando &ldquo;Ver Todo&rdquo; y &ldquo;Todos los Pilares&rdquo;, o buscá con palabras más generales.</p>
+          <div className="pegala-card p-8 text-center space-y-2">
+            <p className="font-display text-base font-extrabold text-[#181826]">
+              No encontramos videos con ese filtro para &ldquo;{liveResult.query}&rdquo;
+            </p>
+            <p className="text-xs text-[#6B6B80]">
+              Tocá &ldquo;✨ Todo&rdquo; o &ldquo;Todas&rdquo; para ver los {liveResult.totalFound} videos reales encontrados.
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredLiveVideos.map((video) => {
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredLiveVideos.map((video, idx) => {
               const isPlaying = playingVideoId === video.id;
-              const isRemixOpen = activeRemixId === video.id;
-
               return (
-                <div
+                <motion.article
                   key={video.id}
-                  className="rounded-2xl sm:rounded-3xl border border-cyan-500/25 bg-neutral-900/95 overflow-hidden flex flex-col justify-between shadow-xl hover:border-cyan-500/50 transition-colors"
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: Math.min(idx * 0.05, 0.3), duration: 0.32 }}
+                  className="pegala-card overflow-hidden flex flex-col justify-between"
                 >
-                  {/* Visor 9:16 Vertical Real */}
-                  <div className="relative aspect-[9/14] bg-black overflow-hidden flex items-center justify-center">
+                  {/* Visor 9:16 Vertical */}
+                  <div className="p-2.5 pb-0">
+                    <div className="relative aspect-[9/14] rounded-[22px] bg-[#181826] overflow-hidden flex items-center justify-center shadow-inner">
+                      {isPlaying ? (
+                        video.videoUrl ? (
+                          <video
+                            src={video.videoUrl}
+                            controls
+                            autoPlay
+                            loop
+                            playsInline
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <iframe
+                            src={video.embedUrl}
+                            className="w-full h-full border-0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                            scrolling="no"
+                          />
+                        )
+                      ) : (
+                        <div
+                          className="relative w-full h-full cursor-pointer group"
+                          onClick={() => togglePlayInline(video.id)}
+                        >
+                          <img
+                            src={video.coverUrl}
+                            alt={video.title}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).src =
+                                'https://images.unsplash.com/photo-1612287233202-094e9f743ee8?auto=format&fit=crop&w=600&q=80';
+                            }}
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#181826]/90 via-transparent to-[#181826]/40" />
+
+                          {/* Botón Play Táctil */}
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-16 h-16 rounded-full bg-white/95 text-[#6C47FF] flex items-center justify-center shadow-[0_6px_0_rgba(108,71,255,0.35)] group-active:scale-90 transition-transform">
+                              <Play className="w-7 h-7 fill-[#6C47FF] translate-x-0.5" />
+                            </div>
+                          </div>
+
+                          {/* Badges Superiores */}
+                          <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-1.5">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white/95 text-[#181826] shadow-sm">
+                              {video.platform === 'tiktok' ? (
+                                <>
+                                  <TikTokIcon className="w-3 h-3 text-[#181826]" /> TikTok
+                                </>
+                              ) : video.platform === 'instagram' ? (
+                                <>
+                                  <InstagramIcon className="w-3 h-3 text-[#E1306C]" /> Reel
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="w-3 h-3 text-[#FF5A5F] fill-[#FF5A5F]" /> Short
+                                </>
+                              )}
+                            </span>
+
+                            {video.outlierRatio && video.outlierRatio >= 4 ? (
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#FFB800] text-[#181826] shadow-sm tabular-nums">
+                                💎 {video.outlierRatio}x
+                              </span>
+                            ) : (
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#6C47FF] text-white shadow-sm tabular-nums">
+                                {video.viralScore}/100
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Métricas Inferiores */}
+                          <div className="absolute bottom-3 inset-x-3 flex items-center justify-between text-xs text-white font-bold tabular-nums">
+                            <div className="flex items-center gap-2.5 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full">
+                              <span className="flex items-center gap-1">
+                                <Eye className="w-3.5 h-3.5 text-[#5CE1E6]" /> {video.viewsCount}
+                              </span>
+                              {video.likesCount && (
+                                <span className="flex items-center gap-1">
+                                  <Heart className="w-3.5 h-3.5 text-[#FF5A5F] fill-[#FF5A5F]" /> {video.likesCount}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[11px] font-semibold bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full truncate max-w-[125px]">
+                              {video.creator}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {isPlaying && (
+                      <button
+                        type="button"
+                        onClick={() => togglePlayInline(video.id)}
+                        className="mt-2 w-full py-2 rounded-xl bg-[#FFF5E8] border border-[#EFE6DA] text-xs font-extrabold text-[#4B4B60] flex items-center justify-center gap-1.5 btn-press"
+                      >
+                        <X className="w-3.5 h-3.5" /> Cerrar video
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Cuerpo Bento de la Tarjeta */}
+                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${PILLAR_BADGE_STYLES[video.pillar]}`}
+                        >
+                          {video.pillarLabel}
+                        </span>
+                        <a
+                          href={video.originalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6B6B80] hover:text-[#6C47FF]"
+                        >
+                          <span>Original</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+
+                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#181826] line-clamp-2 leading-snug">
+                        {video.title}
+                      </h3>
+
+                      {/* Barra visual de Potencial Viral (CRM Concept style) */}
+                      <div className="p-2.5 rounded-2xl bg-[#FFFBF5] border border-[#EFE6DA] space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px] font-bold">
+                          <span className="text-[#5B5B72] flex items-center gap-1">
+                            <TrendingUp className="w-3.5 h-3.5 text-[#00C48C]" /> Potencial replicable
+                          </span>
+                          <span className="text-[#6C47FF] font-extrabold tabular-nums">{video.viralScore}%</span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-[#EFE6DA] overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#6C47FF] to-[#00C48C]"
+                            style={{ width: `${video.viralScore}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[#5B5B72] leading-relaxed">
+                        <strong className="text-[#181826]">Por qué funcionó:</strong> {video.whyItWorked}
+                      </p>
+                    </div>
+
+                    {/* CTA Táctil que abre el Bottom Sheet nativo */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openRemixSheet({
+                          id: video.id,
+                          title: video.title,
+                          creator: video.creator,
+                          viewsCount: video.viewsCount,
+                          hookFormula: video.hookFormula,
+                          whyItWorked: video.whyItWorked,
+                          noviceTip: video.noviceTip
+                        })
+                      }
+                      className="btn-3d-coral btn-press w-full py-3 px-4 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2"
+                    >
+                      <Zap className="w-4 h-4 fill-white" />
+                      <span>Replicar con mi producto</span>
+                    </button>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )
+      ) : (
+        /* =================================================================== */
+        /* CATÁLOGO INICIAL ALEGRE (ANTES DE BUSCAR)                           */
+        /* =================================================================== */
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredCuratedVideos.map((video, idx) => {
+            const isPlaying = playingVideoId === video.id;
+            return (
+              <motion.article
+                key={video.id}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(idx * 0.05, 0.25), duration: 0.3 }}
+                className="pegala-card overflow-hidden flex flex-col justify-between"
+              >
+                <div className="p-2.5 pb-0">
+                  <div className="relative aspect-[9/13] rounded-[22px] bg-[#181826] overflow-hidden flex items-center justify-center">
                     {isPlaying ? (
                       video.videoUrl ? (
                         <video
@@ -494,7 +789,6 @@ export function ViralRadarFeed() {
                         <iframe
                           src={video.embedUrl}
                           className="w-full h-full border-0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
                           scrolling="no"
                         />
@@ -507,61 +801,45 @@ export function ViralRadarFeed() {
                         <img
                           src={video.coverUrl}
                           alt={video.title}
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1612287233202-094e9f743ee8?auto=format&fit=crop&w=600&q=80';
-                          }}
-                          className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#181826]/90 via-transparent to-[#181826]/40" />
 
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="w-14 h-14 rounded-full bg-white/30 backdrop-blur-md border border-white/40 flex items-center justify-center text-white shadow-2xl active:scale-90 transition-transform">
-                            <Play className="w-6 h-6 fill-white translate-x-0.5" />
+                          <div className="w-15 h-15 w-16 h-16 rounded-full bg-white/95 text-[#6C47FF] flex items-center justify-center shadow-[0_6px_0_rgba(108,71,255,0.35)] group-active:scale-90 transition-transform">
+                            <Play className="w-7 h-7 fill-[#6C47FF] translate-x-0.5" />
                           </div>
                         </div>
 
-                        <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-1">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/80 backdrop-blur-md text-white border border-neutral-700">
+                        <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-1.5">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white/95 text-[#181826] shadow-sm">
                             {video.platform === 'tiktok' ? (
                               <>
-                                <TikTokIcon className="w-3 h-3 text-cyan-400" /> TikTok Live
-                              </>
-                            ) : video.platform === 'instagram' ? (
-                              <>
-                                <InstagramIcon className="w-3 h-3 text-pink-400" /> Reel Live
+                                <TikTokIcon className="w-3 h-3" /> TikTok
                               </>
                             ) : (
                               <>
-                                <Play className="w-3 h-3 text-rose-500 fill-rose-500" /> Short 9:16
+                                <InstagramIcon className="w-3 h-3 text-[#E1306C]" /> Reel
                               </>
                             )}
                           </span>
 
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 backdrop-blur-md text-emerald-300 border border-emerald-500/40">
-                            Score {video.viralScore}/100
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-[#FFB800] text-[#181826] shadow-sm">
+                            {video.trendCategory === 'breakout_gem' ? '💎 Breakout' : '🔥 Viral'}
                           </span>
                         </div>
 
-                        <div className="absolute top-11 inset-x-3">
-                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-black/80 backdrop-blur-md border border-neutral-700 text-amber-300">
-                            {video.trendBadge}
-                          </span>
-                        </div>
-
-                        <div className="absolute bottom-3 inset-x-3 flex items-center justify-between text-xs text-white font-mono">
-                          <div className="flex items-center gap-3">
-                            <span className="flex items-center gap-1 font-bold">
-                              <Eye className="w-3.5 h-3.5 text-cyan-400" /> {video.viewsCount}
+                        <div className="absolute bottom-3 inset-x-3 flex items-center justify-between text-xs text-white font-bold tabular-nums">
+                          <div className="flex items-center gap-2.5 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full">
+                            <span className="flex items-center gap-1">
+                              <Eye className="w-3.5 h-3.5 text-[#5CE1E6]" /> {video.viewsCount}
                             </span>
-                            {video.likesCount && (
-                              <span className="flex items-center gap-1 font-bold">
-                                <Heart className="w-3.5 h-3.5 text-pink-400" /> {video.likesCount}
-                              </span>
-                            )}
+                            <span className="flex items-center gap-1">
+                              <Heart className="w-3.5 h-3.5 text-[#FF5A5F] fill-[#FF5A5F]" /> {video.likesCount}
+                            </span>
                           </div>
-                          <span className="text-[11px] text-neutral-300 font-sans truncate max-w-[130px]">
-                            {video.creator}
+                          <span className="text-[11px] font-semibold bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-full truncate max-w-[125px]">
+                            @{video.creator}
                           </span>
                         </div>
                       </div>
@@ -572,356 +850,202 @@ export function ViralRadarFeed() {
                     <button
                       type="button"
                       onClick={() => togglePlayInline(video.id)}
-                      className="w-full py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-semibold flex items-center justify-center gap-1.5 border-t border-neutral-700"
+                      className="mt-2 w-full py-2 rounded-xl bg-[#FFF5E8] border border-[#EFE6DA] text-xs font-extrabold text-[#4B4B60] flex items-center justify-center gap-1.5 btn-press"
                     >
-                      <X className="w-3.5 h-3.5" /> Cerrar reproductor
+                      <X className="w-3.5 h-3.5" /> Cerrar video
                     </button>
                   )}
+                </div>
 
-                  {/* Análisis Viral + Replicar */}
-                  <div className="p-4 space-y-3">
+                <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${PILLAR_BADGE_STYLES[video.pillar]}`}
+                      >
                         {video.pillarLabel}
                       </span>
-                      <a
-                        href={video.originalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[10px] font-mono text-neutral-400 hover:text-white"
-                      >
-                        <span>Original</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      <span className="text-[11px] font-bold text-[#6B6B80]">{video.nicheLabel}</span>
                     </div>
 
-                    <h3 className="text-sm font-bold text-white line-clamp-2 leading-snug">
+                    <h3 className="font-display text-sm sm:text-base font-extrabold text-[#181826] line-clamp-2 leading-snug">
                       {video.title}
                     </h3>
 
-                    <div className="p-3 rounded-xl bg-black/50 border border-neutral-800 text-xs space-y-2">
-                      <p className="text-[11px] text-neutral-300 leading-relaxed">
-                        💡 <strong className="text-amber-300">Por qué funcionó:</strong> {video.whyItWorked}
-                      </p>
-
-                      <div className="p-2 rounded-lg bg-indigo-950/40 border border-indigo-800/40 text-[11px] text-indigo-300 flex items-start gap-1.5">
-                        <Smartphone className="w-3.5 h-3.5 text-indigo-400 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Cómo grabarlo hoy:</strong> {video.noviceTip}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleRemix(video.id, liveResult.query)}
-                      className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all ${
-                        isRemixOpen
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-md shadow-cyan-950/40'
-                      }`}
-                    >
-                      <Zap className="w-3.5 h-3.5 fill-white" />
-                      <span>{isRemixOpen ? 'Ocultar Guión' : '🚀 Replicar este Video para mi Producto'}</span>
-                      {isRemixOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </button>
-
-                    {isRemixOpen && (
-                      <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-800/50 space-y-3 animate-in fade-in duration-200">
-                        <div className="text-[11px] font-bold text-purple-300 flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                          Guión adaptado para tu producto:
-                        </div>
-
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={userProductName}
-                            onChange={(e) => setUserProductName(e.target.value)}
-                            placeholder="Tu producto o marca..."
-                            className="flex-1 px-3 py-2 rounded-lg bg-black/60 border border-purple-700/60 text-xs text-white placeholder-neutral-500 focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleGenerateCustomRemix(video.hookFormula, video.title)}
-                            className="px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shrink-0"
-                          >
-                            Generar
-                          </button>
-                        </div>
-
-                        {generatedScript && (
-                          <div className="pt-2 space-y-2 border-t border-purple-800/40 text-xs">
-                            <div className="p-2.5 rounded-lg bg-black/40 border border-purple-900/50">
-                              <span className="text-[10px] uppercase font-bold text-amber-300 block mb-0.5">
-                                Frase de Gancho (0-3s):
-                              </span>
-                              <p className="font-bold text-white italic text-xs">{generatedScript.hook}</p>
-                            </div>
-
-                            <div className="space-y-1">
-                              <span className="text-[10px] uppercase font-bold text-neutral-400 block">
-                                Tomas paso a paso:
-                              </span>
-                              {generatedScript.steps.map((st, i) => (
-                                <p key={i} className="text-neutral-300 text-[11px] bg-neutral-900/60 p-1.5 rounded border border-neutral-800">
-                                  {st}
-                                </p>
-                              ))}
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={copyScriptToClipboard}
-                              className="w-full py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                            >
-                              {copied ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5 text-emerald-400" /> ¡Guión Copiado!
-                                </>
-                              ) : (
-                                <>
-                                  <Copy className="w-3.5 h-3.5" /> Copiar Guión y Tomas
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )
-      ) : (
-        /* =================================================================== */
-        /* CATÁLOGO CURADO INICIAL (ANTES DE BUSCAR UN PRODUCTO ESPECÍFICO)    */
-        /* =================================================================== */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredCuratedVideos.map((video) => {
-            const isPlaying = playingVideoId === video.id;
-            const isRemixOpen = activeRemixId === video.id;
-
-            return (
-              <div
-                key={video.id}
-                className="rounded-2xl sm:rounded-3xl border border-neutral-800 bg-neutral-900/90 overflow-hidden flex flex-col justify-between shadow-lg hover:border-neutral-700 transition-colors"
-              >
-                <div className="relative aspect-[9/13] bg-black overflow-hidden flex items-center justify-center">
-                  {isPlaying ? (
-                    video.videoUrl ? (
-                      <video
-                        src={video.videoUrl}
-                        controls
-                        autoPlay
-                        loop
-                        playsInline
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <iframe
-                        src={video.embedUrl}
-                        className="w-full h-full border-0"
-                        allowFullScreen
-                        scrolling="no"
-                      />
-                    )
-                  ) : (
-                    <div
-                      className="relative w-full h-full cursor-pointer group"
-                      onClick={() => togglePlayInline(video.id)}
-                    >
-                      <img
-                        src={video.coverUrl}
-                        alt={video.title}
-                        className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
-
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-14 h-14 rounded-full bg-white/30 backdrop-blur-md border border-white/40 flex items-center justify-center text-white shadow-2xl active:scale-90 transition-transform">
-                          <Play className="w-6 h-6 fill-white translate-x-0.5" />
-                        </div>
-                      </div>
-
-                      <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-1">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-black/80 backdrop-blur-md text-white border border-neutral-700">
-                          {video.platform === 'tiktok' ? (
-                            <>
-                              <TikTokIcon className="w-3 h-3 text-cyan-400" /> TikTok
-                            </>
-                          ) : (
-                            <>
-                              <InstagramIcon className="w-3 h-3 text-pink-400" /> Reel
-                            </>
-                          )}
-                        </span>
-
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 backdrop-blur-md text-white border border-white/20">
-                          {video.nicheLabel}
-                        </span>
-                      </div>
-
-                      {video.breakoutRatioBadge && (
-                        <div className="absolute top-11 inset-x-3">
-                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-black/80 backdrop-blur-md border border-neutral-700 text-amber-300">
-                            {video.breakoutRatioBadge}
-                          </span>
-                        </div>
-                      )}
-
-                      <div className="absolute bottom-3 inset-x-3 flex items-center justify-between text-xs text-white font-mono">
-                        <div className="flex items-center gap-3">
-                          <span className="flex items-center gap-1 font-bold">
-                            <Eye className="w-3.5 h-3.5 text-cyan-400" /> {video.viewsCount}
-                          </span>
-                          <span className="flex items-center gap-1 font-bold">
-                            <Heart className="w-3.5 h-3.5 text-pink-400" /> {video.likesCount}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-neutral-300 font-sans truncate max-w-[120px]">
-                          @{video.creator} {video.creatorFollowers ? `(${video.creatorFollowers})` : ''}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {isPlaying && (
-                  <button
-                    type="button"
-                    onClick={() => togglePlayInline(video.id)}
-                    className="w-full py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-semibold flex items-center justify-center gap-1.5 border-t border-neutral-700"
-                  >
-                    <X className="w-3.5 h-3.5" /> Pausar y cerrar reproductor
-                  </button>
-                )}
-
-                <div className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                      {video.pillarLabel}
-                    </span>
-                    <span className="text-[10px] font-mono text-neutral-400 bg-neutral-800 px-1.5 py-0.5 rounded">
-                      {video.trendCategory === 'breakout_gem' ? 'Gema Breakout' : 'Tendencia Viral'}
-                    </span>
-                  </div>
-
-                  <h3 className="text-sm font-bold text-white line-clamp-2 leading-snug">
-                    {video.title}
-                  </h3>
-
-                  <div className="p-3 rounded-xl bg-black/50 border border-neutral-800 text-xs space-y-2">
-                    <div>
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 block mb-0.5">
-                        ⚡ Gancho 0 a 3s ({video.hook0to3s.hookType}):
+                    <div className="p-3 rounded-2xl bg-[#FFFBF5] border border-[#EFE6DA] space-y-1.5">
+                      <span className="text-[10px] font-extrabold text-[#D9531E] flex items-center gap-1">
+                        <Flame className="w-3 h-3" /> Gancho 0 a 3s
                       </span>
-                      <p className="font-semibold text-white italic text-xs leading-snug">
+                      <p className="text-xs font-bold text-[#181826] italic leading-snug">
                         &ldquo;{video.hook0to3s.hookText}&rdquo;
                       </p>
                     </div>
-
-                    <p className="text-[11px] text-neutral-400 leading-relaxed border-t border-neutral-800 pt-1.5">
-                      💡 <strong>Por qué el algoritmo lo premia:</strong> {video.hook0to3s.whyItHooked}
-                    </p>
-
-                    {video.noviceProTip && (
-                      <div className="p-2 rounded-lg bg-indigo-950/40 border border-indigo-800/40 text-[11px] text-indigo-300 flex items-start gap-1.5">
-                        <Smartphone className="w-3.5 h-3.5 text-indigo-400 shrink-0 mt-0.5" />
-                        <span>
-                          <strong>Consejo para celular:</strong> {video.noviceProTip}
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => toggleRemix(video.id)}
-                    className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all ${
-                      isRemixOpen
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-md shadow-cyan-950/40'
-                    }`}
+                    onClick={() =>
+                      openRemixSheet({
+                        id: video.id,
+                        title: video.title,
+                        creator: `@${video.creator}`,
+                        viewsCount: video.viewsCount,
+                        hookFormula: video.hook0to3s.hookText,
+                        whyItWorked: video.hook0to3s.whyItHooked,
+                        noviceTip: video.noviceProTip || video.remixFormula
+                      })
+                    }
+                    className="btn-3d-violet btn-press w-full py-3 px-4 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2"
                   >
-                    <Zap className="w-3.5 h-3.5 fill-white" />
-                    <span>{isRemixOpen ? 'Ocultar Adaptador' : '🚀 Replicar Formato con mi Producto'}</span>
-                    {isRemixOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    <Zap className="w-4 h-4 fill-white" />
+                    <span>Replicar formato</span>
                   </button>
-
-                  {isRemixOpen && (
-                    <div className="p-3.5 rounded-xl bg-purple-950/30 border border-purple-800/50 space-y-3 animate-in fade-in duration-200">
-                      <div className="text-[11px] font-bold text-purple-300 flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                        Adaptador Inmediato para Novatos:
-                      </div>
-
-                      <div className="flex gap-1.5">
-                        <input
-                          type="text"
-                          value={userProductName}
-                          onChange={(e) => setUserProductName(e.target.value)}
-                          placeholder="Escribí tu producto o servicio..."
-                          className="flex-1 px-3 py-2 rounded-lg bg-black/60 border border-purple-700/60 text-xs text-white placeholder-neutral-500 focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleGenerateCustomRemix(video.hook0to3s.hookText, video.title)}
-                          className="px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shrink-0"
-                        >
-                          Generar
-                        </button>
-                      </div>
-
-                      {generatedScript && (
-                        <div className="pt-2 space-y-2 border-t border-purple-800/40 text-xs">
-                          <div className="p-2.5 rounded-lg bg-black/40 border border-purple-900/50">
-                            <span className="text-[10px] uppercase font-bold text-amber-300 block mb-0.5">
-                              Tu Frase de Gancho Exacta (Decí esto a cámara):
-                            </span>
-                            <p className="font-bold text-white italic text-xs">{generatedScript.hook}</p>
-                          </div>
-
-                          <div className="space-y-1">
-                            <span className="text-[10px] uppercase font-bold text-neutral-400 block">
-                              Tomas a grabar con tu celular:
-                            </span>
-                            {generatedScript.steps.map((st, i) => (
-                              <p key={i} className="text-neutral-300 text-[11px] bg-neutral-900/60 p-1.5 rounded border border-neutral-800">
-                                {st}
-                              </p>
-                            ))}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={copyScriptToClipboard}
-                            className="w-full py-2 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
-                          >
-                            {copied ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" /> ¡Guión Copiado al Portapapeles!
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" /> Copiar Guión y Tomas
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
-              </div>
+              </motion.article>
             );
           })}
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* NATIVE MOBILE BOTTOM SHEET (Mobbin + Pageflows Spring Drawer)         */}
+      {/* ===================================================================== */}
+      <AnimatePresence>
+        {sheetVideo && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSheetVideo(null)}
+              className="absolute inset-0 bg-[#181826]/55 backdrop-blur-sm"
+            />
+
+            {/* Drawer Sheet */}
+            <motion.div
+              initial={{ y: '100%', opacity: 0.8 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '100%', opacity: 0.8 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              className="relative z-10 w-full max-w-lg max-h-[88dvh] overflow-y-auto bg-[#FFFBF5] border-t-2 sm:border-2 border-[#EFE6DA] rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-6 shadow-2xl space-y-4"
+            >
+              {/* Drag Handle */}
+              <div className="w-12 h-1.5 rounded-full bg-[#DDD2C3] mx-auto sm:hidden" />
+
+              {/* Header del Sheet con Carpi */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FFF0E6] border-2 border-[#FFD5B8] overflow-hidden shrink-0">
+                    <img
+                      src="/mascot/carpi-hero.jpg"
+                      alt="Carpi"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-extrabold text-[#6C47FF]">
+                      Guía rápida de Carpi · {sheetVideo.viewsCount} vistas
+                    </span>
+                    <h3 className="font-display text-base sm:text-lg font-extrabold text-[#181826] leading-tight line-clamp-2">
+                      Replicá este video para tu negocio
+                    </h3>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSheetVideo(null)}
+                  className="p-2 rounded-xl bg-white border border-[#EFE6DA] text-[#5B5B72] btn-press shrink-0"
+                  aria-label="Cerrar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Input para personalizar al producto */}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={userProductName}
+                  onChange={(e) => setUserProductName(e.target.value)}
+                  placeholder="Escribí tu producto o servicio..."
+                  className="flex-1 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-[#E5DACB] focus:border-[#6C47FF] text-sm font-semibold text-[#181826] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => buildScriptFor(sheetVideo)}
+                  className="btn-3d-violet btn-press px-4 py-2.5 rounded-2xl text-xs font-extrabold shrink-0"
+                >
+                  Adaptar
+                </button>
+              </div>
+
+              {/* Consejo de Celular */}
+              <div className="p-3.5 rounded-2xl bg-[#E8F6FF] border-2 border-[#BDE4FF] flex items-start gap-2.5 text-xs text-[#154C73]">
+                <Smartphone className="w-4 h-4 text-[#2D9CDB] shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block mb-0.5">Tip de grabación con celular:</strong>
+                  <span>{sheetVideo.noviceTip}</span>
+                </div>
+              </div>
+
+              {/* Guion Generado */}
+              {generatedScript && (
+                <div className="space-y-3">
+                  <div className="p-4 rounded-2xl bg-[#FFF4D6] border-2 border-[#FFE08A]">
+                    <span className="text-[11px] font-extrabold text-[#9A6700] block mb-1">
+                      ⚡ Decí esto en los primeros 3 segundos:
+                    </span>
+                    <p className="font-display text-sm sm:text-base font-extrabold text-[#181826] italic">
+                      {generatedScript.hook}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-xs font-extrabold text-[#5B5B72] block">
+                      🎬 Paso a paso para grabar:
+                    </span>
+                    {generatedScript.steps.map((step, i) => (
+                      <div
+                        key={i}
+                        className="p-3 rounded-2xl bg-white border-2 border-[#EFE6DA] text-xs font-medium text-[#2E2E42] flex items-start gap-2.5"
+                      >
+                        <span className="w-5 h-5 rounded-full bg-[#F2EDFF] text-[#6C47FF] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                          {i + 1}
+                        </span>
+                        <span className="leading-snug">{step}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={copyScriptToClipboard}
+                    className={`w-full py-3.5 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 btn-press transition-all ${
+                      copied
+                        ? 'bg-[#00C48C] text-white border-2 border-[#00996D] shadow-[0_4px_0_#00996D]'
+                        : 'btn-3d-coral'
+                    }`}
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-4 h-4 stroke-[3]" />
+                        <span>¡Guion copiado! A grabar 🎬</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" />
+                        <span>Copiar guion completo</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

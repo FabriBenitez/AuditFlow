@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Video, BarChart3, CheckSquare, FileText, Flame } from 'lucide-react';
+import { Video, BarChart3, CheckSquare, FileText, Flame, Sparkles, Compass } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface HeaderProps {
@@ -11,64 +11,88 @@ interface HeaderProps {
 
 export function Header({ activeTab, setActiveTab }: HeaderProps) {
   const navItems = [
-    { id: 'radar' as const, label: 'Radar Viral', icon: Flame, badge: 'EN VIVO' },
-    { id: 'studio' as const, label: 'Studio 2.0', icon: Video },
-    { id: 'audit' as const, label: 'Auditoría CQS', icon: BarChart3 },
-    { id: 'profile' as const, label: 'Arquetipos', icon: CheckSquare },
-    { id: 'tracker' as const, label: 'Mi Contenido', icon: CheckSquare },
-    { id: 'doc' as const, label: 'Blueprint', icon: FileText },
+    { id: 'radar' as const, label: 'Radar', icon: Flame, badge: 'LIVE' },
+    { id: 'studio' as const, label: '4 Pilares', icon: Video },
+    { id: 'audit' as const, label: 'Auditoría', icon: BarChart3 },
+    { id: 'profile' as const, label: 'Estilo', icon: Compass },
+    { id: 'tracker' as const, label: 'Mi Plan', icon: CheckSquare },
+    { id: 'doc' as const, label: 'Guía', icon: FileText },
   ];
 
   return (
-    <header className="sticky top-0 z-50 px-3 sm:px-6 pt-3 pb-2 transition-all">
-      <div className="max-w-5xl mx-auto bg-neutral-900/85 backdrop-blur-xl border border-neutral-800 rounded-2xl sm:rounded-full px-4 sm:px-5 py-2.5 sm:py-3 shadow-xl flex items-center justify-between gap-3">
-        {/* Brand / Logo */}
-        <div 
-          className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group select-none btn-press"
+    <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">
+      <div className="max-w-5xl mx-auto bg-white/90 backdrop-blur-xl border-2 border-[#EFE6DA] rounded-3xl px-3.5 sm:px-5 py-2.5 shadow-[0_8px_24px_-10px_rgba(24,24,38,0.10)] flex items-center justify-between gap-3">
+        {/* Brand: Pegala + Carpi Mascot Avatar */}
+        <button
+          type="button"
+          className="flex items-center gap-2.5 cursor-pointer group select-none btn-press text-left"
           onClick={() => setActiveTab('radar')}
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-watermelon-600 to-watermelon-500 text-white flex items-center justify-center font-black text-xs sm:text-sm shadow-md transition-transform duration-200 group-hover:scale-105">
-            AF
+          <div className="relative w-10 h-10 rounded-2xl bg-[#FFF0E6] border-2 border-[#FFD5B8] overflow-hidden flex items-center justify-center shadow-sm shrink-0 group-hover:rotate-[-4deg] transition-transform">
+            <img
+              src="/mascot/carpi-hero.jpg"
+              alt="Carpi mascota de Pegala"
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+            />
+            <span className="absolute inset-0 flex items-center justify-center text-lg -z-10">🦫</span>
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-sm tracking-tight text-white">
-                AuditFlow
+              <span className="font-display font-extrabold text-lg leading-none tracking-tight text-[#181826]">
+                Pegala
               </span>
-              <span className="text-[9px] uppercase font-mono tracking-wider px-1.5 py-0.2 rounded-full bg-neutral-800 text-neutral-300 border border-neutral-700">
-                v2.0
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F2EDFF] text-[#6C47FF] border border-[#DFD4FF]">
+                AR
               </span>
             </div>
-            <span className="text-[10px] text-neutral-400 hidden sm:block">
-              Creative Director
+            <span className="text-[11px] font-medium text-[#6B6B80] leading-tight mt-0.5">
+              Radar viral + IA
             </span>
           </div>
-        </div>
+        </button>
 
-        {/* Desktop Segmented Floating Nav */}
-        <nav className="hidden md:flex items-center bg-black/40 p-1 rounded-full border border-neutral-800">
+        {/* Desktop Segmented Floating Pill Nav */}
+        <nav className="hidden md:flex items-center bg-[#FFF5E8] p-1 rounded-2xl border border-[#EFE6DA]">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => setActiveTab(item.id)}
-                className="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium btn-press"
+                className="relative flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold btn-press"
               >
                 {isActive && (
                   <motion.div
                     layoutId="desktop-nav-pill"
-                    className="absolute inset-0 bg-neutral-800 rounded-full shadow-sm border border-neutral-700"
-                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                    className="absolute inset-0 bg-[#6C47FF] rounded-xl shadow-[0_3px_0_#5230DB]"
+                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
                   />
                 )}
-                <Icon className={`w-3.5 h-3.5 relative z-10 transition-colors ${isActive ? 'text-cyan-400' : 'text-neutral-400'}`} />
-                <span className={`relative z-10 transition-colors ${isActive ? 'text-white font-semibold' : 'text-neutral-400'}`}>
+                <Icon
+                  className={`w-3.5 h-3.5 relative z-10 transition-colors ${
+                    isActive ? 'text-white' : 'text-[#6B6B80]'
+                  }`}
+                />
+                <span
+                  className={`relative z-10 transition-colors ${
+                    isActive ? 'text-white' : 'text-[#4B4B60]'
+                  }`}
+                >
                   {item.label}
                 </span>
                 {item.badge && (
-                  <span className="relative z-10 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                  <span
+                    className={`relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#FF5A5F]/15 text-[#FF5A5F]'
+                    }`}
+                  >
                     {item.badge}
                   </span>
                 )}
@@ -77,20 +101,11 @@ export function Header({ activeTab, setActiveTab }: HeaderProps) {
           })}
         </nav>
 
-        {/* Mobile Tab Indicator Badge */}
-        <div className="md:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/40 border border-neutral-800 text-[11px] font-medium text-neutral-300">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-          <span className="capitalize">{activeTab}</span>
-        </div>
-
-        {/* Right Status Badge */}
-        <div className="hidden sm:flex items-center gap-2">
-          <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-neutral-400 bg-neutral-800 border border-neutral-700 px-2 py-1 rounded-md font-mono shadow-sm">
-            ⌘K
-          </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-neutral-300 bg-neutral-800 border border-neutral-700 px-3 py-1.5 rounded-full font-medium shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="hidden sm:inline">Modo</span> Creador
+        {/* Gamified Creator Streak / Energy Pill */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#FFF4D6] border-2 border-[#FFE08A] text-[#9A6700] text-xs font-extrabold shadow-sm">
+            <Sparkles className="w-3.5 h-3.5 text-[#FFB800] fill-[#FFB800]" />
+            <span>Modo Creador</span>
           </div>
         </div>
       </div>
