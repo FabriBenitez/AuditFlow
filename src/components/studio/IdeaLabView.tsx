@@ -63,12 +63,14 @@ export function IdeaLabView() {
   const [isLoading, setIsLoading] = useState(false);
   const [refinedKit, setRefinedKit] = useState<RefinedIdeaKit | null>(null);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rawIdea.trim()) return;
 
     setIsLoading(true);
+    setError(null);
     try {
       const res = await fetch('/api/studio/idea-lab', {
         method: 'POST',
@@ -79,11 +81,12 @@ export function IdeaLabView() {
         } as RawIdeaInput)
       });
 
-      if (!res.ok) throw new Error('Error al refinar la idea');
-      const data: RefinedIdeaKit = await res.json();
-      setRefinedKit(data);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Error al refinar la idea.');
+      setRefinedKit(data as RefinedIdeaKit);
     } catch (err) {
       console.error(err);
+      setError(err instanceof Error ? err.message : 'Error al refinar la idea.');
     } finally {
       setIsLoading(false);
     }
@@ -161,6 +164,12 @@ export function IdeaLabView() {
               })}
             </div>
           </div>
+
+          {error && (
+            <p role="alert" className="text-sm font-semibold text-watermelon-500 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+              {error}
+            </p>
+          )}
 
           <div className="flex justify-end pt-2">
             <button

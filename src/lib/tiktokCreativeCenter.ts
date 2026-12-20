@@ -1,7 +1,7 @@
 /**
- * TikTok Creative Center Inspiration Engine (Método 1)
- * Extrae y mapea las métricas oficiales de retención, ganchos y videos en tendencia
- * del TikTok Creative Center por industria y país.
+ * Biblioteca curada de referencias por nicho (Método 1).
+ * IMPORTANTE: estos datos están escritos a mano e inspirados en el TikTok Creative Center;
+ * NO se consultan en vivo. La UI no debe presentarlos como métricas oficiales ni actuales.
  */
 
 export interface CreativeCenterTrendItem {
