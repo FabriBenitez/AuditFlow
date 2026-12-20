@@ -21,7 +21,7 @@ import {
 import { fetchRealInstagramProfile, fetchRealTikTokProfile, RealSocialProfile } from './socialScraper';
 import { getBenchmarkVideoForPillar as getNicheBenchmark, detectNicheFromText, NICHE_DATABASE } from './nicheBenchmarks';
 import { resolveTikTokVideo, resolveInstagramReel, detectVideoPlatform } from './videoResolver';
-import { searchLiveVideosByPillar, LiveTrendingVideo } from './liveViralSearch';
+import { searchLiveVideosByPillar, LiveTrendingVideo, PillarAdaptation, PILLAR_ORDER } from './liveViralSearch';
 
 // Inicializar cliente Gemini con la API Key configurada
 const apiKey = process.env.GEMINI_API_KEY || '';
@@ -608,6 +608,9 @@ INSTAGRAM (@${realIg.username}) - [DATOS REALES EXTRAÍDOS EN VIVO]:
 - Seguidores: ${realIg.followersCount ?? 'sin dato'}
 - Siguiendo: ${realIg.followingCount ?? 'sin dato'}
 - Publicaciones: ${realIg.postsCount ?? 'sin dato'}
+- Rubro declarado: ${realIg.category ?? 'sin dato'}
+- Días desde la última publicación: ${realIg.lastPostDaysAgo ?? 'sin dato'}
+- % de Reels en publicaciones recientes: ${realIg.reelsRatioPercentage !== undefined ? realIg.reelsRatioPercentage + '%' : 'sin dato'}
 - Enlace en Bio: ${realIg.hasLinkInBio === undefined ? 'sin dato' : realIg.hasLinkInBio ? 'SÍ (' + (realIg.linkUrl || 'detectado') + ')' : 'NO (Falta enlace directo de conversión)'}
 ` : (cleanIg ? `Instagram (@${cleanIg}): No hay datos en vivo de esta cuenta. NO inventes seguidores, biografía, enlace ni métricas: basá el diagnóstico solo en el usuario, el nicho y el arquetipo, y aclaralo.` : '- Instagram: No provisto')}
 
@@ -783,7 +786,8 @@ Debes responder ÚNICAMENTE con un objeto JSON válido (sin Markdown, sin backti
       isLiveVerified: realIg?.isLiveVerified || false,
       hasLinkInBio: realIg?.isLiveVerified ? realIg.hasLinkInBio : undefined,
       linkUrl: realIg?.linkUrl,
-      // Sin fuente real para frecuencia de posteo ni % de Reels todavía: no se muestran.
+      lastPostDaysAgo: realIg?.lastPostDaysAgo,
+      reelsRatioPercentage: realIg?.reelsRatioPercentage,
       healthStatus: parsed.instagram?.healthStatus || baselineReport.instagram?.healthStatus || 'warning',
       statusLabel: parsed.instagram?.statusLabel || baselineReport.instagram?.statusLabel || '🟡 Requiere Optimización',
       recommendations: parsed.instagram?.recommendations || baselineReport.instagram?.recommendations || []
@@ -803,6 +807,8 @@ Debes responder ÚNICAMENTE con un objeto JSON válido (sin Markdown, sin backti
       isLiveVerified: realTt?.isLiveVerified || false,
       hasLinkInBio: realTt?.isLiveVerified ? realTt.hasLinkInBio : undefined,
       linkUrl: realTt?.linkUrl,
+      lastPostDaysAgo: realTt?.lastPostDaysAgo,
+      reelsRatioPercentage: realTt?.reelsRatioPercentage,
       healthStatus: parsed.tiktok?.healthStatus || baselineReport.tiktok?.healthStatus || 'warning',
       statusLabel: parsed.tiktok?.statusLabel || baselineReport.tiktok?.statusLabel || '🟡 Cuenta con Potencial',
       recommendations: parsed.tiktok?.recommendations || baselineReport.tiktok?.recommendations || []
@@ -1542,4 +1548,83 @@ Si la foto no muestra un producto o servicio reconocible, respondé {"productNam
     searchTerm,
     niche: parsed.niche?.trim() || undefined
   };
+}
+
+// =========================================================================
+// ADAPTAR LAS 4 BASES A LA CUENTA DEL CLIENTE
+// =========================================================================
+const PILLAR_NAMES_ES: Record<ContentPillarType, string> = {
+  education: 'Educación',
+  entertainment: 'Entretenimiento',
+  storytelling: 'Narración',
+  conversion: 'Ventas'
+};
+
+/**
+ * Escribe un gancho y una idea de video por base, adaptados al perfil real del cliente
+ * y tomando como referencia los videos encontrados para cada base.
+ */
+export async function adaptPillarsToProfile(params: {
+  productQuery: string;
+  profile: RealSocialProfile;
+  videos: LiveTrendingVideo[];
+}): Promise<Record<ContentPillarType, PillarAdaptation>> {
+  assertGeminiConfigured();
+  const { productQuery, profile, videos } = params;
+
+  const referencesByPillar = PILLAR_ORDER.map((pillar) => {
+    const titles = videos
+      .filter((v) => v.pillar === pillar)
+      .slice(0, 3)
+      .map((v) => `  - "${v.title.slice(0, 120).replace(/\s+/g, ' ')}" (${v.viewsCount} vistas)`)
+      .join('\n');
+    return `${PILLAR_NAMES_ES[pillar]} (${pillar}):\n${titles || '  - (sin videos de referencia)'}`;
+  }).join('\n\n');
+
+  const prompt = `Sos estratega de contenido para emprendedores en TikTok e Instagram. Escribí en español rioplatense.
+
+CUENTA DEL CLIENTE (datos reales):
+- Plataforma: ${profile.platform}
+- Usuario: @${profile.username}
+- Nombre: ${profile.fullName ?? 'sin dato'}
+- Bio: ${(profile.bio ?? 'sin dato').replace(/\n/g, ' ')}
+- Rubro declarado: ${profile.category ?? 'sin dato'}
+- Seguidores: ${profile.followersCount ?? 'sin dato'}
+
+PRODUCTO O SERVICIO QUE QUIERE PROMOCIONAR: "${productQuery}"
+
+VIDEOS QUE HOY FUNCIONAN EN CADA BASE (referencia de formato):
+${referencesByPillar}
+
+Para cada una de las 4 bases, escribí:
+- "hook": la primera frase del video (máximo 15 palabras), con el tono que sugiere la bio y el rubro de esta cuenta.
+- "idea": una idea concreta de video en 1 o 2 frases, realista para una cuenta de este tamaño, inspirada en el formato de las referencias.
+No inventes datos de la cuenta que no figuran arriba.
+
+Respondé SOLO con este JSON:
+{"education": {"hook": "...", "idea": "..."}, "entertainment": {"hook": "...", "idea": "..."}, "storytelling": {"hook": "...", "idea": "..."}, "conversion": {"hook": "...", "idea": "..."}}`;
+
+  let parsed: Partial<Record<ContentPillarType, Partial<PillarAdaptation>>> = {};
+  try {
+    const response = await client.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [prompt],
+      config: { responseMimeType: 'application/json' }
+    });
+    parsed = JSON.parse(response.text || '{}');
+  } catch (err) {
+    console.error(`Gemini (${GEMINI_MODEL}) falló al adaptar las bases al perfil:`, err);
+    throw new AiUnavailableError('No pudimos adaptar las ideas a tu cuenta en este momento. Los videos igual se muestran.');
+  }
+
+  const result = {} as Record<ContentPillarType, PillarAdaptation>;
+  for (const pillar of PILLAR_ORDER) {
+    const hook = parsed[pillar]?.hook?.trim();
+    const idea = parsed[pillar]?.idea?.trim();
+    if (!hook || !idea) {
+      throw new AiUnavailableError('La IA devolvió una adaptación incompleta. Probá buscar de nuevo.');
+    }
+    result[pillar] = { hook, idea };
+  }
+  return result;
 }

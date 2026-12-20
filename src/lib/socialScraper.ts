@@ -36,6 +36,14 @@ export interface RealSocialProfile {
   hasLinkInBio?: boolean;
   linkUrl?: string;
   isLiveVerified?: boolean;
+  /** Rubro que declara la cuenta (Instagram: category_name). */
+  category?: string;
+  /** Días desde la última publicación, calculado de las publicaciones recientes reales. */
+  lastPostDaysAgo?: number;
+  /** % de Reels entre las publicaciones recientes reales. */
+  reelsRatioPercentage?: number;
+  /** Fuente de los datos: ScrapeCreators (perfil completo) o Apify (videos + autor). */
+  source?: 'scrapecreators' | 'apify';
   recentVideos?: ScrapedVideoItem[];
 }
 
@@ -241,13 +249,114 @@ export async function scrapeCompetitorProfile(
   };
 }
 
+const PROFILE_CACHE = new Map<string, { expiresAt: number; data: RealSocialProfile }>();
+const PROFILE_CACHE_TTL_MS = 30 * 60 * 1000;
+
+/**
+ * Perfil completo vía ScrapeCreators (la misma clave que la búsqueda de videos).
+ * Docs: https://docs.scrapecreators.com/v1/tiktok/profile y /v1/instagram/profile
+ */
+async function fetchScrapeCreatorsProfile(
+  handle: string,
+  platform: 'instagram' | 'tiktok'
+): Promise<RealSocialProfile | null> {
+  const apiKey = process.env.SCRAPECREATORS_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.scrapecreators.com/v1/${platform}/profile?handle=${encodeURIComponent(handle)}`,
+      { headers: { 'x-api-key': apiKey }, cache: 'no-store' }
+    );
+    if (!res.ok) {
+      console.warn(`ScrapeCreators ${platform} profile respondió ${res.status} para @${handle}`);
+      return null;
+    }
+    const json = await res.json();
+
+    if (platform === 'tiktok') {
+      const user = json?.user;
+      const stats = json?.stats;
+      if (!user) return null;
+      const link: string | undefined = user.bioLink?.link || undefined;
+      return {
+        platform,
+        username: user.uniqueId || handle,
+        fullName: user.nickname || undefined,
+        bio: user.signature || undefined,
+        followersCount: toNumber(stats?.followerCount),
+        followingCount: toNumber(stats?.followingCount),
+        likesCount: toNumber(stats?.heartCount ?? stats?.heart),
+        postsCount: toNumber(stats?.videoCount),
+        isVerified: typeof user.verified === 'boolean' ? user.verified : undefined,
+        avatarUrl: user.avatarLarger || user.avatarMedium || undefined,
+        hasLinkInBio: Boolean(link),
+        linkUrl: link,
+        isLiveVerified: true,
+        source: 'scrapecreators'
+      };
+    }
+
+    const user = json?.data?.user;
+    if (!user) return null;
+    const link: string | undefined = user.external_url || user.bio_links?.[0]?.url || undefined;
+    const edges: any[] = Array.isArray(user.edge_owner_to_timeline_media?.edges)
+      ? user.edge_owner_to_timeline_media.edges
+      : [];
+    const nodes = edges.map((e) => e?.node).filter(Boolean);
+    const timestamps = nodes
+      .map((n) => toNumber(n.taken_at_timestamp))
+      .filter((t): t is number => t !== undefined);
+    const lastPostDaysAgo = timestamps.length > 0
+      ? Math.max(0, Math.floor((Date.now() / 1000 - Math.max(...timestamps)) / 86_400))
+      : undefined;
+    const reelsRatioPercentage = nodes.length > 0
+      ? Math.round((nodes.filter((n) => n.product_type === 'clips').length / nodes.length) * 100)
+      : undefined;
+
+    return {
+      platform,
+      username: user.username || handle,
+      fullName: user.full_name || undefined,
+      bio: user.biography || undefined,
+      followersCount: toNumber(user.edge_followed_by?.count),
+      followingCount: toNumber(user.edge_follow?.count),
+      postsCount: toNumber(user.edge_owner_to_timeline_media?.count),
+      isVerified: typeof user.is_verified === 'boolean' ? user.is_verified : undefined,
+      avatarUrl: user.profile_pic_url_hd || user.profile_pic_url || undefined,
+      hasLinkInBio: Boolean(link),
+      linkUrl: link,
+      category: user.category_name || user.business_category_name || undefined,
+      lastPostDaysAgo,
+      reelsRatioPercentage,
+      isLiveVerified: true,
+      source: 'scrapecreators'
+    };
+  } catch (err) {
+    console.warn(`ScrapeCreators ${platform} profile falló para @${handle}:`, err);
+    return null;
+  }
+}
+
 async function fetchRealProfile(
   username: string,
   platform: 'instagram' | 'tiktok'
 ): Promise<RealSocialProfile | null> {
-  const clean = username.replace(/^[#@]/, '').trim();
-  if (!clean) return null;
+  const clean = cleanHandle(username, platform).handle;
+  if (!clean || clean === 'competidor') return null;
 
+  const cacheKey = `${platform}:${clean.toLowerCase()}`;
+  const cached = PROFILE_CACHE.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+  // 1. ScrapeCreators: perfil completo con una sola llamada.
+  const sc = await fetchScrapeCreatorsProfile(clean, platform);
+  if (sc) {
+    PROFILE_CACHE.set(cacheKey, { expiresAt: Date.now() + PROFILE_CACHE_TTL_MS, data: sc });
+    return sc;
+  }
+
+  // 2. Apify: videos recientes y, en TikTok, datos del autor.
   const analysis = await scrapeCompetitorProfile(clean, platform);
   if (analysis.dataSource !== 'live_apify') {
     // Sin fuente en vivo: solo sabemos el usuario. El resto queda "sin dato".
@@ -269,6 +378,7 @@ async function fetchRealProfile(
     hasLinkInBio: meta?.linkUrl ? true : undefined,
     linkUrl: meta?.linkUrl,
     isLiveVerified: true,
+    source: 'apify',
     recentVideos: analysis.topViralVideos
   };
 }
