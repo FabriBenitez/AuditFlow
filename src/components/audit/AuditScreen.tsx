@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
 import { BarChart3, AlertCircle, Copy, Check, ArrowRight, CheckSquare, Sparkles, Film, UserCheck } from 'lucide-react';
 import { sampleAuditReport } from '@/lib/mockData';
 import { AuditReport, BusinessArchetype } from '@/types';
@@ -260,6 +261,7 @@ export function AuditScreen() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Columna Izquierda: Radial Hero & Tareas */}
           <div className="lg:col-span-1 space-y-6">
+            <FeedbackPrompt feature="auditoria" />
             <div className="soft-card p-6 flex flex-col items-center text-center">
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-6">
                 Health Score

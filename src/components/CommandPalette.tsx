@@ -3,11 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Plus, LayoutDashboard, FileText, CheckCircle2, ChevronRight } from 'lucide-react';
+import { AppTab, isTabEnabled } from '@/lib/features';
 
 interface CommandPaletteProps {
   isOpen: boolean;
   setIsOpen: (v: boolean) => void;
-  onNavigate: (tab: 'studio' | 'audit' | 'profile' | 'tracker' | 'doc') => void;
+  onNavigate: (tab: AppTab) => void;
   onNewGuide: () => void;
 }
 
@@ -29,25 +30,27 @@ export function CommandPalette({ isOpen, setIsOpen, onNavigate, onNewGuide }: Co
     return () => document.removeEventListener('keydown', down);
   }, [setIsOpen]);
 
-  const actions = [
-    { id: 'new-guide', label: 'Nuevo Plan 4x4 / Guía', icon: Plus,
+  const actions: { id: string; label: string; icon: typeof Plus; tab: AppTab; action: () => void }[] = [
+    { id: 'new-guide', tab: 'studio', label: 'Nuevo Plan 4x4 / Guía', icon: Plus,
       action: () => { onNewGuide(); setIsOpen(false); }
     },
-    { id: 'nav-audit', label: 'Auditoría CQS', icon: CheckCircle2,
+    { id: 'nav-audit', tab: 'audit', label: 'Auditoría CQS', icon: CheckCircle2,
       action: () => { onNavigate('audit'); setIsOpen(false); }
     },
-    { id: 'nav-profile', label: 'Arquetipo de Creador', icon: LayoutDashboard,
+    { id: 'nav-profile', tab: 'profile', label: 'Arquetipo de Creador', icon: LayoutDashboard,
       action: () => { onNavigate('profile'); setIsOpen(false); }
     },
-    { id: 'nav-tracker', label: 'Mi Contenido', icon: LayoutDashboard,
+    { id: 'nav-tracker', tab: 'tracker', label: 'Mi Contenido', icon: LayoutDashboard,
       action: () => { onNavigate('tracker'); setIsOpen(false); }
     },
-    { id: 'nav-doc', label: 'Documento Maestro', icon: FileText,
+    { id: 'nav-doc', tab: 'doc', label: 'Documento Maestro', icon: FileText,
       action: () => { onNavigate('doc'); setIsOpen(false); }
     },
   ];
 
-  const filteredActions = actions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()));
+  const filteredActions = actions.filter(
+    (a) => isTabEnabled(a.tab) && a.label.toLowerCase().includes(query.toLowerCase())
+  );
 
   return (
     <AnimatePresence>

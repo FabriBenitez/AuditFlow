@@ -4,7 +4,7 @@ import path from 'path';
 
 export async function GET() {
   try {
-    const filePath = path.join(process.cwd(), 'public', 'AuditFlow_Documento_Maestro.docx');
+    const filePath = path.join(process.cwd(), 'docs', 'AuditFlow_Documento_Maestro.docx');
     
     if (!fs.existsSync(filePath)) {
       return NextResponse.json({ error: 'Archivo no encontrado' }, { status: 404 });

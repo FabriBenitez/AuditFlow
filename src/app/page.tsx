@@ -14,9 +14,13 @@ import { BlueprintDocView } from '@/components/doc/BlueprintDocView';
 import { ViralRadarFeed } from '@/components/radar/ViralRadarFeed';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ProductInput, ShootingKit, FourPillarsPlan } from '@/types';
+import { AppTab, isTabEnabled } from '@/lib/features';
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<'radar' | 'studio' | 'audit' | 'profile' | 'tracker' | 'doc'>('radar');
+  const [activeTab, setActiveTabRaw] = useState<AppTab>('radar');
+  // Una pantalla oculta en el MVP nunca se abre, aunque algún botón intente ir ahí.
+  const setActiveTab = (tab: AppTab) => setActiveTabRaw(isTabEnabled(tab) ? tab : 'radar');
+  const trackerEnabled = isTabEnabled('tracker');
   const [currentPillarsPlan, setCurrentPillarsPlan] = useState<FourPillarsPlan | null>(null);
   const [currentKit, setCurrentKit] = useState<ShootingKit | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -90,19 +94,19 @@ export default function HomePage() {
                   <FourPillarsView
                     plan={currentPillarsPlan}
                     onNewPlan={() => setCurrentPillarsPlan(null)}
-                    onSaveToTracker={() => setActiveTab('tracker')}
+                    onSaveToTracker={trackerEnabled ? () => setActiveTab('tracker') : undefined}
                   />
                 ) : currentKit ? (
                   <ShootingKitView
                     kit={currentKit}
-                    onSaveToTracker={() => setActiveTab('tracker')}
+                    onSaveToTracker={trackerEnabled ? () => setActiveTab('tracker') : undefined}
                     onNewProduct={() => setCurrentKit(null)}
                   />
                 ) : (
                   <ProductForm 
                     onSubmitPillars={handleGeneratePillars} 
                     isLoading={isLoading} 
-                    onNavigateToArchetypes={() => setActiveTab('profile')}
+                    onNavigateToArchetypes={isTabEnabled('profile') ? () => setActiveTab('profile') : undefined}
                   />
                 )}
               </div>
