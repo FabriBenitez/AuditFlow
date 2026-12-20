@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -37,6 +38,7 @@ export default function RootLayout({
     <html lang="es" className={`${bricolage.variable} ${jakarta.variable}`}>
       <body className="bg-[#FFFBF5] text-[#181826] font-sans antialiased selection:bg-[#6C47FF]/20 selection:text-[#6C47FF] pb-28 md:pb-12 min-h-screen overflow-x-hidden">
         {children}
+        <Analytics />
       </body>
     </html>
   );

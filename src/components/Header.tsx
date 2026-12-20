@@ -1,12 +1,13 @@
 'use client';
 
 import React from 'react';
+import { AppTab, isTabEnabled } from '@/lib/features';
 import { Video, BarChart3, CheckSquare, FileText, Flame, Sparkles, Compass } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface HeaderProps {
-  activeTab: 'radar' | 'studio' | 'audit' | 'profile' | 'tracker' | 'doc';
-  setActiveTab: (tab: 'radar' | 'studio' | 'audit' | 'profile' | 'tracker' | 'doc') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
 }
 
 export function Header({ activeTab, setActiveTab }: HeaderProps) {
@@ -17,7 +18,7 @@ export function Header({ activeTab, setActiveTab }: HeaderProps) {
     { id: 'profile' as const, label: 'Estilo', icon: Compass },
     { id: 'tracker' as const, label: 'Mi Plan', icon: CheckSquare },
     { id: 'doc' as const, label: 'Guía', icon: FileText },
-  ];
+  ].filter((item) => isTabEnabled(item.id));
 
   return (
     <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">

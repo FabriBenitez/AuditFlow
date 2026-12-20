@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CURATED_VIRAL_BENCHMARKS } from '@/lib/viralRecommendationsData';
 import { ViralRecommendedVideo, ContentPillarType, BusinessArchetype, ViralTrendCategory } from '@/types';
 import type { LiveTrendingVideo, LiveViralSearchResponse } from '@/lib/liveViralSearch';
+import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
 
 function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
@@ -547,6 +548,10 @@ export function ViralRadarFeed() {
                 );
               })}
             </div>
+          )}
+
+          {liveResult && !isSearching && liveResult.totalFound > 0 && (
+            <FeedbackPrompt key={liveResult.query} feature="radar" context={liveResult.query} />
           )}
 
           {/* Resumen de Resultados Live + Accesos Directos */}

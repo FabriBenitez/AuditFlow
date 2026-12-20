@@ -1,12 +1,13 @@
 'use client';
 
 import React from 'react';
+import { AppTab, isTabEnabled } from '@/lib/features';
 import { Video, BarChart3, CheckSquare, Compass, Flame } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface MobileBottomNavProps {
-  activeTab: 'radar' | 'studio' | 'audit' | 'profile' | 'tracker' | 'doc';
-  setActiveTab: (tab: 'radar' | 'studio' | 'audit' | 'profile' | 'tracker' | 'doc') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
 }
 
 export function MobileBottomNav({ activeTab, setActiveTab }: MobileBottomNavProps) {
@@ -16,7 +17,7 @@ export function MobileBottomNav({ activeTab, setActiveTab }: MobileBottomNavProp
     { id: 'audit' as const, label: 'Auditar', icon: BarChart3, activeColor: 'bg-[#2D9CDB]', shadowColor: 'shadow-[0_3px_0_#1D77AD]' },
     { id: 'profile' as const, label: 'Estilo', icon: Compass, activeColor: 'bg-[#FFB800]', shadowColor: 'shadow-[0_3px_0_#D69800]' },
     { id: 'tracker' as const, label: 'Mi Plan', icon: CheckSquare, activeColor: 'bg-[#00C48C]', shadowColor: 'shadow-[0_3px_0_#00996D]' },
-  ];
+  ].filter((tab) => isTabEnabled(tab.id));
 
   return (
     <div className="md:hidden fixed bottom-3 inset-x-3 z-40 pointer-events-none">
