@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Play,
   Sparkles,
@@ -16,7 +16,8 @@ import {
   ExternalLink,
   RotateCcw,
   Flame,
-  TrendingUp
+  TrendingUp,
+  Camera
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CURATED_VIRAL_BENCHMARKS } from '@/lib/viralRecommendationsData';
@@ -97,6 +98,36 @@ interface BottomSheetTarget {
   noviceTip: string;
 }
 
+/**
+ * Achica la foto en el navegador (máx. 1024 px, JPEG) para que viaje liviana a la API.
+ */
+function resizeImageToDataUrl(file: File, maxSide = 1024): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error('No pudimos procesar la foto.'));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('No pudimos abrir esa foto. Probá con una JPG o PNG.'));
+    };
+    img.src = url;
+  });
+}
+
 export function ViralRadarFeed() {
   // Buscador en vivo
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,6 +135,8 @@ export function ViralRadarFeed() {
   const [loadingStepIdx, setLoadingStepIdx] = useState(0);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [liveResult, setLiveResult] = useState<LiveViralSearchResponse | null>(null);
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Filtros
   const [selectedPlatform, setSelectedPlatform] = useState<'all' | 'tiktok' | 'instagram' | 'youtube_shorts'>('all');
@@ -136,10 +169,11 @@ export function ViralRadarFeed() {
     return () => clearInterval(timer);
   }, [isSearching]);
 
-  const runLiveProductSearch = async (customQuery?: string) => {
+  const runLiveProductSearch = async (customQuery?: string, photoOverride?: string | null) => {
     const q = (customQuery ?? searchQuery).trim();
-    if (q.length < 2) {
-      setSearchError('Escribí al menos 2 letras de tu producto o servicio.');
+    const photo = photoOverride !== undefined ? photoOverride : (customQuery !== undefined ? null : photoDataUrl);
+    if (q.length < 2 && !photo) {
+      setSearchError('Escribí al menos 2 letras de tu producto o servicio, o subí una foto.');
       return;
     }
 
@@ -156,7 +190,7 @@ export function ViralRadarFeed() {
       const res = await fetch('/api/viral/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: q })
+        body: JSON.stringify(photo ? { query: q, imageBase64: photo } : { query: q })
       });
 
       const data = await res.json();
@@ -164,8 +198,10 @@ export function ViralRadarFeed() {
         throw new Error(data.error || 'No pudimos completar la búsqueda en vivo.');
       }
 
-      setLiveResult(data as LiveViralSearchResponse);
-      setUserProductName(q);
+      const result = data as LiveViralSearchResponse;
+      setLiveResult(result);
+      setUserProductName(q || result.identifiedFromPhoto?.productName || result.query);
+      if (!q && result.query) setSearchQuery(result.query);
       setSelectedPlatform('all');
       setSelectedPillar('all');
       setSelectedCategory('all');
@@ -176,8 +212,23 @@ export function ViralRadarFeed() {
     }
   };
 
+  const handlePhotoSelected = async (file?: File | null) => {
+    if (!file) return;
+    setSearchError(null);
+    try {
+      const dataUrl = await resizeImageToDataUrl(file);
+      setPhotoDataUrl(dataUrl);
+      await runLiveProductSearch(searchQuery, dataUrl);
+    } catch (err: unknown) {
+      setSearchError(err instanceof Error ? err.message : 'No pudimos procesar la foto.');
+    } finally {
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  };
+
   const clearLiveSearch = () => {
     setLiveResult(null);
+    setPhotoDataUrl(null);
     setSearchQuery('');
     setSearchError(null);
     setPlayingVideoId(null);
@@ -276,7 +327,7 @@ export function ViralRadarFeed() {
                 ¿Qué producto querés pegar hoy?
               </h1>
               <p className="text-xs sm:text-sm text-[#5B5B72] leading-snug">
-                Soy <strong>Carpi</strong>. Escribí lo que vendés y te muestro los videos reales que hoy explotan en redes para que copies el formato.
+                Soy <strong>Carpi</strong>. Escribí lo que vendés o subí una foto, y te muestro videos reales de Educación, Entretenimiento, Narración y Ventas para que copies el formato.
               </p>
             </div>
           </div>
@@ -299,6 +350,29 @@ export function ViralRadarFeed() {
                 className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#FFFBF5] border-2 border-[#E5DACB] focus:border-[#6C47FF] focus:bg-white text-sm font-semibold text-[#181826] placeholder-[#9B96A8] focus:outline-none transition-all shadow-inner"
               />
             </div>
+
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handlePhotoSelected(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              disabled={isSearching}
+              onClick={() => photoInputRef.current?.click()}
+              className="px-4 py-3.5 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 bg-white border-2 border-[#E5DACB] text-[#4B29D6] hover:border-[#6C47FF] disabled:opacity-60 shrink-0 btn-press"
+              aria-label="Buscar con una foto del producto"
+            >
+              {photoDataUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photoDataUrl} alt="" className="w-5 h-5 rounded object-cover" />
+              ) : (
+                <Camera className="w-4 h-4" />
+              )}
+              <span>Foto</span>
+            </button>
 
             <button
               type="submit"
@@ -376,6 +450,12 @@ export function ViralRadarFeed() {
             </div>
           )}
 
+          {liveResult && !isSearching && liveResult.searchMode === 'generic' && (
+            <div className="p-3.5 rounded-2xl bg-[#FFF4D6] border-2 border-[#FFE08A] text-xs font-bold text-[#6B4700]">
+              ⚠️ Búsqueda simple: para buscar videos de cada una de las 4 bases hace falta configurar SCRAPECREATORS_API_KEY. Por ahora la base de cada video se deduce de su título.
+            </div>
+          )}
+
           {/* Resumen de Resultados Live + Accesos Directos */}
           {liveResult && !isSearching && (
             <motion.div
@@ -384,8 +464,17 @@ export function ViralRadarFeed() {
               className="p-4 rounded-2xl bg-[#E6FAF3] border-2 border-[#B3F0DC] space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs sm:text-sm font-bold text-[#0D5942]">
-                  🎉 Carpi encontró <span className="underline">{liveResult.totalFound} videos reales</span> para &ldquo;{liveResult.query}&rdquo;
+                <div className="text-xs sm:text-sm font-bold text-[#0D5942] space-y-1">
+                  <div>
+                    🎉 Carpi encontró <span className="underline">{liveResult.totalFound} videos reales</span> para &ldquo;{liveResult.query}&rdquo;
+                    {liveResult.searchMode === 'by_pillar' && ' en las 4 bases'}
+                  </div>
+                  {liveResult.identifiedFromPhoto && (
+                    <div className="text-[11px] font-semibold text-[#0D5942]/80">
+                      📷 En la foto reconocimos: {liveResult.identifiedFromPhoto.productName}
+                      {liveResult.identifiedFromPhoto.niche ? ` (${liveResult.identifiedFromPhoto.niche})` : ''}
+                    </div>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -528,6 +617,9 @@ export function ViralRadarFeed() {
               >
                 <span>{p.emoji}</span>
                 <span>{p.label}</span>
+                {liveResult?.pillarCounts && p.id !== 'all' && (
+                  <span className="opacity-70">({liveResult.pillarCounts[p.id]})</span>
+                )}
               </button>
             );
           })}

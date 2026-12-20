@@ -21,7 +21,7 @@ import {
 import { fetchRealInstagramProfile, fetchRealTikTokProfile, RealSocialProfile } from './socialScraper';
 import { getBenchmarkVideoForPillar as getNicheBenchmark, detectNicheFromText, NICHE_DATABASE } from './nicheBenchmarks';
 import { resolveTikTokVideo, resolveInstagramReel, detectVideoPlatform } from './videoResolver';
-import { searchLiveTrendingVideosForProduct, LiveTrendingVideo } from './liveViralSearch';
+import { searchLiveVideosByPillar, LiveTrendingVideo } from './liveViralSearch';
 
 // Inicializar cliente Gemini con la API Key configurada
 const apiKey = process.env.GEMINI_API_KEY || '';
@@ -1034,7 +1034,7 @@ export async function generateFourPillarsPlanWithGemini(input: ProductInput): Pr
   let liveTrendingVideos: LiveTrendingVideo[] = [];
   if (!customResolvedVideo && input.name && input.name.trim().length >= 2) {
     try {
-      const liveSearch = await searchLiveTrendingVideosForProduct(input.name.trim());
+      const liveSearch = await searchLiveVideosByPillar(input.name.trim());
       liveTrendingVideos = liveSearch.videos || [];
     } catch (e) {
       console.warn('Búsqueda live de videos tendencia falló, usando curados:', e);
@@ -1480,3 +1480,66 @@ Genera una auditoría quirúrgica y profesional en formato JSON estricto:
 
 
 
+
+// =========================================================================
+// IDENTIFICAR PRODUCTO DESDE UNA FOTO (búsqueda por foto del MVP)
+// =========================================================================
+export interface PhotoProductIdentification {
+  /** Nombre corto del producto o servicio, en español. */
+  productName: string;
+  /** Término de búsqueda corto (2 a 4 palabras) para TikTok e Instagram. */
+  searchTerm: string;
+  /** Rubro detectado, por ejemplo "cosmética natural" o "gastronomía". */
+  niche?: string;
+}
+
+const MAX_IMAGE_BASE64_CHARS = 6_000_000; // ~4.5 MB de imagen
+
+export async function identifyProductFromImage(imageDataUrl: string): Promise<PhotoProductIdentification> {
+  assertGeminiConfigured();
+
+  const match = /^data:(image\/(?:jpeg|jpg|png|webp|heic|heif));base64,(.+)$/i.exec(imageDataUrl || '');
+  if (!match) {
+    throw new Error('La foto debe ser una imagen JPG, PNG, WEBP o HEIC.');
+  }
+  const [, mimeType, data] = match;
+  if (data.length > MAX_IMAGE_BASE64_CHARS) {
+    throw new Error('La foto es demasiado grande. Probá con una imagen de menos de 4 MB.');
+  }
+
+  const prompt = `Mirá esta foto de un producto o servicio de un emprendedor.
+Respondé SOLO con un JSON con esta forma exacta:
+{"productName": "nombre corto del producto en español", "searchTerm": "2 a 4 palabras en español para buscar videos de este producto en TikTok e Instagram", "niche": "rubro en pocas palabras"}
+Usá términos genéricos que la gente realmente busca (por ejemplo "velas de soja", no la marca).
+Si la foto no muestra un producto o servicio reconocible, respondé {"productName": "", "searchTerm": "", "niche": ""}.`;
+
+  let parsed: Partial<PhotoProductIdentification> = {};
+  try {
+    const response = await client.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [
+        {
+          role: 'user',
+          parts: [{ inlineData: { mimeType: mimeType.toLowerCase(), data } }, { text: prompt }]
+        }
+      ],
+      config: { responseMimeType: 'application/json' }
+    });
+    parsed = JSON.parse(response.text || '{}');
+  } catch (err) {
+    console.error(`Gemini (${GEMINI_MODEL}) falló al identificar el producto de la foto:`, err);
+    throw new AiUnavailableError('No pudimos analizar la foto en este momento. Probá de nuevo o escribí el producto.');
+  }
+
+  const productName = (parsed.productName || '').trim();
+  const searchTerm = (parsed.searchTerm || productName).trim();
+  if (!searchTerm) {
+    throw new Error('No reconocimos un producto en la foto. Probá con otra foto o escribí qué vendés.');
+  }
+
+  return {
+    productName: productName || searchTerm,
+    searchTerm,
+    niche: parsed.niche?.trim() || undefined
+  };
+}
