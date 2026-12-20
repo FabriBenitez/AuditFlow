@@ -31,6 +31,14 @@ export interface LiveViralSearchResponse {
   totalFound: number;
   sourcesUsed: string[];
   cached?: boolean;
+  /**
+   * by_pillar: una búsqueda por cada una de las 4 bases (requiere SCRAPECREATORS_API_KEY).
+   * generic: una sola búsqueda y la base se deduce del título (modo anterior).
+   */
+  searchMode?: 'by_pillar' | 'generic';
+  pillarCounts?: Record<ContentPillarType, number>;
+  /** Presente cuando la búsqueda partió de una foto del producto. */
+  identifiedFromPhoto?: { productName: string; niche?: string };
   videos: LiveTrendingVideo[];
   quickPlatformLinks: {
     tiktokSearchUrl: string;
@@ -82,13 +90,56 @@ export function formatViewsShort(n: number): string {
 /**
  * Clasifica un video real en uno de los 4 pilares según su título/descripción
  */
-function classifyPillarFromTitle(title: string, index: number): {
+type PillarClassification = {
   pillar: ContentPillarType;
   pillarLabel: string;
   whyItWorked: string;
   hookFormula: string;
   noviceTip: string;
-} {
+};
+
+/** Textos de cada base, usados cuando el video ya viene de una búsqueda de esa base. */
+function pillarCopy(pillar: ContentPillarType, title: string): PillarClassification {
+  const t = title.slice(0, 72);
+  switch (pillar) {
+    case 'education':
+      return {
+        pillar,
+        pillarLabel: 'Educación (Valor)',
+        whyItWorked: 'Promete un aprendizaje rápido o evitar un error común en pocos segundos, disparando guardados y compartidos.',
+        hookFormula: `Gancho de valor directo: "${t}"`,
+        noviceTip: 'Mostrá el problema o truco en los primeros 1.5 segundos con el producto bien cerca de la cámara, sin saludar.'
+      };
+    case 'conversion':
+      return {
+        pillar,
+        pillarLabel: 'Ventas (Conversión)',
+        whyItWorked: 'Demostración real del producto en uso que elimina la desconfianza del comprador antes de preguntar precio.',
+        hookFormula: `Gancho de prueba real: "${t}"`,
+        noviceTip: 'Hacé una prueba real sin cortes de cámara y cerrá pidiendo comentar una palabra clave para enviar precio por mensaje.'
+      };
+    case 'storytelling':
+      return {
+        pillar,
+        pillarLabel: 'Narración (Confianza)',
+        whyItWorked: 'Humaniza la marca mostrando el detrás de escena real, generando empatía y seguidores fieles.',
+        hookFormula: `Gancho de historia real: "${t}"`,
+        noviceTip: 'Grabá tipo selfie o manos trabajando con luz de ventana mientras contás una anécdota breve y honesta.'
+      };
+    case 'entertainment':
+    default:
+      return {
+        pillar: 'entertainment',
+        pillarLabel: 'Entretenimiento (Alcance)',
+        whyItWorked: 'Alto impacto visual o sensorial en el primer segundo que frena el scroll y genera repeticiones automáticas.',
+        hookFormula: `Gancho visual/viral: "${t}"`,
+        noviceTip: 'Empezá el video ya en movimiento (sonido táctil, transición o primer plano llamativo) en el segundo 0.'
+      };
+  }
+}
+
+function classifyPillarFromTitle(title: string, index: number, forcedPillar?: ContentPillarType): PillarClassification {
+  if (forcedPillar) return pillarCopy(forcedPillar, title);
   const t = title.toLowerCase();
 
   if (/(como|cómo|tutorial|secreto|tip|truco|error|paso a paso|guia|guía|hack|aprende|evita|antes de|por esto|debés|debes)/.test(t)) {
@@ -104,7 +155,7 @@ function classifyPillarFromTitle(title: string, index: number): {
   if (/(review|prueba|test|vale la pena|resiste|mejor|vs|comparativa|unboxing|precio|comprar|ideal|perfecto|oferta|link|promo)/.test(t)) {
     return {
       pillar: 'conversion',
-      pillarLabel: 'Conversión (Venta)',
+      pillarLabel: 'Ventas (Conversión)',
       whyItWorked: 'Demostración real del producto en uso que elimina la desconfianza del comprador antes de preguntar precio.',
       hookFormula: `Gancho de prueba real: "${title.slice(0, 72)}"`,
       noviceTip: 'Hacé una prueba real sin cortes de cámara y cerrá pidiendo comentar una palabra clave para enviar precio por mensaje.'
@@ -137,7 +188,7 @@ function classifyPillarFromTitle(title: string, index: number): {
     entertainment: 'Entretenimiento (Alcance)',
     education: 'Educación (Valor)',
     storytelling: 'Narración (Confianza)',
-    conversion: 'Conversión (Venta)'
+    conversion: 'Ventas (Conversión)'
   };
 
   return {
@@ -152,7 +203,7 @@ function classifyPillarFromTitle(title: string, index: number): {
 /**
  * FUENTE 1: ScrapeCreators TikTok Live Search (Rápido, 1-2s, con seguidores + vistas reales para Outlier Ratio)
  */
-async function searchScrapeCreatorsTikTok(query: string, limit = 8): Promise<LiveTrendingVideo[]> {
+async function searchScrapeCreatorsTikTok(query: string, limit = 8, forcedPillar?: ContentPillarType): Promise<LiveTrendingVideo[]> {
   const apiKey = process.env.SCRAPECREATORS_API_KEY;
   if (!apiKey) return [];
 
@@ -189,7 +240,7 @@ async function searchScrapeCreatorsTikTok(query: string, limit = 8): Promise<Liv
 
       const outlierRatio = followers > 0 && plays > 0 ? Number((plays / followers).toFixed(1)) : undefined;
       const isBreakout = (outlierRatio !== undefined && outlierRatio >= 4) || (followers > 0 && followers < 20_000 && plays >= 30_000);
-      const classified = classifyPillarFromTitle(title, i);
+      const classified = classifyPillarFromTitle(title, i, forcedPillar);
 
       const viralScore = Math.min(
         99,
@@ -242,7 +293,7 @@ async function searchScrapeCreatorsTikTok(query: string, limit = 8): Promise<Liv
 /**
  * FUENTE 2: ScrapeCreators Instagram Reels Live Search (Reels reales con video_url y shortcode)
  */
-async function searchScrapeCreatorsInstagramReels(query: string, limit = 6): Promise<LiveTrendingVideo[]> {
+async function searchScrapeCreatorsInstagramReels(query: string, limit = 6, forcedPillar?: ContentPillarType): Promise<LiveTrendingVideo[]> {
   const apiKey = process.env.SCRAPECREATORS_API_KEY;
   if (!apiKey) return [];
 
@@ -275,7 +326,7 @@ async function searchScrapeCreatorsInstagramReels(query: string, limit = 6): Pro
         r.display_url ||
         'https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=600&q=80';
 
-      const classified = classifyPillarFromTitle(caption, i);
+      const classified = classifyPillarFromTitle(caption, i, forcedPillar);
       const isMassive = views >= 50_000;
       const viralScore = views >= 500_000 ? 96 : views >= 100_000 ? 91 : views >= 20_000 ? 85 : 79;
 
@@ -547,4 +598,123 @@ export async function searchLiveTrendingVideosForProduct(query: string): Promise
   }
 
   return result;
+}
+
+export const PILLAR_ORDER: ContentPillarType[] = ['education', 'entertainment', 'storytelling', 'conversion'];
+
+/**
+ * Términos que se agregan al producto para buscar videos de cada base.
+ * Se usan dos variantes por base (TikTok y Reels) para ampliar resultados.
+ */
+const PILLAR_QUERY_SUFFIXES: Record<ContentPillarType, { tiktok: string; instagram: string }> = {
+  education: { tiktok: 'tips', instagram: 'cómo usar' },
+  entertainment: { tiktok: 'humor', instagram: 'trend' },
+  storytelling: { tiktok: 'emprendimiento', instagram: 'detrás de escena' },
+  conversion: { tiktok: 'review', instagram: 'unboxing' }
+};
+
+export function buildPillarQueries(query: string): Record<ContentPillarType, { tiktok: string; instagram: string }> {
+  const q = query.trim();
+  const out = {} as Record<ContentPillarType, { tiktok: string; instagram: string }>;
+  for (const pillar of PILLAR_ORDER) {
+    const suf = PILLAR_QUERY_SUFFIXES[pillar];
+    out[pillar] = {
+      tiktok: `${q} ${suf.tiktok}`,
+      instagram: pillar === 'education' ? `${suf.instagram} ${q}` : `${q} ${suf.instagram}`
+    };
+  }
+  return out;
+}
+
+const VIDEOS_PER_PILLAR = 5;
+
+function rankVideos(a: LiveTrendingVideo, b: LiveTrendingVideo): number {
+  const scoreDiff = b.viralScore - a.viralScore;
+  if (Math.abs(scoreDiff) >= 5) return scoreDiff;
+  return b.viewsNumeric - a.viewsNumeric;
+}
+
+/**
+ * Búsqueda principal del MVP: una búsqueda por cada una de las 4 bases
+ * (Educación, Entretenimiento, Narración y Ventas) en TikTok y Reels,
+ * con hasta 5 videos por base.
+ *
+ * Sin SCRAPECREATORS_API_KEY no se puede buscar por base: vuelve a la búsqueda
+ * genérica y lo informa con searchMode 'generic' para que la UI lo muestre.
+ */
+export async function searchLiveVideosByPillar(query: string): Promise<LiveViralSearchResponse> {
+  const cleanQuery = query.trim();
+
+  if (!process.env.SCRAPECREATORS_API_KEY) {
+    const generic = await searchLiveTrendingVideosForProduct(cleanQuery);
+    return { ...generic, searchMode: 'generic', pillarCounts: countByPillar(generic.videos) };
+  }
+
+  const cacheKey = `pillars:${cleanQuery.toLowerCase()}`;
+  const cachedEntry = SEARCH_CACHE.get(cacheKey);
+  if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
+    return { ...cachedEntry.data, cached: true };
+  }
+
+  const queries = buildPillarQueries(cleanQuery);
+  const perPillar = await Promise.all(
+    PILLAR_ORDER.map(async (pillar) => {
+      const [tt, ig] = await Promise.all([
+        searchScrapeCreatorsTikTok(queries[pillar].tiktok, VIDEOS_PER_PILLAR, pillar),
+        searchScrapeCreatorsInstagramReels(queries[pillar].instagram, VIDEOS_PER_PILLAR, pillar)
+      ]);
+      return { pillar, videos: [...tt, ...ig] };
+    })
+  );
+
+  // Un mismo video puede salir en dos bases: queda en la primera donde aparece mejor rankeado.
+  const seen = new Set<string>();
+  const videos: LiveTrendingVideo[] = [];
+  for (const { videos: candidates } of perPillar) {
+    const picked = candidates
+      .sort(rankVideos)
+      .filter((v) => {
+        if (seen.has(v.id)) return false;
+        seen.add(v.id);
+        return true;
+      })
+      .slice(0, VIDEOS_PER_PILLAR);
+    videos.push(...picked);
+  }
+
+  const sourcesUsed: string[] = [];
+  if (videos.some((v) => v.platform === 'tiktok')) sourcesUsed.push('TikTok Live');
+  if (videos.some((v) => v.platform === 'instagram')) sourcesUsed.push('Instagram Reels Live');
+
+  const hashtagSlug = cleanQuery
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+
+  const result: LiveViralSearchResponse = {
+    query: cleanQuery,
+    totalFound: videos.length,
+    sourcesUsed,
+    searchMode: 'by_pillar',
+    pillarCounts: countByPillar(videos),
+    videos,
+    quickPlatformLinks: {
+      tiktokSearchUrl: `https://www.tiktok.com/search/video?q=${encodeURIComponent(cleanQuery)}`,
+      tiktokCreativeCenterUrl: `https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?keyword=${encodeURIComponent(cleanQuery)}`,
+      instagramTagUrl: `https://www.instagram.com/explore/tags/${encodeURIComponent(hashtagSlug || 'tendencias')}/`
+    }
+  };
+
+  if (videos.length > 0) {
+    SEARCH_CACHE.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, data: result });
+  }
+
+  return result;
+}
+
+function countByPillar(videos: LiveTrendingVideo[]): Record<ContentPillarType, number> {
+  const counts: Record<ContentPillarType, number> = { education: 0, entertainment: 0, storytelling: 0, conversion: 0 };
+  for (const v of videos) counts[v.pillar] += 1;
+  return counts;
 }
