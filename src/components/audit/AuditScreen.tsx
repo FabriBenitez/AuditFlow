@@ -461,6 +461,20 @@ export function AuditScreen() {
                       </span>
                     )}
                   </div>
+                  {currentReport.instagram.lastPostDaysAgo !== undefined && (
+                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                      <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">Último post</span>
+                      <span className="text-xl font-black text-slate-900">
+                        {currentReport.instagram.lastPostDaysAgo === 0 ? 'Hoy' : `Hace ${currentReport.instagram.lastPostDaysAgo} d`}
+                      </span>
+                    </div>
+                  )}
+                  {currentReport.instagram.reelsRatioPercentage !== undefined && (
+                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                      <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">Reels recientes</span>
+                      <span className="text-xl font-black text-slate-900">{currentReport.instagram.reelsRatioPercentage}%</span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

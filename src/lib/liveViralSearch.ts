@@ -24,6 +24,25 @@ export interface LiveTrendingVideo {
   hookFormula: string;
   noviceTip: string;
   isLiveResult: boolean;
+  /** true si el creador tiene una cuenta de tamaño parecido a la del cliente (0.1x a 10x). */
+  matchesClientSize?: boolean;
+}
+
+/** Cómo adaptar cada base a la cuenta del cliente (lo genera Gemini). */
+export interface PillarAdaptation {
+  /** Gancho de apertura escrito para la cuenta y el producto del cliente. */
+  hook: string;
+  /** Idea concreta de video para esa base, en 1 o 2 frases. */
+  idea: string;
+}
+
+/** Resumen del perfil del cliente usado para ordenar y adaptar. */
+export interface ClientProfileSummary {
+  handle: string;
+  platform: 'instagram' | 'tiktok';
+  isLiveVerified: boolean;
+  followersCount?: number;
+  category?: string;
 }
 
 export interface LiveViralSearchResponse {
@@ -39,6 +58,12 @@ export interface LiveViralSearchResponse {
   pillarCounts?: Record<ContentPillarType, number>;
   /** Presente cuando la búsqueda partió de una foto del producto. */
   identifiedFromPhoto?: { productName: string; niche?: string };
+  /** Perfil del cliente, si indicó su cuenta. */
+  clientProfile?: ClientProfileSummary;
+  /** Gancho e idea por base, adaptados a la cuenta del cliente. */
+  pillarAdaptations?: Record<ContentPillarType, PillarAdaptation>;
+  /** Mensaje visible si la adaptación con IA falló (la búsqueda igual se muestra). */
+  adaptationError?: string;
   videos: LiveTrendingVideo[];
   quickPlatformLinks: {
     tiktokSearchUrl: string;
@@ -634,6 +659,27 @@ function rankVideos(a: LiveTrendingVideo, b: LiveTrendingVideo): number {
   return b.viewsNumeric - a.viewsNumeric;
 }
 
+/** Cuenta de tamaño parecido: entre 10 veces menos y 10 veces más seguidores que el cliente. */
+function isSimilarSize(creatorFollowers: number | undefined, clientFollowers: number | undefined): boolean {
+  if (!creatorFollowers || !clientFollowers) return false;
+  const ratio = creatorFollowers / clientFollowers;
+  return ratio >= 0.1 && ratio <= 10;
+}
+
+/**
+ * Puntaje para ordenar según el cliente: prioriza creadores de tamaño parecido
+ * (su formato es más replicable) y videos con muchas más vistas que seguidores.
+ */
+function clientFitScore(v: LiveTrendingVideo): number {
+  return v.viralScore + (v.matchesClientSize ? 6 : 0) + (v.outlierRatio !== undefined && v.outlierRatio >= 3 ? 4 : 0);
+}
+
+function rankVideosForClient(a: LiveTrendingVideo, b: LiveTrendingVideo): number {
+  const diff = clientFitScore(b) - clientFitScore(a);
+  if (diff !== 0) return diff;
+  return b.viewsNumeric - a.viewsNumeric;
+}
+
 /**
  * Búsqueda principal del MVP: una búsqueda por cada una de las 4 bases
  * (Educación, Entretenimiento, Narración y Ventas) en TikTok y Reels,
@@ -642,15 +688,21 @@ function rankVideos(a: LiveTrendingVideo, b: LiveTrendingVideo): number {
  * Sin SCRAPECREATORS_API_KEY no se puede buscar por base: vuelve a la búsqueda
  * genérica y lo informa con searchMode 'generic' para que la UI lo muestre.
  */
-export async function searchLiveVideosByPillar(query: string): Promise<LiveViralSearchResponse> {
+export async function searchLiveVideosByPillar(
+  query: string,
+  options: { clientFollowers?: number } = {}
+): Promise<LiveViralSearchResponse> {
   const cleanQuery = query.trim();
+  const clientFollowers = options.clientFollowers && options.clientFollowers > 0 ? options.clientFollowers : undefined;
 
   if (!process.env.SCRAPECREATORS_API_KEY) {
     const generic = await searchLiveTrendingVideosForProduct(cleanQuery);
     return { ...generic, searchMode: 'generic', pillarCounts: countByPillar(generic.videos) };
   }
 
-  const cacheKey = `pillars:${cleanQuery.toLowerCase()}`;
+  // El orden depende del tamaño del cliente: se guarda por orden de magnitud de seguidores.
+  const sizeBucket = clientFollowers ? Math.floor(Math.log10(clientFollowers)) : 'none';
+  const cacheKey = `pillars:${sizeBucket}:${cleanQuery.toLowerCase()}`;
   const cachedEntry = SEARCH_CACHE.get(cacheKey);
   if (cachedEntry && cachedEntry.expiresAt > Date.now()) {
     return { ...cachedEntry.data, cached: true };
@@ -663,7 +715,10 @@ export async function searchLiveVideosByPillar(query: string): Promise<LiveViral
         searchScrapeCreatorsTikTok(queries[pillar].tiktok, VIDEOS_PER_PILLAR, pillar),
         searchScrapeCreatorsInstagramReels(queries[pillar].instagram, VIDEOS_PER_PILLAR, pillar)
       ]);
-      return { pillar, videos: [...tt, ...ig] };
+      const videos = [...tt, ...ig].map((v) =>
+        clientFollowers ? { ...v, matchesClientSize: isSimilarSize(v.creatorFollowersNumeric, clientFollowers) } : v
+      );
+      return { pillar, videos };
     })
   );
 
@@ -672,7 +727,7 @@ export async function searchLiveVideosByPillar(query: string): Promise<LiveViral
   const videos: LiveTrendingVideo[] = [];
   for (const { videos: candidates } of perPillar) {
     const picked = candidates
-      .sort(rankVideos)
+      .sort(clientFollowers ? rankVideosForClient : rankVideos)
       .filter((v) => {
         if (seen.has(v.id)) return false;
         seen.add(v.id);

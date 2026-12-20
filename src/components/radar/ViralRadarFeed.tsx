@@ -136,6 +136,22 @@ export function ViralRadarFeed() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [liveResult, setLiveResult] = useState<LiveViralSearchResponse | null>(null);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  // Cuenta del cliente, para ordenar y adaptar los videos a su perfil
+  const [clientHandle, setClientHandle] = useState('');
+  const [clientPlatform, setClientPlatform] = useState<'instagram' | 'tiktok'>('instagram');
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('auditflow_client_account');
+      if (saved) {
+        const parsed = JSON.parse(saved) as { handle?: string; platform?: 'instagram' | 'tiktok' };
+        if (parsed.handle) setClientHandle(parsed.handle);
+        if (parsed.platform === 'tiktok' || parsed.platform === 'instagram') setClientPlatform(parsed.platform);
+      }
+    } catch {
+      // localStorage no disponible: se sigue sin cuenta guardada
+    }
+  }, []);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Filtros
@@ -190,7 +206,11 @@ export function ViralRadarFeed() {
       const res = await fetch('/api/viral/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(photo ? { query: q, imageBase64: photo } : { query: q })
+        body: JSON.stringify({
+          query: q,
+          ...(photo ? { imageBase64: photo } : {}),
+          ...(clientHandle.trim() ? { clientHandle: clientHandle.trim(), clientPlatform } : {})
+        })
       });
 
       const data = await res.json();
@@ -200,6 +220,14 @@ export function ViralRadarFeed() {
 
       const result = data as LiveViralSearchResponse;
       setLiveResult(result);
+      try {
+        localStorage.setItem(
+          'auditflow_client_account',
+          JSON.stringify({ handle: clientHandle.trim(), platform: clientPlatform })
+        );
+      } catch {
+        // sin localStorage: no se recuerda la cuenta
+      }
       setUserProductName(q || result.identifiedFromPhoto?.productName || result.query);
       if (!q && result.query) setSearchQuery(result.query);
       setSelectedPlatform('all');
@@ -384,6 +412,32 @@ export function ViralRadarFeed() {
             </button>
           </form>
 
+          {/* Cuenta del cliente (opcional) */}
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="inline-flex rounded-2xl border-2 border-[#E5DACB] bg-white p-1 shrink-0">
+              {(['instagram', 'tiktok'] as const).map((pl) => (
+                <button
+                  key={pl}
+                  type="button"
+                  onClick={() => setClientPlatform(pl)}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition-colors ${
+                    clientPlatform === pl ? 'bg-[#181826] text-white' : 'text-[#5B5B72]'
+                  }`}
+                >
+                  {pl === 'instagram' ? 'Instagram' : 'TikTok'}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={clientHandle}
+              onChange={(e) => setClientHandle(e.target.value)}
+              placeholder="Tu cuenta (opcional): @tunegocio"
+              aria-label="Tu cuenta de Instagram o TikTok"
+              className="flex-1 px-4 py-2.5 rounded-2xl bg-[#FFFBF5] border-2 border-[#E5DACB] focus:border-[#6C47FF] focus:bg-white text-xs font-semibold text-[#181826] placeholder-[#9B96A8] focus:outline-none"
+            />
+          </div>
+
           {/* Chips rápidos con rebote */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {QUICK_PRODUCT_IDEAS.map((idea) => (
@@ -453,6 +507,45 @@ export function ViralRadarFeed() {
           {liveResult && !isSearching && liveResult.searchMode === 'generic' && (
             <div className="p-3.5 rounded-2xl bg-[#FFF4D6] border-2 border-[#FFE08A] text-xs font-bold text-[#6B4700]">
               ⚠️ Búsqueda simple: para buscar videos de cada una de las 4 bases hace falta configurar SCRAPECREATORS_API_KEY. Por ahora la base de cada video se deduce de su título.
+            </div>
+          )}
+
+          {liveResult && !isSearching && liveResult.clientProfile && (
+            liveResult.clientProfile.isLiveVerified ? (
+              <div className="p-3.5 rounded-2xl bg-[#F2EDFF] border-2 border-[#DFD4FF] text-xs font-bold text-[#4B29D6]">
+                👤 Adaptado a @{liveResult.clientProfile.handle}
+                {liveResult.clientProfile.followersCount !== undefined &&
+                  ` (${liveResult.clientProfile.followersCount.toLocaleString()} seguidores${liveResult.clientProfile.category ? `, ${liveResult.clientProfile.category}` : ''})`}
+                . Primero ves videos de cuentas de tamaño parecido a la tuya.
+              </div>
+            ) : (
+              <div className="p-3.5 rounded-2xl bg-[#FFF4D6] border-2 border-[#FFE08A] text-xs font-bold text-[#6B4700]">
+                ⚠️ No pudimos leer la cuenta @{liveResult.clientProfile.handle}: los videos no están adaptados a tu perfil. Revisá el usuario o la plataforma.
+              </div>
+            )
+          )}
+
+          {liveResult && !isSearching && liveResult.adaptationError && (
+            <div className="p-3.5 rounded-2xl bg-[#FFF0F0] border-2 border-[#FFC9CA] text-xs font-bold text-[#C8282D]">
+              ⚠️ {liveResult.adaptationError}
+            </div>
+          )}
+
+          {liveResult && !isSearching && liveResult.pillarAdaptations && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {PILLAR_FILTERS.filter((p) => p.id !== 'all' && (selectedPillar === 'all' || selectedPillar === p.id)).map((p) => {
+                const adaptation = liveResult.pillarAdaptations?.[p.id as ContentPillarType];
+                if (!adaptation) return null;
+                return (
+                  <div key={p.id} className={`p-3.5 rounded-2xl border-2 border-current/10 ${p.pillBg}`}>
+                    <div className={`text-[11px] font-extrabold uppercase tracking-wide ${p.pillText}`}>
+                      {p.emoji} {p.label} para tu cuenta
+                    </div>
+                    <p className="mt-1 text-sm font-extrabold text-[#181826]">&ldquo;{adaptation.hook}&rdquo;</p>
+                    <p className="mt-1 text-xs text-[#4B4B60] leading-snug">{adaptation.idea}</p>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -789,6 +882,11 @@ export function ViralRadarFeed() {
                         >
                           {video.pillarLabel}
                         </span>
+                        {video.matchesClientSize && (
+                          <span className="px-2 py-1 rounded-full text-[10px] font-extrabold border bg-[#F2EDFF] text-[#4B29D6] border-[#DFD4FF]">
+                            👤 Tamaño parecido al tuyo
+                          </span>
+                        )}
                         <a
                           href={video.originalUrl}
                           target="_blank"
