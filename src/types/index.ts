@@ -287,16 +287,18 @@ export interface SocialAccountAudit {
   bio: string;
   suggestedBio?: string;
   statusLabel?: string;
-  followersCount: number;
+  /** Solo presente si se obtuvo en vivo; si falta, la UI muestra "Sin dato". */
+  followersCount?: number;
   followingCount?: number;
   postsCount?: number;
   likesCount?: number;
   avatarUrl?: string;
   isLiveVerified?: boolean;
-  hasLinkInBio: boolean;
+  /** undefined = no se pudo verificar. */
+  hasLinkInBio?: boolean;
   linkUrl?: string;
-  lastPostDaysAgo: number;
-  reelsRatioPercentage: number;
+  lastPostDaysAgo?: number;
+  reelsRatioPercentage?: number;
   healthStatus: 'good' | 'warning' | 'critical';
   recommendations: string[];
 }

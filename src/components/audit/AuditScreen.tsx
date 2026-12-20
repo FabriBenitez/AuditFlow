@@ -434,23 +434,32 @@ export function AuditScreen() {
                   <div>
                     <h3 className="text-xl font-bold text-slate-900">@{currentReport.instagram.username}</h3>
                     <p className="text-sm text-slate-500">{currentReport.instagram.fullName}</p>
+                    {!currentReport.instagram.isLiveVerified && (
+                      <p className="text-xs font-semibold text-amber-600 mt-1">
+                        No pudimos leer los datos reales de esta cuenta: los números se muestran como &quot;Sin dato&quot;.
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">Seguidores</span>
-                    <span className="text-xl font-black text-slate-900">{currentReport.instagram.followersCount.toLocaleString()}</span>
+                    <span className="text-xl font-black text-slate-900">{currentReport.instagram.followersCount !== undefined ? currentReport.instagram.followersCount.toLocaleString() : 'Sin dato'}</span>
                   </div>
                   <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">Posts</span>
-                    <span className="text-xl font-black text-slate-900">{currentReport.instagram.postsCount || '-'}</span>
+                    <span className="text-xl font-black text-slate-900">{currentReport.instagram.postsCount ?? 'Sin dato'}</span>
                   </div>
                   <div className="col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-100 flex flex-col justify-center">
                     <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider block mb-1">Link en Bio</span>
-                    <span className={`text-sm font-bold flex items-center gap-1 ${currentReport.instagram.hasLinkInBio ? 'text-emerald-600' : 'text-watermelon-500'}`}>
-                      {currentReport.instagram.hasLinkInBio ? <><Check className="w-4 h-4"/> Optimizado</> : <><AlertCircle className="w-4 h-4"/> Falta Enlace</>}
-                    </span>
+                    {currentReport.instagram.hasLinkInBio === undefined ? (
+                      <span className="text-sm font-bold text-slate-500">Sin dato</span>
+                    ) : (
+                      <span className={`text-sm font-bold flex items-center gap-1 ${currentReport.instagram.hasLinkInBio ? 'text-emerald-600' : 'text-watermelon-500'}`}>
+                        {currentReport.instagram.hasLinkInBio ? <><Check className="w-4 h-4"/> Optimizado</> : <><AlertCircle className="w-4 h-4"/> Falta Enlace</>}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

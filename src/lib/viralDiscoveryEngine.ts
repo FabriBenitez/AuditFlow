@@ -8,13 +8,14 @@ export interface ViralDiscoveryOutput {
   competitorProfileAnalysis?: CompetitorAnalysisResult;
   sourcingPipeline: {
     method1: {
-      name: 'TikTok Creative Center Inspiration Engine';
-      status: 'active';
-      metricsTracked: ['Tasa de finalización a 6s', 'CTR oficial', 'Ganchos con mayor retención'];
+      name: 'Biblioteca curada de referencias (no son datos en vivo)';
+      status: 'curated';
+      metricsTracked: ['Ganchos con mayor retención'];
     };
     method2: {
-      name: 'Apify & Cloud Social Scraper Engine';
-      status: 'active';
+      name: 'Apify Social Scraper';
+      /** not_requested: no se pidió competidor; unavailable: sin token o la fuente falló. */
+      status: 'live' | 'unavailable' | 'not_requested';
       mode: 'live_competitor_analysis';
     };
   };
@@ -31,7 +32,7 @@ export async function discoverViralBenchmarks(params: {
   const textToScan = `${params.productName} ${params.nicheOrText || ''}`;
   const nicheId = detectNicheFromText(textToScan);
 
-  // 1. Método 1: TikTok Creative Center Inspiration Engine
+  // 1. Método 1: biblioteca curada a mano por nicho (estática, no se consulta TikTok en vivo)
   const creativeCenterBenchmarks = getTikTokCreativeCenterTrends(nicheId);
 
   // 2. Método 2: Apify / Cloud Scraper para el competidor
@@ -46,13 +47,17 @@ export async function discoverViralBenchmarks(params: {
     competitorProfileAnalysis,
     sourcingPipeline: {
       method1: {
-        name: 'TikTok Creative Center Inspiration Engine',
-        status: 'active',
-        metricsTracked: ['Tasa de finalización a 6s', 'CTR oficial', 'Ganchos con mayor retención']
+        name: 'Biblioteca curada de referencias (no son datos en vivo)',
+        status: 'curated',
+        metricsTracked: ['Ganchos con mayor retención']
       },
       method2: {
-        name: 'Apify & Cloud Social Scraper Engine',
-        status: 'active',
+        name: 'Apify Social Scraper',
+        status: !competitorProfileAnalysis
+          ? 'not_requested'
+          : competitorProfileAnalysis.dataSource === 'live_apify'
+            ? 'live'
+            : 'unavailable',
         mode: 'live_competitor_analysis'
       }
     }

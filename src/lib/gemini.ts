@@ -27,10 +27,30 @@ import { searchLiveTrendingVideosForProduct, LiveTrendingVideo } from './liveVir
 const apiKey = process.env.GEMINI_API_KEY || '';
 const client = new GoogleGenAI({ apiKey });
 
-export async function generateShootingKitWithGemini(input: ProductInput): Promise<ShootingKit> {
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY no configurada en las variables de entorno.');
+// Un solo modelo para toda la app, configurable sin tocar código.
+// Lista oficial: https://ai.google.dev/gemini-api/docs/models
+export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash';
+
+/**
+ * Error que se muestra al usuario cuando la IA no pudo generar un resultado.
+ * Reemplaza a los antiguos "respaldos silenciosos" que devolvían contenido genérico
+ * como si fuera personalizado.
+ */
+export class AiUnavailableError extends Error {
+  constructor(message = 'La IA no pudo generar el resultado en este momento. Probá de nuevo en unos minutos.') {
+    super(message);
+    this.name = 'AiUnavailableError';
   }
+}
+
+function assertGeminiConfigured(): void {
+  if (!apiKey) {
+    throw new AiUnavailableError('Falta configurar GEMINI_API_KEY en las variables de entorno.');
+  }
+}
+
+export async function generateShootingKitWithGemini(input: ProductInput): Promise<ShootingKit> {
+  assertGeminiConfigured();
 
   const goalTranslations: Record<string, string> = {
     sales: 'Ventas directas y conversión inmediata',
@@ -150,33 +170,25 @@ Genera exactamente 2 a 3 viralReferences (la primera es la principal y recomenda
     }
   }
 
-  // Intentar primero con gemini-flash-lite-latest (alta disponibilidad y rapidez)
-  // y fallback a gemini-3.8-flash si es necesario
-  const modelsToTry = ['gemini-flash-lite-latest', 'gemini-3.8-flash'];
   let rawText = '';
-
-  for (const modelName of modelsToTry) {
-    try {
-      const response = await client.interactions.create(
-        {
-          model: modelName,
-          input: interactionInputs,
-        },
-        {
-          retries: { strategy: 'none' },
-        }
-      );
-      rawText = response.output_text || '';
-      if (rawText) break;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`Aviso: Intento con ${modelName} no disponible (${msg}). Probando siguiente...`);
-    }
+  try {
+    const response = await client.interactions.create(
+      {
+        model: GEMINI_MODEL,
+        input: interactionInputs,
+      },
+      {
+        retries: { strategy: 'none' },
+      }
+    );
+    rawText = response.output_text || '';
+  } catch (err: unknown) {
+    console.error(`Gemini (${GEMINI_MODEL}) falló al generar la guía de rodaje:`, err);
+    throw new AiUnavailableError();
   }
 
   if (!rawText) {
-    console.warn("Gemini temporalmente no disponible, usando generador inteligente de respaldo con recomendaciones obligatorias.");
-    return generateDynamicFallback(input);
+    throw new AiUnavailableError();
   }
   
   // Limpiar posibles bloques ```json o texto circundante
@@ -213,126 +225,10 @@ Genera exactamente 2 a 3 viralReferences (la primera es la principal y recomenda
     };
   } catch (parseError) {
     console.error('Error parseando JSON de Gemini:', parseError, 'Respuesta cruda:', rawText);
-    return generateDynamicFallback(input);
+    throw new AiUnavailableError('La IA devolvió una respuesta que no se pudo leer. Probá de nuevo.');
   }
 }
 
-function generateDynamicFallback(input: ProductInput): ShootingKit {
-  const isPhysical = input.type === 'physical';
-  const name = input.name;
-
-  return {
-    id: `kit-${Date.now()}`,
-    productName: name,
-    productType: input.type,
-    goal: input.goal,
-    createdAt: new Date().toISOString(),
-    status: 'to_film',
-    viralReferences: [
-      {
-        id: 'ref-1',
-        title: isPhysical ? "Formato 'La Prueba de Resistencia Extrema'" : "Formato 'POV: El Método que Nadie Te Cuenta'",
-        formatType: isPhysical ? "Demostración de Choque" : "Storytelling de Revelación",
-        hookFormula: isPhysical 
-          ? `"Pusimos a prueba ${name} para ver si realmente cumple lo que promete..."`
-          : `"Si estás perdiendo horas intentando resolver esto solo... mira este método."`,
-        whyItWorks: "Atrapa al espectador abriendo un bucle de curiosidad en menos de 1.5 segundos.",
-        targetEmotion: "Curiosidad Extrema y Asombro",
-        soundSuggestion: "Audio trending rítmico con beat constante y volumen al 12%",
-        searchKeywords: `${name} review, ${name} hacks, viral test`
-      },
-      {
-        id: 'ref-2',
-        title: isPhysical ? "Formato 'ASMR / Sensorial sin Relleno'" : "Formato 'Antes vs Después en 3 Pasos'",
-        formatType: "Demostración Sensorial",
-        hookFormula: isPhysical
-          ? `"El acabado y detalles reales de ${name} que nadie te muestra en fotos."`
-          : `"De 0 a resultados reales con ${name}: paso a paso."`,
-        whyItWorks: "Elimina la fricción visual y genera deseo inmediato.",
-        targetEmotion: "Deseo y Satisfacción",
-        soundSuggestion: "Audio envolvente Lo-Fi o acústico moderno",
-        searchKeywords: `${name} aesthetic, ${name} transformation`
-      }
-    ],
-    hooks: [
-      {
-        id: 'hook-1',
-        title: 'El Error Costoso de Fabricación/Uso',
-        spokenHook: `"Si estás usando ${name} de esta manera... estás tirando tu plata a la basura."`,
-        visualHook: isPhysical 
-          ? 'Golpe seco sobre la mesa con el producto a 15cm del lente angular 0.5x en 0.4s.'
-          : 'Pantalla grabada con zoom rápido al error crítico en segundo 0.5.',
-        onScreenText: `EL ERROR EN ${name.toUpperCase()} ⚠️`,
-        whyItWorks: 'Activa la aversión a la pérdida inmediata y detiene el scroll sin preámbulos.'
-      },
-      {
-        id: 'hook-2',
-        title: 'La Comparativa Incómoda vs Imitación',
-        spokenHook: `"¿Por qué la versión barata de esto se deforma y ${name} no? Mirá la prueba."`,
-        visualHook: 'Comparación lado a lado en pantalla partida o prueba de resistencia en plano picado.',
-        onScreenText: `COMPARATIVA REAL: ¿VALE LA PENA? 🤔`,
-        whyItWorks: 'Posiciona la honestidad técnica y justifica el valor económico real.'
-      },
-      {
-        id: 'hook-3',
-        title: 'El Detalle Técnico que Define la Calidad',
-        spokenHook: `"Este único detalle de textura en ${name} es lo que define si es genuino o una copia."`,
-        visualHook: 'Acercamiento macro a 5cm revelando la textura física o función crítica.',
-        onScreenText: `LA PRUEBA DEL DETALLE REAL 🔍`,
-        whyItWorks: 'Genera exclusividad y elimina la percepción de producto genérico.'
-      }
-    ],
-    shotList: [
-      {
-        number: 1,
-        timeRange: '0s - 3s',
-        shotType: 'Plano Macro / Detalle Rápido (Obligatorio)',
-        cameraAngle: 'Picado 45° con movimiento de acercamiento',
-        action: isPhysical 
-          ? `Muestra el detalle principal o empaque de ${name} rompiendo la inercia con un movimiento dinámico.`
-          : 'Primer plano a la pantalla o rostro reaccionando con energía.',
-        movement: 'Acercamiento rápido de 25cm a 8cm'
-      },
-      {
-        number: 2,
-        timeRange: '3s - 8s',
-        shotType: 'Plano en Primera Persona (POV)',
-        cameraAngle: 'A la altura del pecho en ángulo de uso real',
-        action: isPhysical
-          ? `Toma ${name} con tus manos en su contexto de uso natural (mesa limpia, luz natural).`
-          : 'Pantalla dividida mostrando la herramienta en acción.',
-        movement: 'Movimiento fluido y estable'
-      },
-      {
-        number: 3,
-        timeRange: '8s - 15s',
-        shotType: 'Plano Cenital / Interacción Detallada',
-        cameraAngle: 'Cenital 90° o frontal directo',
-        action: `Demuestra la funcionalidad o resultado clave que resuelve ${name}.`,
-        movement: 'Cámara fija o rotación sutil de 15 grados'
-      },
-      {
-        number: 4,
-        timeRange: '15s - 22s',
-        shotType: 'Plano Medio + Llamado a la Acción (CTA)',
-        cameraAngle: 'Frontal a la altura de los ojos',
-        action: 'Muestra el producto frente a cámara y señala el link en el perfil con energía.',
-        movement: 'Acercamiento suave hacia la lente'
-      }
-    ],
-    lighting: {
-      naturalLight: 'Obligatorio: Ubícate a 45° de una ventana amplia entre las 10:00 y las 14:00. NUNCA a contraluz directo.',
-      indoorSetup: 'Obligatorio: Rebota una lámpara o foco contra una pared blanca para generar luz difusa sin sombras duras en el producto.',
-      proTip: 'Regla de oro: Limpia la lente de tu smartphone con un paño de microfibra antes de filmar. El 90% de los videos borrosos son solo grasa acumulada.'
-    },
-    editing: {
-      pacing: 'Obligatorio: Cortes rápidos cada 1.2s a 1.8s en los primeros 6 segundos. Cero pausas de respiración entre frases.',
-      audioStyle: 'Obligatorio: Música trending al 10-12% de volumen. La voz debe ser la protagonista absoluta.',
-      captionStyle: 'Obligatorio: Subtítulos dinámicos palabra por palabra en el tercio inferior seguro (Safe Zone), con palabra clave resaltada en amarillo neón.',
-      exportSettings: 'Obligatorio: Exportar en 1080x1920 (Vertical 9:16) a 30 o 60 fps.'
-    }
-  };
-}
 
 export interface AuditInput {
   igUsername?: string;
@@ -691,10 +587,7 @@ export async function generateAuditReportWithGemini(input: AuditInput): Promise<
     realTt
   });
 
-  if (!apiKey) {
-    console.warn('GEMINI_API_KEY no detectada, utilizando motor heurístico calibrado.');
-    return baselineReport;
-  }
+  assertGeminiConfigured();
 
   const promptText = `
 Actúas como un Director Senior de Crecimiento Orgánico, Auditor de Redes Sociales y Consultor Estratégico de Video Vertical (TikTok, Reels, Shorts).
@@ -711,22 +604,22 @@ DATOS REALES EN VIVO DE LAS CUENTAS AUDITADAS:
 ${realIg && realIg.isLiveVerified ? `
 INSTAGRAM (@${realIg.username}) - [DATOS REALES EXTRAÍDOS EN VIVO]:
 - Nombre en Perfil: "${realIg.fullName}"
-- Biografía Actual: "${realIg.bio.replace(/\n/g, ' ')}"
-- Seguidores: ${realIg.followersCount}
-- Siguiendo: ${realIg.followingCount || 0}
-- Publicaciones: ${realIg.postsCount || 0}
-- Enlace en Bio: ${realIg.hasLinkInBio ? 'SÍ (' + (realIg.linkUrl || 'detectado') + ')' : 'NO (Falta enlace directo de conversión)'}
-` : (cleanIg ? `Instagram (@${cleanIg}): No se pudo extraer datos en vivo. Deducir del contexto.` : '- Instagram: No provisto')}
+- Biografía Actual: "${(realIg.bio || 'sin dato').replace(/\n/g, ' ')}"
+- Seguidores: ${realIg.followersCount ?? 'sin dato'}
+- Siguiendo: ${realIg.followingCount ?? 'sin dato'}
+- Publicaciones: ${realIg.postsCount ?? 'sin dato'}
+- Enlace en Bio: ${realIg.hasLinkInBio === undefined ? 'sin dato' : realIg.hasLinkInBio ? 'SÍ (' + (realIg.linkUrl || 'detectado') + ')' : 'NO (Falta enlace directo de conversión)'}
+` : (cleanIg ? `Instagram (@${cleanIg}): No hay datos en vivo de esta cuenta. NO inventes seguidores, biografía, enlace ni métricas: basá el diagnóstico solo en el usuario, el nicho y el arquetipo, y aclaralo.` : '- Instagram: No provisto')}
 
 ${realTt && realTt.isLiveVerified ? `
 TIKTOK (@${realTt.username}) - [DATOS REALES EXTRAÍDOS EN VIVO]:
 - Nombre en Perfil: "${realTt.fullName}"
-- Biografía Actual: "${realTt.bio.replace(/\n/g, ' ')}"
-- Seguidores: ${realTt.followersCount}
-- Likes Totales: ${realTt.likesCount || 0}
-- Videos Totales: ${realTt.postsCount || 0}
-- Enlace en Bio: ${realTt.hasLinkInBio ? 'SÍ (' + (realTt.linkUrl || 'detectado') + ')' : 'NO (Falta enlace directo)'}
-` : (cleanTt ? `TikTok (@${cleanTt}): No se pudo extraer datos en vivo. Deducir del contexto.` : '- TikTok: No provisto')}
+- Biografía Actual: "${(realTt.bio || 'sin dato').replace(/\n/g, ' ')}"
+- Seguidores: ${realTt.followersCount ?? 'sin dato'}
+- Likes Totales: ${realTt.likesCount ?? 'sin dato'}
+- Videos Totales: ${realTt.postsCount ?? 'sin dato'}
+- Enlace en Bio: ${realTt.hasLinkInBio === undefined ? 'sin dato' : realTt.hasLinkInBio ? 'SÍ (' + (realTt.linkUrl || 'detectado') + ')' : 'NO (Falta enlace directo)'}
+` : (cleanTt ? `TikTok (@${cleanTt}): No hay datos en vivo de esta cuenta. NO inventes seguidores, biografía, enlace ni métricas: basá el diagnóstico solo en el usuario, el nicho y el arquetipo, y aclaralo.` : '- TikTok: No provisto')}
 
 ${input.niche ? `- Nicho declarado: ${input.niche}` : ''}
 ${input.archetype ? `- Arquetipo solicitado: ${input.archetype}` : ''}
@@ -843,35 +736,29 @@ Debes responder ÚNICAMENTE con un objeto JSON válido (sin Markdown, sin backti
 }
 `;
 
-  const modelsToTry = ['gemini-flash-lite-latest', 'gemini-3.8-flash'];
   const interactionInputs: Array<{ type: 'text'; text: string }> = [
     { type: 'text', text: promptText }
   ];
   let rawText = '';
 
-  for (const modelName of modelsToTry) {
-    try {
-      const response = await client.interactions.create(
-        {
-          model: modelName,
-          input: interactionInputs,
-        },
-        {
-          retries: { strategy: 'none' },
-        }
-      );
-
-      rawText = response.output_text || '';
-      if (rawText) break;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`Aviso Gemini Audit: Intento con ${modelName} no disponible (${msg}).`);
-    }
+  try {
+    const response = await client.interactions.create(
+      {
+        model: GEMINI_MODEL,
+        input: interactionInputs,
+      },
+      {
+        retries: { strategy: 'none' },
+      }
+    );
+    rawText = response.output_text || '';
+  } catch (err: unknown) {
+    console.error(`Gemini (${GEMINI_MODEL}) falló al auditar el perfil:`, err);
+    throw new AiUnavailableError();
   }
 
   if (!rawText) {
-    console.warn("Gemini temporalmente no disponible, retornando diagnóstico calibrado.");
-    return baselineReport;
+    throw new AiUnavailableError();
   }
 
   const cleanedText = rawText
@@ -887,17 +774,16 @@ Debes responder ÚNICAMENTE con un objeto JSON válido (sin Markdown, sin backti
       platform: 'instagram',
       username: realIg?.username || cleanIg,
       fullName: realIg?.fullName || parsed.instagram?.fullName || cleanIg,
-      bio: realIg?.bio || parsed.instagram?.bio || '',
+      bio: realIg?.bio || '',
       suggestedBio: parsed.concreteImprovements?.bioOptions?.directBenefit || parsed.instagram?.suggestedBio || baselineReport.instagram?.suggestedBio || '',
-      followersCount: realIg?.isLiveVerified ? realIg.followersCount : (parsed.instagram?.followersCount || baselineReport.instagram?.followersCount || 0),
+      followersCount: realIg?.isLiveVerified ? realIg.followersCount : undefined,
       followingCount: realIg?.followingCount,
       postsCount: realIg?.postsCount,
       avatarUrl: realIg?.avatarUrl,
       isLiveVerified: realIg?.isLiveVerified || false,
-      hasLinkInBio: realIg?.isLiveVerified ? realIg.hasLinkInBio : Boolean(parsed.instagram?.hasLinkInBio),
-      linkUrl: realIg?.linkUrl || parsed.instagram?.linkUrl,
-      lastPostDaysAgo: parsed.instagram?.lastPostDaysAgo || 5,
-      reelsRatioPercentage: parsed.instagram?.reelsRatioPercentage || 45,
+      hasLinkInBio: realIg?.isLiveVerified ? realIg.hasLinkInBio : undefined,
+      linkUrl: realIg?.linkUrl,
+      // Sin fuente real para frecuencia de posteo ni % de Reels todavía: no se muestran.
       healthStatus: parsed.instagram?.healthStatus || baselineReport.instagram?.healthStatus || 'warning',
       statusLabel: parsed.instagram?.statusLabel || baselineReport.instagram?.statusLabel || '🟡 Requiere Optimización',
       recommendations: parsed.instagram?.recommendations || baselineReport.instagram?.recommendations || []
@@ -907,18 +793,16 @@ Debes responder ÚNICAMENTE con un objeto JSON válido (sin Markdown, sin backti
       platform: 'tiktok',
       username: realTt?.username || cleanTt,
       fullName: realTt?.fullName || parsed.tiktok?.fullName || cleanTt,
-      bio: realTt?.bio || parsed.tiktok?.bio || '',
+      bio: realTt?.bio || '',
       suggestedBio: parsed.concreteImprovements?.bioOptions?.minimalist || parsed.tiktok?.suggestedBio || baselineReport.tiktok?.suggestedBio || '',
-      followersCount: realTt?.isLiveVerified ? realTt.followersCount : (parsed.tiktok?.followersCount || baselineReport.tiktok?.followersCount || 0),
+      followersCount: realTt?.isLiveVerified ? realTt.followersCount : undefined,
       followingCount: realTt?.followingCount,
       postsCount: realTt?.postsCount,
       likesCount: realTt?.likesCount,
       avatarUrl: realTt?.avatarUrl,
       isLiveVerified: realTt?.isLiveVerified || false,
-      hasLinkInBio: realTt?.isLiveVerified ? realTt.hasLinkInBio : Boolean(parsed.tiktok?.hasLinkInBio),
-      linkUrl: realTt?.linkUrl || parsed.tiktok?.linkUrl,
-      lastPostDaysAgo: parsed.tiktok?.lastPostDaysAgo || 8,
-      reelsRatioPercentage: parsed.tiktok?.reelsRatioPercentage || 90,
+      hasLinkInBio: realTt?.isLiveVerified ? realTt.hasLinkInBio : undefined,
+      linkUrl: realTt?.linkUrl,
       healthStatus: parsed.tiktok?.healthStatus || baselineReport.tiktok?.healthStatus || 'warning',
       statusLabel: parsed.tiktok?.statusLabel || baselineReport.tiktok?.statusLabel || '🟡 Cuenta con Potencial',
       recommendations: parsed.tiktok?.recommendations || baselineReport.tiktok?.recommendations || []
@@ -940,7 +824,7 @@ Debes responder ÚNICAMENTE con un objeto JSON válido (sin Markdown, sin backti
     };
   } catch (err) {
     console.error('Error parseando JSON de Gemini Audit:', err, 'Respuesta cruda:', rawText);
-    return baselineReport;
+    throw new AiUnavailableError('La IA devolvió una respuesta que no se pudo leer. Probá de nuevo.');
   }
 }
 
@@ -1007,23 +891,23 @@ export function generateDynamicAuditFallback(input: {
     platform: 'instagram',
     username: realIg?.username || input.igUsername,
     fullName: realIg?.fullName || formattedName,
-    bio: realIg?.bio || `${formattedName} • Cuenta oficial.`,
+    bio: realIg?.bio || '',
     suggestedBio: `${cfg.bioOptions.directBenefit}`,
-    followersCount: realIg?.isLiveVerified ? realIg.followersCount : 1500,
+    followersCount: realIg?.isLiveVerified ? realIg.followersCount : undefined,
     followingCount: realIg?.followingCount,
     postsCount: realIg?.postsCount,
     avatarUrl: realIg?.avatarUrl,
     isLiveVerified: realIg?.isLiveVerified || false,
-    hasLinkInBio: realIg?.isLiveVerified ? realIg.hasLinkInBio : false,
+    hasLinkInBio: realIg?.isLiveVerified ? realIg.hasLinkInBio : undefined,
     linkUrl: realIg?.linkUrl,
-    lastPostDaysAgo: 5,
-    reelsRatioPercentage: 35,
     healthStatus: 'warning',
     statusLabel: realIg?.hasLinkInBio ? '🟢 Perfil con Enlace' : '🟡 Requiere Optimización',
     recommendations: [
-      hasLink 
-        ? 'Tu enlace está activo pero optimiza el mensaje de llegada: envía al usuario directo a WhatsApp o catálogo en 1 toque.'
-        : `Tu biografía no tiene enlace directo. Padece de ${cfg.clinicalPattern}: los clientes no tienen dónde comprar o pedir rápido.`,
+      realIg?.hasLinkInBio === undefined
+        ? 'Revisá que tu bio tenga un enlace directo a WhatsApp o catálogo: sin él, los clientes no tienen dónde comprar o pedir rápido.'
+        : realIg.hasLinkInBio
+          ? 'Tu enlace está activo pero optimiza el mensaje de llegada: envía al usuario directo a WhatsApp o catálogo en 1 toque.'
+          : `Tu biografía no tiene enlace directo. Padece de ${cfg.clinicalPattern}: los clientes no tienen dónde comprar o pedir rápido.`,
       `Aplica las reglas operativas de ${cfg.label}: ${cfg.operationalRules[0]}.`,
       `Eleva la frecuencia de Reels verticales al 80%+ eliminando preámbulos y usando cortes cada 1.4s.`
     ]
@@ -1033,18 +917,16 @@ export function generateDynamicAuditFallback(input: {
     platform: 'tiktok',
     username: realTt?.username || input.ttUsername,
     fullName: realTt?.fullName || formattedName,
-    bio: realTt?.bio || `Contenido de ${formattedName}`,
+    bio: realTt?.bio || '',
     suggestedBio: `${cfg.bioOptions.minimalist}`,
-    followersCount: realTt?.isLiveVerified ? realTt.followersCount : 800,
+    followersCount: realTt?.isLiveVerified ? realTt.followersCount : undefined,
     followingCount: realTt?.followingCount,
     postsCount: realTt?.postsCount,
     likesCount: realTt?.likesCount,
     avatarUrl: realTt?.avatarUrl,
     isLiveVerified: realTt?.isLiveVerified || false,
-    hasLinkInBio: realTt?.isLiveVerified ? realTt.hasLinkInBio : false,
+    hasLinkInBio: realTt?.isLiveVerified ? realTt.hasLinkInBio : undefined,
     linkUrl: realTt?.linkUrl,
-    lastPostDaysAgo: 8,
-    reelsRatioPercentage: 90,
     healthStatus: 'warning',
     statusLabel: realTt?.hasLinkInBio ? '🟢 Cuenta Activa' : '🟡 Cuenta con Potencial Desaprovechado',
     recommendations: [
@@ -1288,9 +1170,9 @@ Genera ÚNICAMENTE un objeto JSON válido con esta estructura:
 `;
 
   try {
-    if (!apiKey) throw new Error('No API key');
+    assertGeminiConfigured();
     const response = await client.models.generateContent({
-      model: 'gemini-3-flash-preview',
+      model: GEMINI_MODEL,
       contents: [promptText],
       config: {
         responseMimeType: 'application/json',
@@ -1343,8 +1225,9 @@ Genera ÚNICAMENTE un objeto JSON válido con esta estructura:
       }
     };
   } catch (err) {
-    console.warn('Fallback 4 Pilares activado:', err);
-    return getFallbackFourPillarsPlan(input, customResolvedVideo, liveTrendingVideos);
+    if (err instanceof AiUnavailableError) throw err;
+    console.error(`Gemini (${GEMINI_MODEL}) falló al generar el plan de 4 pilares:`, err);
+    throw new AiUnavailableError();
   }
 }
 
@@ -1352,258 +1235,6 @@ export function getBenchmarkVideoForPillar(pillar: ContentPillarType, nicheOrTex
   return getNicheBenchmark(pillar, nicheOrText);
 }
 
-// Fallback determinista hiper-especializado por nicho + videos reales en vivo
-function getFallbackFourPillarsPlan(
-  input: ProductInput,
-  customVideo?: ResolvedVideo | null,
-  liveVideos: LiveTrendingVideo[] = []
-): FourPillarsPlan {
-  const isDigital = input.type === 'digital' || input.type === 'service';
-  const name = input.name || 'tu proyecto';
-  const detectedNicheId = detectNicheFromText(`${name} ${input.description || ''} ${input.detectedNiche || ''}`);
-  const nicheDef = NICHE_DATABASE[detectedNicheId] || NICHE_DATABASE.general_ecommerce;
-
-  const pickRef = (pillar: ContentPillarType, idx: number) => {
-    if (customVideo) return getNicheBenchmark(pillar, detectedNicheId, customVideo);
-    if (liveVideos.length > 0) {
-      const match = liveVideos.find((v) => v.pillar === pillar);
-      const picked = match || liveVideos[idx % liveVideos.length];
-      if (picked) {
-        return {
-          platform: picked.platform,
-          title: picked.title,
-          creator: picked.creator,
-          views: picked.viewsCount,
-          likes: picked.likesCount || 'Viral',
-          videoUrl: picked.videoUrl,
-          embedUrl: picked.embedUrl,
-          originalUrl: picked.originalUrl,
-          coverUrl: picked.coverUrl,
-          whyItWorked: picked.whyItWorked,
-          hookExplanation: picked.hookFormula
-        };
-      }
-    }
-    return getNicheBenchmark(pillar, detectedNicheId, null);
-  };
-
-  // Ganchos y acciones adaptadas al nicho
-  let entHook = `"Si todavía hacés esto en 2026, estás perdiendo plata todos los días."`;
-  let entAction = isDigital 
-    ? 'Mirada atónita a la pantalla de la laptop, golpe suave en el escritorio y giro rápido hacia el lente.'
-    : 'Sostener el producto a 10cm de la cámara, sacarlo de cuadro de golpe y traer el reemplazo.';
-  let entSafe = 'PAREN DE HACER ESTO ⚠️';
-
-  let eduHook = `"Acá tenés la fórmula exacta para resolver esto en menos de 2 minutos."`;
-  let eduAction = 'Mano levantando 3 dedos rápido mientras te acercas a la cámara.';
-  let eduSafe = '3 REGLAS CLAVE 🧠';
-
-  let stoHook = `"Casi nadie sabe esto, pero hace unos meses estuve a punto de mandar todo al diablo."`;
-  let stoAction = 'Sentado en el taller o escritorio en posición relajada y vulnerable, acomodando el celular.';
-  let stoSafe = 'Casi lo dejo acá... 💭';
-
-  let conHook = `"Si estabas buscando una solución definitiva para esto, tenés que ver esto antes de que cerremos cupos."`;
-  let conAction = isDigital 
-    ? 'Split screen: a la izquierda tu rostro hablando, a la derecha el software funcionando o resultados reales.'
-    : 'Plano cenital con el producto en mano mostrando el unboxing limpio y empaque prémium.';
-  let conSafe = 'SOLO POR HOY 🚀';
-
-  // Especializaciones por nicho
-  if (detectedNicheId === 'artesanias_deco') {
-    entHook = `"Si encendés tu vela y la apagás a los 10 minutos, la acabás de arruinar para siempre."`;
-    entAction = 'Sosteniendo la vela de soja con mecha de madera a 5cm de la cámara, acercando el fósforo largo sin encenderla aún.';
-    entSafe = 'NO LA APAGUES TODAVÍA 🕯️';
-
-    eduHook = `"El error número uno que hace que tus velas aromáticas pierdan el olor a los dos días."`;
-    eduAction = 'Plano macro mostrando la superficie pareja de la cera y cómo recortar la mecha a 5mm.';
-    eduSafe = 'TRUCO DE AROMA REAL 👃';
-
-    stoHook = `"Empecé con una olla prestada en la cocina de mi abuela. Hoy despachamos 4.000 pedidos al mes."`;
-    stoAction = 'Mostrando el primer molde gastado de 2022 y levantando la mirada con sonrisa auténtica.';
-    stoSafe = 'NUESTRA HISTORIA REAL ✨';
-
-    conHook = `"Le dimos a oler esta vela a 10 personas a ciegas en la calle... mirá lo que pasó."`;
-    conAction = 'Plano detalle del packaging artesanal, encendiendo la vela y mostrando la etiqueta personalizada.';
-    conSafe = 'EDICIÓN LIMITADA 🎁';
-  } else if (detectedNicheId === 'servicios_profesionales') {
-    entHook = `"Cuando el cliente te dice: '¿Por qué me cobrás eso si es redactar un párrafo?'"`;
-    entAction = 'Cameo doble rol: actuando el cliente confiado a la izquierda y el profesional sonriendo con calma a la derecha.';
-    entSafe = 'POV: COBRAR TUS SERVICIOS ⚖️';
-
-    eduHook = `"Si tu contrato de alquiler o servicios tiene esta palabra en la cláusula 4, salí corriendo."`;
-    eduAction = 'Cámara selfie en escritorio, mostrando el documento impreso y marcando con resaltador la línea exacta.';
-    eduSafe = 'REVISÁ ESTA CLÁUSULA 📄';
-
-    stoHook = `"Renuncié a un estudio tradicional de 80 horas semanales para hacer las cosas a mi manera."`;
-    stoAction = 'Acomodando los anteojos y mirando a cámara con tono sincero y relajado en la oficina.';
-    stoSafe = 'POR QUÉ ME INDEPENDICÉ 💼';
-
-    conHook = `"Si estás por firmar un acuerdo este mes, comentá 'AUDITAR' y te paso el checklist de 5 puntos."`;
-    conAction = 'Mano señalando hacia abajo mientras en pantalla aparece el checklist resumido en 3 segundos.';
-    conSafe = 'CHECKLIST GRATIS 👇';
-  } else if (detectedNicheId === 'gastronomia_locales') {
-    entHook = `"Subí el volumen y escuchá este crujido antes de que sigas bajando el feed..."`;
-    entAction = 'Partiendo el plato al medio a 3cm del micrófono corbatero con queso fundido y humo.';
-    entSafe = 'SUBÍ EL VOLUMEN 🔊';
-
-    eduHook = `"La diferencia real entre un café comercial quemado y un café de especialidad."`;
-    eduAction = 'Mostrando granos negros aceitosos vs granos tostado medio en la palma de la mano.';
-    eduSafe = 'CAFÉ REAL VS QUEMADO ☕';
-
-    stoHook = `"El primer día que abrimos vinieron 2 personas y sobró el 80% de la comida. Hoy cumplimos 1 año."`;
-    stoAction = 'Plano en la cocina acomodando los ingredientes con delantal puesto y sonrisa de alivio.';
-    stoSafe = 'DE CASI QUEBRAR A LLENAR ❤️';
-
-    conHook = `"Si venís a nuestro local esta semana y le decís esta palabra al mozo, te regalamos esto."`;
-    conAction = 'Plano detalle del producto estrella recién salido de la cocina con salsa chorreando.';
-    conSafe = 'PROMO SECRETA 🍔';
-  } else if (detectedNicheId === 'moda_calzado') {
-    entHook = `"Outfit check en 3 segundos: mirá cómo cambia todo solo cambiando el calzado."`;
-    entAction = 'Salto en el lugar cayendo vestido con el outfit completo y las zapatillas en primer plano.';
-    entSafe = 'OUTFIT EN 3 SEGUNDOS 👟';
-
-    eduHook = `"Cómo saber si una prenda o zapatilla es de calidad real o tela descartable en 5 segundos."`;
-    eduAction = 'Estirando la costura y mostrando la etiqueta interior y el grosor del algodón al trasluz.';
-    eduSafe = 'TEST DE CALIDAD 🧵';
-
-    stoHook = `"Diseñé este primer drop en mi habitación cuando nadie creía que íbamos a vender uno solo."`;
-    stoAction = 'Mostrando los primeros bocetos en papel arrugado y cortando a la prenda terminada.';
-    stoSafe = 'DEL BOCETO AL DROP 👕';
-
-    conHook = `"Lanzamos solo 100 unidades de este diseño y no se vuelve a fabricar nunca más."`;
-    conAction = 'Caja prémium abriéndose con papel de seda, sticker de regalo y prenda impecable.';
-    conSafe = 'DROP EXCLUSIVO 🔥';
-  }
-
-  return {
-    id: `plan-${Date.now()}`,
-    entityName: name,
-    entityType: input.type,
-    creatorArchetype: input.selectedArchetype || 'creator_founder',
-    createdAt: new Date().toISOString(),
-    detectedNiche: detectedNicheId,
-    nicheLabel: nicheDef.label,
-    nicheEmoji: nicheDef.emoji,
-    competitorProfile: input.competitorProfile,
-    referenceVideoSource: customVideo ? 'custom_video' : liveVideos.length > 0 ? 'live_search' : input.competitorProfile ? 'competitor_profile' : 'niche_curated',
-    entertainment: {
-      id: 'pill-ent',
-      pillar: 'entertainment',
-      pillarLabel: '1. Entretenimiento (Alcance Masivo)',
-      referenceVideo: pickRef('entertainment', 0),
-      title: `${entSafe}: El formato de mayor retención para ${name}`,
-      hook0to3s: {
-        spokenText: entHook,
-        visualAction: entAction,
-        onScreenText: entSafe,
-        psychologicalTrigger: 'Disrupción cognitiva instantánea y curiosidad de retención'
-      },
-      scriptOutline: [
-        { section: 'Gancho', time: '0s - 3s', whatToSay: entHook, whatToShow: 'Primer plano dinámico directo al grano.' },
-        { section: 'Demostración', time: '3s - 14s', whatToSay: 'La mayoría sigue haciendo esto al revés por costumbre.', whatToShow: entAction },
-        { section: 'Remate', time: '14s - 22s', whatToSay: 'Guardá este video antes de que cometas el mismo error.', whatToShow: 'Mirada a cámara con micro-zoom.' }
-      ],
-      directorNotes: {
-        shotAngle: 'Plano Medio Frontal a 45° de ventana lateral',
-        domesticLighting: 'Luz natural suave con cortina translúcida como difusor',
-        pacingAndCuts: 'Cortes rápidos cada 1.3s eliminando silencios',
-        recommendedSoundtrack: 'Trending beat rítmico al 12% de volumen'
-      },
-      callToAction: {
-        spokenCta: 'Guardalo para tenerlo a mano.',
-        onScreenText: 'Guardar 📌',
-        frictionLevel: 'ultra_low'
-      }
-    },
-    education: {
-      id: 'pill-edu',
-      pillar: 'education',
-      pillarLabel: '2. Educación (Autoridad y Valor)',
-      referenceVideo: pickRef('education', 1),
-      title: `Guía Práctica: 3 secretos de ${name}`,
-      hook0to3s: {
-        spokenText: eduHook,
-        visualAction: eduAction,
-        onScreenText: eduSafe,
-        psychologicalTrigger: 'Promesa de utilidad tangible de alta densidad'
-      },
-      scriptOutline: [
-        { section: 'Paso 1', time: '0s - 7s', whatToSay: 'Primer secreto: Evitá el error más común desde el día uno.', whatToShow: 'Texto grande en zona segura con el tip 1.' },
-        { section: 'Paso 2', time: '7s - 15s', whatToSay: 'Segundo secreto: La técnica exacta que multiplica resultados.', whatToShow: 'Demostración en primer plano.' },
-        { section: 'Paso 3', time: '15s - 24s', whatToSay: 'Tercer secreto: Aplicalo hoy mismo en menos de 2 minutos.', whatToShow: 'Resumen en pantalla dividida.' }
-      ],
-      directorNotes: {
-        shotAngle: 'Plano Picado 45° a la mesa de trabajo o producto',
-        domesticLighting: 'Lámpara de escritorio rebotada contra pared blanca para luz envolvente',
-        pacingAndCuts: 'Corte exacto en cada transición de número',
-        recommendedSoundtrack: 'Lofi orgánico con ritmo constante sin estridencias'
-      },
-      callToAction: {
-        spokenCta: 'Compartilo con quien lo necesite.',
-        onScreenText: 'Enviar a un amigo ↗️',
-        frictionLevel: 'ultra_low'
-      }
-    },
-    storytelling: {
-      id: 'pill-sto',
-      pillar: 'storytelling',
-      pillarLabel: '3. Narración (Confianza y Conexión)',
-      referenceVideo: pickRef('storytelling', 2),
-      title: `Por qué creé ${name} (La historia sin filtro)`,
-      hook0to3s: {
-        spokenText: stoHook,
-        visualAction: stoAction,
-        onScreenText: stoSafe,
-        psychologicalTrigger: 'Vulnerabilidad auténtica y conexión de Founder'
-      },
-      scriptOutline: [
-        { section: 'Confesión', time: '0s - 8s', whatToSay: stoHook, whatToShow: 'Plano cerrado al rostro, iluminación más íntima.' },
-        { section: 'Punto de Giro', time: '8s - 18s', whatToSay: 'En ese momento entendí que había que cambiar la forma de hacer las cosas.', whatToShow: 'Metraje real del proceso, manos trabajando o taller.' },
-        { section: 'Propósito', time: '18s - 28s', whatToSay: `Hoy ${name} es el resultado de no haber bajado los brazos.`, whatToShow: 'Plano medio con el producto terminado.' }
-      ],
-      directorNotes: {
-        shotAngle: 'Plano Primer Plano mirando a cámara en ángulo relajado',
-        domesticLighting: 'Luz cálida lateral para crear atmósfera íntima',
-        pacingAndCuts: 'Tomas más largas (2.5s) dejando respirar la emoción',
-        recommendedSoundtrack: 'Acústico o piano cinemático al 8% de volumen'
-      },
-      callToAction: {
-        spokenCta: 'Dejame en comentarios si te sentiste identificado alguna vez.',
-        onScreenText: '¿Te pasó alguna vez? Dejalo en comentarios 👇',
-        frictionLevel: 'low'
-      }
-    },
-    conversion: {
-      id: 'pill-con',
-      pillar: 'conversion',
-      pillarLabel: '4. Conversión (Venta y Monetización)',
-      referenceVideo: pickRef('conversion', 3),
-      title: `Oferta Irresistible: Cómo acceder a ${name}`,
-      hook0to3s: {
-        spokenText: conHook,
-        visualAction: conAction,
-        onScreenText: conSafe,
-        psychologicalTrigger: 'Urgencia legítima y prueba visual indiscutible'
-      },
-      scriptOutline: [
-        { section: 'Beneficio Clave', time: '0s - 7s', whatToSay: conHook, whatToShow: 'Demostración de alto impacto del producto o servicio.' },
-        { section: 'Garantía Cero Riesgo', time: '7s - 15s', whatToSay: 'Respaldado al 100% con garantía de satisfacción total.', whatToShow: 'Texto claro con la oferta o garantía en pantalla.' },
-        { section: 'Llamado a la Acción', time: '15s - 22s', whatToSay: 'Comentá la palabra clave abajo y te paso el link directo al privado.', whatToShow: 'Mano señalando el botón o perfil.' }
-      ],
-      directorNotes: {
-        shotAngle: 'Plano Medio Frontal con producto en primer plano',
-        domesticLighting: 'Iluminación frontal clara para máxima nitidez',
-        pacingAndCuts: 'Cortes dinámicos cada 1.4s manteniendo el ritmo alto',
-        recommendedSoundtrack: 'Beat moderno y enérgico de alta frecuencia'
-      },
-      callToAction: {
-        spokenCta: 'Comentá la palabra "ACCESO" abajo.',
-        onScreenText: 'Comentá "ACCESO" 👇',
-        frictionLevel: 'direct'
-      }
-    }
-  };
-}
 
 // =========================================================================
 // REFINADOR DE IDEAS CRUDAS & CLIMA EMOCIONAL (LABORATORIO)
@@ -1655,9 +1286,9 @@ Devuelve ÚNICAMENTE un JSON con esta estructura:
 `;
 
   try {
-    if (!apiKey) throw new Error('No API key');
+    assertGeminiConfigured();
     const response = await client.models.generateContent({
-      model: 'gemini-3-flash-preview',
+      model: GEMINI_MODEL,
       contents: [promptText],
       config: { responseMimeType: 'application/json' }
     });
@@ -1670,32 +1301,9 @@ Devuelve ÚNICAMENTE un JSON con esta estructura:
       ...parsed
     };
   } catch (err) {
-    console.warn('Fallback Idea Lab activado:', err);
-    return {
-      id: `idea-${Date.now()}`,
-      originalIdea: input.rawThought,
-      targetVibe: input.targetVibe,
-      hookTitle: 'De la idea a la pantalla viral',
-      hook0to3s: {
-        spokenText: `"Esto es exactamente lo que nadie te dice sobre ${input.rawThought.slice(0, 30)}..."`,
-        visualAction: 'Movimiento rápido hacia la cámara con expresión firme y gesto de atención.',
-        onScreenText: 'PRESTÁ ATENCIÓN A ESTO ⚠️'
-      },
-      development: [
-        { step: 1, title: 'El Quiebre', spokenText: input.rawThought, visualAction: 'Plano medio frontal con luz lateral suave.', durationSeconds: '0s - 6s' },
-        { step: 2, title: 'La Demostración', spokenText: 'Cuando aplicás esta perspectiva, todo el resultado cambia radicalmente.', visualAction: 'B-roll en plano detalle mostrando la acción concreta.', durationSeconds: '6s - 15s' },
-        { step: 3, title: 'La Conclusión', spokenText: 'Guardalo antes de que te olvides.', visualAction: 'Mirada fija al lente y micro-zoom.', durationSeconds: '15s - 22s' }
-      ],
-      lightingAndSet: selectedVibe.style,
-      cameraAngles: ['Plano Medio a la altura de los ojos (45°)', 'Plano Detalle Macro a 15cm', 'Primer Plano enfático'],
-      editingFormula: {
-        cutFrequency: 'Corte cada 1.5s',
-        sfxSuggestions: ['Whoosh al entrar el texto', 'Pop sutil al cambiar de plano'],
-        bgMusicStyle: 'Lofi orgánico o beat moderno al 10%',
-        captionStyling: 'Subtítulos palabra por palabra en el tercio medio'
-      },
-      callToAction: 'Dejame en comentarios tu opinión sobre esto.'
-    };
+    if (err instanceof AiUnavailableError) throw err;
+    console.error(`Gemini (${GEMINI_MODEL}) falló al refinar la idea:`, err);
+    throw new AiUnavailableError();
   }
 }
 
@@ -1842,10 +1450,10 @@ Genera una auditoría quirúrgica y profesional en formato JSON estricto:
 `;
 
   try {
-    if (!apiKey) throw new Error('No API key configurada');
+    assertGeminiConfigured();
 
     const response = await client.models.generateContent({
-      model: 'gemini-3-flash-preview',
+      model: GEMINI_MODEL,
       contents: [promptText],
       config: {
         responseMimeType: 'application/json'
@@ -1864,47 +1472,11 @@ Genera una auditoría quirúrgica y profesional en formato JSON estricto:
       ...parsed
     };
   } catch (err) {
-    console.warn('Fallback de auditoría de video activado:', err);
-    return getFallbackVideoCreativeAudit(video);
+    if (err instanceof AiUnavailableError) throw err;
+    console.error(`Gemini (${GEMINI_MODEL}) falló al auditar el video:`, err);
+    throw new AiUnavailableError();
   }
 }
 
-function getFallbackVideoCreativeAudit(video: ResolvedVideo): VideoCreativeAudit {
-  const isHighEngagement = (video.metrics.likes || 0) > 1000 || (video.metrics.views || 0) > 20000;
-  
-  return {
-    id: `audit-${Date.now()}`,
-    videoId: video.id,
-    platform: video.platform,
-    cqsScore: isHighEngagement ? 85 : 74,
-    cqsBreakdown: {
-      visualPacing: isHighEngagement ? 26 : 22,
-      audioClarity: 21,
-      lightingFraming: 20,
-      ctaStrength: isHighEngagement ? 18 : 11
-    },
-    detectedPillar: 'Educación (Valor)',
-    pillarAnalysis: 'El video entrega una solución paso a paso que genera guardados y comentarios de valor, ideal para construir autoridad de marca.',
-    hookAudit: {
-      score: isHighEngagement ? 88 : 72,
-      verdict: isHighEngagement ? 'excelente' : 'promedio',
-      hookType: 'Interrupción de Patrón con Pregunta Frontal',
-      first3sObservation: 'Inicia directo al grano sin introducciones lentas ("hola chicos"), lo cual evita que el algoritmo lo descarte por rebote rápido.',
-      actionableImprovement: 'Agregá subtítulos grandes de alto contraste y un zoom óptico (snap zoom) al decir la palabra clave en el segundo 2.'
-    },
-    remixBlueprint: {
-      angleTitle: 'Versión Micro-Tutorial con Demostración en Vivo',
-      concept: 'Aprovechar la estructura de este video para mostrar tu producto o servicio resolviendo la misma duda en menos de 30 segundos.',
-      hookVariation: `"Si todavía estás haciendo [Error común], mirá este truco antes de que sea tarde..."`,
-      stepByStepScript: [
-        '0-3s: Decí el hook mirando a lente mientras mostrás el error en pantalla o el producto cerrado.',
-        '3-12s: Mostrá la forma correcta con plano detalle (POV) con cortes cada 1.5 segundos.',
-        '12-25s: Demostrá el resultado final en 3 segundos con expresión de alivio.',
-        '25-30s: CTA: "Comentá \'GUÍA\' y te paso el paso a paso detallado al DM".'
-      ],
-      suggestedFormat: 'Bóveda de Micro-Clips'
-    }
-  };
-}
 
 
