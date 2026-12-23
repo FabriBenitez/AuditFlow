@@ -22,6 +22,19 @@ export interface ScrapedVideoItem {
   isBreakout: boolean; // Si es cuenta chica con vistas desproporcionadas
 }
 
+/** Publicación real de una cuenta. Un campo ausente significa que la fuente no lo informó. */
+export interface RecentPost {
+  id: string;
+  caption: string;
+  url?: string;
+  isVideo: boolean;
+  views?: number;
+  likes?: number;
+  comments?: number;
+  /** Unix, en segundos. */
+  publishedAt?: number;
+}
+
 export interface RealSocialProfile {
   platform: 'instagram' | 'tiktok';
   username: string;
@@ -45,6 +58,8 @@ export interface RealSocialProfile {
   /** Fuente de los datos: ScrapeCreators (perfil completo) o Apify (videos + autor). */
   source?: 'scrapecreators' | 'apify';
   recentVideos?: ScrapedVideoItem[];
+  /** Publicaciones recientes que ya vinieron con el perfil (Instagram). */
+  recentPosts?: RecentPost[];
 }
 
 /**
@@ -266,7 +281,7 @@ async function fetchScrapeCreatorsProfile(
   try {
     const res = await fetch(
       `https://api.scrapecreators.com/v1/${platform}/profile?handle=${encodeURIComponent(handle)}`,
-      { headers: { 'x-api-key': apiKey }, cache: 'no-store' }
+      { headers: { 'x-api-key': apiKey }, cache: 'no-store', signal: AbortSignal.timeout(10_000) }
     );
     if (!res.ok) {
       console.warn(`ScrapeCreators ${platform} profile respondió ${res.status} para @${handle}`);
@@ -329,6 +344,16 @@ async function fetchScrapeCreatorsProfile(
       category: user.category_name || user.business_category_name || undefined,
       lastPostDaysAgo,
       reelsRatioPercentage,
+      recentPosts: nodes.map((n): RecentPost => ({
+        id: String(n.shortcode || n.id || ''),
+        caption: n.edge_media_to_caption?.edges?.[0]?.node?.text || '',
+        url: n.shortcode ? `https://www.instagram.com/p/${n.shortcode}/` : undefined,
+        isVideo: Boolean(n.is_video),
+        views: toNumber(n.video_view_count),
+        likes: toNumber(n.edge_liked_by?.count ?? n.edge_media_preview_like?.count),
+        comments: toNumber(n.edge_media_to_comment?.count),
+        publishedAt: toNumber(n.taken_at_timestamp)
+      })),
       isLiveVerified: true,
       source: 'scrapecreators'
     };
@@ -395,4 +420,55 @@ export function fetchRealInstagramProfile(username: string): Promise<RealSocialP
  */
 export function fetchRealTikTokProfile(username: string): Promise<RealSocialProfile | null> {
   return fetchRealProfile(username, 'tiktok');
+}
+
+/**
+ * Últimas publicaciones de una cuenta ya consultada. Instagram las trae con el perfil;
+ * TikTok necesita una llamada más (1 crédito).
+ * Docs: https://docs.scrapecreators.com/v3/tiktok/profile/videos
+ */
+export async function fetchRecentPosts(profile: RealSocialProfile): Promise<RecentPost[]> {
+  if (profile.recentPosts) return profile.recentPosts;
+  if (profile.recentVideos) {
+    return profile.recentVideos.map((v) => ({
+      id: v.id,
+      caption: v.title,
+      isVideo: true,
+      views: v.viewsFormatted === NO_DATA_LABEL ? undefined : v.views,
+      likes: v.likesFormatted === NO_DATA_LABEL ? undefined : v.likes
+    }));
+  }
+
+  const apiKey = process.env.SCRAPECREATORS_API_KEY;
+  if (!apiKey || profile.platform !== 'tiktok') return [];
+  try {
+    const res = await fetch(
+      `https://api.scrapecreators.com/v3/tiktok/profile/videos?handle=${encodeURIComponent(profile.username)}&sort_by=latest&include_pinned=false&trim=true`,
+      { headers: { 'x-api-key': apiKey }, cache: 'no-store', signal: AbortSignal.timeout(10_000) }
+    );
+    if (!res.ok) {
+      console.warn(`ScrapeCreators TikTok videos respondió ${res.status} para @${profile.username}`);
+      return [];
+    }
+    const json = await res.json();
+    const list: any[] = Array.isArray(json?.aweme_list) ? json.aweme_list : [];
+    const posts = list
+      .filter((v) => v?.aweme_id)
+      .map((v): RecentPost => ({
+        id: String(v.aweme_id),
+        caption: v.desc || '',
+        url: `https://www.tiktok.com/@${profile.username}/video/${v.aweme_id}`,
+        isVideo: true,
+        views: toNumber(v.statistics?.play_count),
+        likes: toNumber(v.statistics?.digg_count),
+        comments: toNumber(v.statistics?.comment_count),
+        publishedAt: toNumber(v.create_time)
+      }));
+    // El perfil está en caché: guardarlas acá evita gastar otro crédito.
+    profile.recentPosts = posts;
+    return posts;
+  } catch (err) {
+    console.warn(`ScrapeCreators TikTok videos falló para @${profile.username}:`, err);
+    return [];
+  }
 }

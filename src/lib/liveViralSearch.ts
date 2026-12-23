@@ -773,3 +773,128 @@ function countByPillar(videos: LiveTrendingVideo[]): Record<ContentPillarType, n
   for (const v of videos) counts[v.pillar] += 1;
   return counts;
 }
+
+/** Video encontrado en vivo. Un campo ausente significa que la fuente no lo informó. */
+export interface ReferenceVideo {
+  id: string;
+  platform: 'tiktok' | 'instagram';
+  title: string;
+  creator: string;
+  url: string;
+  coverUrl?: string;
+  views?: number;
+  likes?: number;
+  followers?: number;
+  durationSeconds?: number;
+  /** Unix, en segundos. */
+  publishedAt?: number;
+  language?: string;
+}
+
+function positiveNumber(value: unknown): number | undefined {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+function toUnixSeconds(value: unknown): number | undefined {
+  if (typeof value === 'string' && Number.isNaN(Number(value))) {
+    const ms = Date.parse(value);
+    return Number.isNaN(ms) ? undefined : Math.floor(ms / 1000);
+  }
+  return positiveNumber(value);
+}
+
+/**
+ * Busca videos de referencia en TikTok y Reels sin completar datos faltantes:
+ * a diferencia de la búsqueda del Radar, no pone títulos, vistas ni portadas de relleno.
+ * failed indica cuántas fuentes no respondieron.
+ */
+export async function searchReferenceVideos(
+  queries: string[],
+  options: { region?: string; language?: string; perSource?: number } = {}
+): Promise<{ videos: ReferenceVideo[]; failed: number; sources: number }> {
+  const apiKey = process.env.SCRAPECREATORS_API_KEY;
+  if (!apiKey) return { videos: [], failed: 0, sources: 0 };
+  const perSource = options.perSource ?? 5;
+
+  const get = async (path: string, params: Record<string, string | undefined>) => {
+    const qs = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) if (value) qs.set(key, value);
+    const res = await fetch(`https://api.scrapecreators.com${path}?${qs}`, {
+      headers: { 'x-api-key': apiKey },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (!res.ok) throw new Error(`${path} respondió ${res.status}`);
+    return res.json();
+  };
+
+  const searchTikTok = async (query: string): Promise<ReferenceVideo[]> => {
+    const data = await get('/v1/tiktok/search/keyword', { query, sort_by: 'relevance', region: options.region });
+    const list: any[] = Array.isArray(data?.search_item_list) ? data.search_item_list : [];
+    return list
+      .map((entry) => entry?.aweme_info || entry)
+      .filter((v) => v?.aweme_id && v.author?.unique_id && v.desc)
+      .slice(0, perSource)
+      .map((v): ReferenceVideo => {
+        const durationMs = positiveNumber(v.video?.duration);
+        return {
+          id: `tt-${v.aweme_id}`,
+          platform: 'tiktok',
+          title: String(v.desc).trim(),
+          creator: v.author.unique_id,
+          url: `https://www.tiktok.com/@${v.author.unique_id}/video/${v.aweme_id}`,
+          coverUrl: v.video?.cover?.url_list?.[0],
+          views: positiveNumber(v.statistics?.play_count),
+          likes: positiveNumber(v.statistics?.digg_count),
+          followers: positiveNumber(v.author.follower_count),
+          durationSeconds: durationMs ? Math.round(durationMs / 1000) : undefined,
+          publishedAt: toUnixSeconds(v.create_time),
+          language: v.desc_language
+        };
+      });
+  };
+
+  const searchReels = async (query: string): Promise<ReferenceVideo[]> => {
+    const data = await get('/v2/instagram/reels/search', {
+      query,
+      region: options.region,
+      language: options.language
+    });
+    const list: any[] = Array.isArray(data?.reels) ? data.reels : [];
+    return list
+      .map((r) => ({ r, caption: typeof r?.caption === 'string' ? r.caption : r?.caption?.text }))
+      .filter(({ r, caption }) => (r?.shortcode || r?.code) && r.owner?.username && caption)
+      .slice(0, perSource)
+      .map(({ r, caption }): ReferenceVideo => {
+        const code = r.shortcode || r.code;
+        const duration = positiveNumber(r.video_duration);
+        return {
+          id: `ig-${code}`,
+          platform: 'instagram',
+          title: String(caption).trim(),
+          creator: r.owner.username,
+          url: `https://www.instagram.com/reel/${code}/`,
+          coverUrl: r.thumbnail_src || r.display_url || undefined,
+          views: positiveNumber(r.video_play_count ?? r.video_view_count),
+          likes: positiveNumber(r.like_count),
+          followers: positiveNumber(r.owner.follower_count),
+          durationSeconds: duration ? Math.round(duration) : undefined,
+          publishedAt: toUnixSeconds(r.taken_at)
+        };
+      });
+  };
+
+  const settled = await Promise.allSettled(queries.flatMap((q) => [searchTikTok(q), searchReels(q)]));
+  const byId = new Map<string, ReferenceVideo>();
+  let failed = 0;
+  for (const result of settled) {
+    if (result.status === 'rejected') {
+      failed += 1;
+      console.warn('Búsqueda de referencias falló:', result.reason);
+      continue;
+    }
+    for (const video of result.value) if (!byId.has(video.id)) byId.set(video.id, video);
+  }
+  return { videos: Array.from(byId.values()), failed, sources: settled.length };
+}
