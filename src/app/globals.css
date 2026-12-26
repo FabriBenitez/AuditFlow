@@ -2,159 +2,202 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  /* Pegala — Joyful Gamified Mobile App Palette (Preezy + Talkie + CRM Concept) */
-  --background: #FFFBF5;
-  --foreground: #181826;
+@layer base {
+  html {
+    background-color: theme('colors.cream.100');
+    color: theme('colors.plum.900');
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    color-scheme: light;
+    accent-color: theme('colors.fir.700');
+    caret-color: theme('colors.fir.600');
+    scrollbar-color: theme('colors.plum.300') transparent;
+    -webkit-tap-highlight-color: rgb(43 28 51 / 0.12);
+  }
 
-  --surface: #FFFFFF;
-  --surface-warm: #FFF5E8;
-  --border-warm: #EDE4D8;
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-  --brand-violet: #6C47FF;
-  --brand-violet-dark: #5230DB;
-  --brand-coral: #FF5A5F;
-  --brand-sun: #FFB800;
-  --brand-mint: #00C48C;
-  --brand-sky: #2D9CDB;
+  h1, h2, h3, h4 {
+    font-family: theme('fontFamily.display');
+    text-wrap: balance;
+  }
 
-  /* Spring & Mobile Micro-Interaction Curves */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-}
+  p {
+    text-wrap: pretty;
+  }
 
-html {
-  background-color: var(--background);
-  color: var(--foreground);
-  scroll-behavior: smooth;
-}
-
-body {
-  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-image:
-    radial-gradient(circle at 12% 4%, rgba(108, 71, 255, 0.08) 0%, transparent 32%),
-    radial-gradient(circle at 90% 10%, rgba(255, 90, 95, 0.08) 0%, transparent 30%),
-    radial-gradient(circle at 50% 96%, rgba(255, 184, 0, 0.08) 0%, transparent 35%);
-  background-attachment: fixed;
-}
-
-h1, h2, h3, h4, .font-display {
-  font-family: var(--font-display), var(--font-sans), sans-serif;
-}
-
-/* Hide scrollbars cleanly for horizontal pill carousels */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-/* Tabular Numbers for Views, Ratios and Scores */
-.tabular-numbers, .tabular-nums {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-/* Tactile Gamified 3D Button Physics (Duolingo / Preezy feel) */
-.btn-press {
-  transition: transform 140ms var(--ease-spring), box-shadow 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
-  will-change: transform;
-  touch-action: manipulation;
-}
-
-.btn-press:active {
-  transform: scale(0.96) translateY(2px);
-}
-
-.btn-3d-violet {
-  background: linear-gradient(180deg, #7C5BFF 0%, #6C47FF 100%);
-  color: #FFFFFF;
-  border: 2px solid #5230DB;
-  box-shadow: 0 4px 0 #5230DB, 0 8px 20px rgba(108, 71, 255, 0.25);
-}
-.btn-3d-violet:active {
-  box-shadow: 0 1px 0 #5230DB, 0 2px 8px rgba(108, 71, 255, 0.2);
-  transform: translateY(3px) scale(0.98);
-}
-
-.btn-3d-coral {
-  background: linear-gradient(180deg, #FF7075 0%, #FF5A5F 100%);
-  color: #FFFFFF;
-  border: 2px solid #D93B40;
-  box-shadow: 0 4px 0 #D93B40, 0 8px 18px rgba(255, 90, 95, 0.25);
-}
-.btn-3d-coral:active {
-  box-shadow: 0 1px 0 #D93B40;
-  transform: translateY(3px) scale(0.98);
-}
-
-/* Playful Bento Card */
-.pegala-card {
-  background: #FFFFFF;
-  border: 2px solid #EFE6DA;
-  box-shadow: 0 6px 0 rgba(24, 24, 38, 0.04), 0 14px 32px -12px rgba(24, 24, 38, 0.08);
-  border-radius: 1.75rem;
-}
-
-/* Legacy helpers kept compatible with other tabs */
-.soft-card {
-  background: #FFFFFF;
-  border: 1.5px solid #EFE6DA;
-  box-shadow: 0 8px 24px -8px rgba(24, 24, 38, 0.07);
-  border-radius: 1.5rem;
-}
-
-.studio-panel {
-  background: #FFFFFF;
-  border: 1.5px solid #EFE6DA;
-  box-shadow: 0 10px 30px -10px rgba(24, 24, 38, 0.08);
-  border-radius: 1.75rem;
-}
-
-.viewfinder-card {
-  position: relative;
-  background: #FFFFFF;
-  border: 2px solid #EFE6DA;
-  border-radius: 1.75rem;
-  overflow: hidden;
-}
-
-/* Focus Visible Rings */
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible,
-a:focus-visible {
-  outline: 2.5px solid #6C47FF;
-  outline-offset: 2px;
-}
-
-/* Mobile-Safe Input Size (>=16px prevents iOS Safari auto-zoom) */
-input, textarea, select {
-  font-size: 16px;
-}
-@media (min-width: 640px) {
+  /* 16px en celular evita el zoom automático de iOS al tocar un campo */
   input, textarea, select {
-    font-size: 14px;
+    font-size: 16px;
+  }
+
+  a, button, summary, select {
+    touch-action: manipulation;
+  }
+
+  /* Flecha propia: la del navegador queda pegada al borde y cambia en cada sistema */
+  select.field, select.select-plain {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236F577C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+  }
+  select.select-plain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EEE2CB' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  select option {
+    background-color: theme('colors.cream.50');
+    color: theme('colors.plum.900');
+  }
+
+  :focus-visible {
+    outline: 2.5px solid theme('colors.fir.600');
+    outline-offset: 2px;
+  }
+
+  .on-plum :focus-visible {
+    outline-color: theme('colors.cream.200');
   }
 }
 
-/* Subtle Mascot Float Animation */
-@keyframes floatGentle {
-  0%, 100% { transform: translateY(0px) rotate(-1deg); }
-  50% { transform: translateY(-6px) rotate(1.5deg); }
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-10;
+  }
+
+  /* Botones */
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-plum-900 text-cream-50 hover:bg-plum-700;
+  }
+  .btn-cream {
+    @apply btn bg-cream-100 text-plum-900 hover:bg-white;
+  }
+  .btn-outline {
+    @apply btn border border-plum-900/25 bg-transparent text-plum-900 hover:border-plum-900/60 hover:bg-plum-900/5;
+  }
+  .btn-done {
+    @apply btn bg-fir-700 text-cream-50;
+  }
+  .link {
+    @apply font-semibold text-fir-700 underline decoration-fir-300 underline-offset-4 hover:decoration-fir-700;
+  }
+
+  /* Formularios */
+  .field {
+    @apply w-full rounded-[10px] border border-plum-900/20 bg-cream-50 px-4 py-3 text-plum-900 placeholder:text-plum-500 transition-colors hover:border-plum-900/40 focus:border-fir-600 focus:outline-none focus:ring-2 focus:ring-fir-600/25;
+  }
+  .label {
+    @apply mb-1.5 block text-[15px] font-semibold text-plum-900;
+  }
+  :where(select).field {
+    padding-right: 2.5rem;
+  }
+  .field[aria-invalid='true'] {
+    @apply border-brick-700;
+  }
+  .field-error {
+    @apply mt-1.5 text-[15px] font-medium text-brick-700;
+  }
+  .hint {
+    @apply mt-1.5 block text-sm text-plum-600;
+  }
+
+  /* Superficies */
+  .panel {
+    @apply rounded-2xl border border-plum-900/10 bg-cream-50;
+  }
+  .panel-soft {
+    @apply rounded-xl bg-cream-200/70;
+  }
+  .notice {
+    @apply rounded-xl bg-cream-200 px-4 py-3 text-[15px] text-plum-800;
+  }
+  .notice-error {
+    @apply rounded-xl bg-brick-100 px-4 py-3 text-[15px] font-medium text-brick-700;
+  }
+  .tag {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-semibold leading-none;
+  }
+
+  /* Opciones que se eligen (filtros, tarjetas de formulario) */
+  .choice {
+    @apply rounded-[10px] border border-plum-900/20 bg-cream-50 text-left text-plum-900 transition-colors hover:border-plum-900/50;
+  }
+  .choice[aria-pressed='true'] {
+    @apply border-fir-700 bg-fir-700 text-cream-50;
+  }
+
+  /* Pantallas internas (Estilo, Mi Plan, Guía) */
+  .soft-card, .viewfinder-card {
+    @apply relative overflow-hidden rounded-2xl border border-plum-900/10 bg-cream-50;
+  }
 }
 
-.animate-float {
-  animation: floatGentle 3.6s ease-in-out infinite;
+@layer utilities {
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .tabular-numbers {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Todo lo que se aprieta responde al toque */
+.btn, .btn-press, .btn-primary, .btn-cream, .btn-outline, .btn-done {
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+:is(.btn, .btn-press, .btn-primary, .btn-cream, .btn-outline, .btn-done):active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Fila de videos: en celular se pasa con el dedo; con mouse muestra una barra fina si sigue */
+.shelf {
+  scrollbar-width: none;
+}
+@media (pointer: fine) {
+  .shelf {
+    scrollbar-width: thin;
+  }
+}
+
+/* El único movimiento propio de la portada: el mate del cuadro "¿Aguanta la caída?" cae una vez */
+.mate-cae {
+  animation: mate-cae 900ms 350ms both;
+}
+.mate-yerba {
+  animation: mate-yerba 260ms 820ms ease-out both;
+}
+@keyframes mate-cae {
+  0% { transform: translateY(-300px); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
+  50% { transform: translateY(22px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  72% { transform: translateY(-14px); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  100% { transform: translateY(0); }
+}
+@keyframes mate-yerba {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-float {
+  html {
+    scroll-behavior: auto;
+  }
+  .mate-cae, .mate-yerba {
     animation: none;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

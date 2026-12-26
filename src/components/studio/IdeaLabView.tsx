@@ -1,18 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { RawIdeaInput, RefinedIdeaKit, EmotionalVibe, EmotionalVibeOption } from '@/types';
-import { 
-  Sparkles, 
-  Copy, 
-  Check, 
-  Flame, 
-  Sun, 
-  Video, 
-  Volume2, 
-  Scissors 
-} from 'lucide-react';
-import { motion } from 'motion/react';
+import { CopyButton } from '@/components/ui/CopyButton';
 
 const EMOTIONAL_VIBES: EmotionalVibeOption[] = [
   {
@@ -62,12 +52,16 @@ export function IdeaLabView() {
   const [selectedVibe, setSelectedVibe] = useState<EmotionalVibe>('energy_hype');
   const [isLoading, setIsLoading] = useState(false);
   const [refinedKit, setRefinedKit] = useState<RefinedIdeaKit | null>(null);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ideaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rawIdea.trim()) return;
+    if (!rawIdea.trim()) {
+      setError('Contanos tu idea primero, aunque sea en una frase.');
+      ideaRef.current?.focus();
+      return;
+    }
 
     setIsLoading(true);
     setError(null);
@@ -92,232 +86,110 @@ export function IdeaLabView() {
     }
   };
 
-  const handleCopy = () => {
-    if (!refinedKit) return;
-    const text = `TITULO: ${refinedKit.hookTitle}\n\nGANCHO:\n"${refinedKit.hook0to3s.spokenText}"\nVisual: ${refinedKit.hook0to3s.visualAction}\nTexto: ${refinedKit.hook0to3s.onScreenText}\n\nCTA: ${refinedKit.callToAction}`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const scriptText = refinedKit
+    ? `TITULO: ${refinedKit.hookTitle}\n\nGANCHO:\n"${refinedKit.hook0to3s.spokenText}"\nVisual: ${refinedKit.hook0to3s.visualAction}\nTexto: ${refinedKit.hook0to3s.onScreenText}\n\n${refinedKit.development
+        .map((step) => `${step.title} (${step.durationSeconds}):\n"${step.spokenText}"\nVisual: ${step.visualAction}`)
+        .join('\n\n')}\n\nCTA: ${refinedKit.callToAction}`
+    : '';
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Input Box: De Idea Cruda a Rodaje */}
-      <div className="soft-card p-6 sm:p-8 space-y-6 bg-white border border-slate-200/80">
+    <div className="space-y-10">
+      <form onSubmit={handleSubmit} className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-800 text-xs font-mono font-bold mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-watermelon-500" />
-            LABORATORIO DE IDEAS & CLIMA EMOCIONAL
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            ¿Tenés una idea suelta o querés transmitir algo puntual?
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Escribí lo que se te ocurrió sin preocuparte por la estructura. El sistema le dará el clima emocional que elijas y lo transformará en un guion de rodaje con planos y consejos de luz para tu celular.
-          </p>
+          <label htmlFor="idea" className="block font-display text-2xl font-bold">Contanos tu idea como te salga</label>
+          <p className="mt-1 text-plum-600">Sin preocuparte por el orden. La convertimos en un guion con planos y luz.</p>
+          <textarea
+            ref={ideaRef}
+            id="idea"
+            name="idea"
+            aria-invalid={Boolean(error) && !rawIdea.trim()}
+            aria-describedby={error ? 'idea-error' : undefined}
+            value={rawIdea}
+            onChange={(e) => setRawIdea(e.target.value)}
+            placeholder="Quiero contar que comprar zapatillas caras sin saber cómo pisás es tirar la plata, pero que sea divertido."
+            rows={9}
+            className="field mt-4"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">
-              Tu idea o pensamiento crudo:
-            </label>
-            <textarea
-              value={rawIdea}
-              onChange={(e) => setRawIdea(e.target.value)}
-              placeholder="Ej: Quiero hablar de que comprar zapatillas caras sin saber tu tipo de pisada es tirar la plata... pero quiero que sea divertido y sin sonar como un profesor."
-              rows={4}
-              className="w-full p-4 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-sm placeholder:text-slate-400 bg-slate-50/50 resize-none transition-all"
-            />
+        <div role="group" aria-labelledby="idea-clima">
+          <h2 id="idea-clima" className="text-2xl font-bold">Qué tiene que transmitir</h2>
+          <div className="mt-4 space-y-2">
+            {EMOTIONAL_VIBES.map((vibe) => (
+              <button
+                key={vibe.id}
+                type="button"
+                aria-pressed={selectedVibe === vibe.id}
+                onClick={() => setSelectedVibe(vibe.id)}
+                className="choice btn-press block w-full px-4 py-3"
+              >
+                <span className="block font-semibold">{vibe.label}</span>
+                <span className="block text-[15px] opacity-80">{vibe.description}</span>
+              </button>
+            ))}
           </div>
+          {error && <p id="idea-error" role="alert" className="notice-error mt-4">{error}</p>}
+          <button type="submit" disabled={isLoading} className="btn-primary btn-press mt-5 w-full sm:w-auto">
+            {isLoading ? 'Armando el guion…' : 'Convertir en guion'}
+          </button>
+        </div>
+      </form>
 
-          {/* Selector de Clima Emocional */}
-          <div className="space-y-3">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-              Elegí la emoción o vibra del video:
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-              {EMOTIONAL_VIBES.map((vibe) => {
-                const isSelected = selectedVibe === vibe.id;
-                return (
-                  <button
-                    type="button"
-                    key={vibe.id}
-                    onClick={() => setSelectedVibe(vibe.id)}
-                    className={`p-3 rounded-xl border text-left transition-all btn-press flex flex-col justify-between ${
-                      isSelected 
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm scale-[1.01]' 
-                        : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    <div>
-                      <span className="text-xl block mb-1">{vibe.emoji}</span>
-                      <span className={`text-xs font-bold block ${isSelected ? 'text-white' : 'text-slate-900'}`}>
-                        {vibe.label}
-                      </span>
-                    </div>
-                    <span className={`text-[10px] mt-2 block leading-tight ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>
-                      {vibe.description}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {error && (
-            <p role="alert" className="text-sm font-semibold text-watermelon-500 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-              {error}
-            </p>
-          )}
-
-          <div className="flex justify-end pt-2">
-            <button
-              type="submit"
-              disabled={isLoading || !rawIdea.trim()}
-              className="px-6 py-3 rounded-xl bg-watermelon-500 hover:bg-watermelon-600 disabled:opacity-50 text-white font-bold text-xs tracking-wider uppercase shadow-md flex items-center gap-2 btn-press"
-            >
-              {isLoading ? (
-                <>
-                  <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Refinando Idea con IA...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  <span>Transformar en Kit de Rodaje</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-
-      {/* Resultado: Kit Refinado */}
       {refinedKit && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="viewfinder-card p-6 sm:p-8 space-y-6 bg-white border border-slate-200/80 shadow-md relative"
-        >
-          <div className="viewfinder-corner-tl" />
-          <div className="viewfinder-corner-tr" />
-          <div className="viewfinder-corner-bl" />
-          <div className="viewfinder-corner-br" />
-
-          {/* Top Bar del Resultado */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
-            <div>
-              <span className="text-[10px] font-mono uppercase font-bold text-slate-400 tracking-wider">
-                IDEA TRANSFORMADA EN VIDEO VIRAL
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {refinedKit.hookTitle}
-              </h3>
-            </div>
-
-            <button
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 btn-press shrink-0"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700 font-bold">¡Copiado!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copiar Guion</span>
-                </>
-              )}
-            </button>
+        <article className="border-t border-plum-900/15 pt-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <h2 className="text-[30px] font-bold leading-tight tracking-[-0.02em]">{refinedKit.hookTitle}</h2>
+            <CopyButton key={refinedKit.id} text={scriptText} label="Copiar guion" primary className="self-start" />
           </div>
 
-          {/* Gancho Inicial */}
-          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-            <span className="text-xs font-black uppercase text-watermelon-500 font-mono flex items-center gap-1.5">
-              <Flame className="w-4 h-4" /> Gancho de 0 a 3 Segundos
-            </span>
-            <p className="text-base sm:text-lg font-black text-slate-900 italic bg-white p-3.5 rounded-xl border border-slate-200/60 shadow-sm">
-              "{refinedKit.hook0to3s.spokenText}"
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-xs">
-              <div className="p-3 bg-white rounded-xl border border-slate-200/60">
-                <strong className="text-slate-400 uppercase text-[10px] block mb-1">Acción Visual:</strong>
-                <span className="text-slate-700">{refinedKit.hook0to3s.visualAction}</span>
+          <section className="mt-6 rounded-2xl bg-fir-700 p-6 text-cream-50 lg:p-8">
+            <h3 className="text-[15px] font-semibold text-fir-100">Decí esto en los primeros 3 segundos</h3>
+            <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[32px]">&ldquo;{refinedKit.hook0to3s.spokenText}&rdquo;</p>
+            <dl className="mt-6 grid gap-4 border-t border-cream-50/20 pt-5 text-[15px] sm:grid-cols-2">
+              <div>
+                <dt className="text-fir-200">Qué hacés</dt>
+                <dd>{refinedKit.hook0to3s.visualAction}</dd>
               </div>
-              <div className="p-3 bg-white rounded-xl border border-slate-200/60">
-                <strong className="text-slate-400 uppercase text-[10px] block mb-1">Texto en Pantalla:</strong>
-                <span className="font-mono font-bold text-slate-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">{refinedKit.hook0to3s.onScreenText}</span>
+              <div>
+                <dt className="text-fir-200">Texto en pantalla</dt>
+                <dd className="font-semibold">{refinedKit.hook0to3s.onScreenText}</dd>
               </div>
-            </div>
-          </div>
+            </dl>
+          </section>
 
-          {/* Pasos de Desarrollo */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-              Desarrollo del Video
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {refinedKit.development.map((step) => (
-                <div key={step.step} className="p-4 rounded-xl bg-white border border-slate-200/80 shadow-sm space-y-2">
-                  <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-                    <span className="font-bold text-slate-900">{step.title}</span>
-                    <span className="tabular-numbers">{step.durationSeconds}</span>
-                  </div>
-                  <p className="text-xs font-semibold text-slate-800">
-                    "{step.spokenText}"
-                  </p>
-                  <p className="text-[11px] text-slate-500 border-t pt-2 border-slate-100">
-                    <strong className="text-slate-700">Qué mostrar:</strong> {step.visualAction}
-                  </p>
+          <ol className="mt-6 border-t border-plum-900/15">
+            {refinedKit.development.map((step) => (
+              <li key={step.step} className="grid gap-x-6 gap-y-1 border-b border-plum-900/15 py-5 sm:grid-cols-[180px_minmax(0,1fr)]">
+                <div>
+                  <span className="font-semibold">{step.title}</span>
+                  <span className="block text-[15px] text-plum-600">{step.durationSeconds}</span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div>
+                  <p className="text-lg font-medium leading-snug">&ldquo;{step.spokenText}&rdquo;</p>
+                  <p className="mt-1.5 text-[15px] text-plum-600">Mostrá: {step.visualAction}</p>
+                </div>
+              </li>
+            ))}
+            <li className="grid gap-x-6 border-b border-plum-900/15 py-5 sm:grid-cols-[180px_minmax(0,1fr)]">
+              <span className="font-semibold text-fir-700">Cierre</span>
+              <p className="text-lg font-medium leading-snug">&ldquo;{refinedKit.callToAction}&rdquo;</p>
+            </li>
+          </ol>
 
-          {/* Setup y Edición Calibrada */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-1">
-              <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
-                <Sun className="w-3 h-3 text-amber-500" /> Iluminación & Set
-              </span>
-              <p className="text-xs font-medium text-slate-800">{refinedKit.lightingAndSet}</p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-1">
-              <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
-                <Video className="w-3 h-3 text-indigo-500" /> Planos de Cámara
-              </span>
-              <p className="text-xs font-medium text-slate-800">{refinedKit.cameraAngles.join(' ➔ ')}</p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-1">
-              <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
-                <Scissors className="w-3 h-3 text-rose-500" /> Ritmo de Edición
-              </span>
-              <p className="text-xs font-medium text-slate-800">{refinedKit.editingFormula.cutFrequency}</p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-1">
-              <span className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
-                <Volume2 className="w-3 h-3 text-emerald-500" /> Efectos & Audio
-              </span>
-              <p className="text-xs font-medium text-slate-800">{refinedKit.editingFormula.sfxSuggestions.join(', ')}</p>
-            </div>
-          </div>
-
-          {/* CTA Final */}
-          <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/60 flex items-center justify-between">
-            <span className="text-xs text-emerald-900 font-bold">
-              Cierre: "{refinedKit.callToAction}"
-            </span>
-            <span className="text-xs font-mono font-bold bg-emerald-600 text-white px-2.5 py-1 rounded">
-              Listo para Grabar 🎬
-            </span>
-          </div>
-        </motion.div>
+          <dl className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['Luz y lugar', refinedKit.lightingAndSet],
+              ['Planos', refinedKit.cameraAngles.join(', ')],
+              ['Ritmo de edición', refinedKit.editingFormula.cutFrequency],
+              ['Efectos y audio', refinedKit.editingFormula.sfxSuggestions.join(', ')]
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="font-semibold">{label}</dt>
+                <dd className="mt-0.5 text-[15px] text-plum-700">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </article>
       )}
     </div>
   );

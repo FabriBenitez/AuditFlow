@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Search, Plus, LayoutDashboard, FileText, CheckCircle2, ChevronRight } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Search } from 'lucide-react';
+import { useModalFocus } from '@/lib/hooks/useModalFocus';
 import { AppTab, isTabEnabled } from '@/lib/features';
 
 interface CommandPaletteProps {
@@ -12,118 +12,89 @@ interface CommandPaletteProps {
   onNewGuide: () => void;
 }
 
-export function CommandPalette({ isOpen, setIsOpen, onNavigate, onNewGuide }: CommandPaletteProps) {
-  const [query, setQuery] = useState('');
-
-  // Cmd+K to open
+export function CommandPalette({ isOpen, setIsOpen, ...props }: CommandPaletteProps) {
   useEffect(() => {
-    const down = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setIsOpen(true);
       }
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
     };
-    document.addEventListener('keydown', down);
-    return () => document.removeEventListener('keydown', down);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [setIsOpen]);
 
-  const actions: { id: string; label: string; icon: typeof Plus; tab: AppTab; action: () => void }[] = [
-    { id: 'new-guide', tab: 'studio', label: 'Nuevo Plan 4x4 / Guía', icon: Plus,
-      action: () => { onNewGuide(); setIsOpen(false); }
-    },
-    { id: 'nav-audit', tab: 'audit', label: 'Auditoría CQS', icon: CheckCircle2,
-      action: () => { onNavigate('audit'); setIsOpen(false); }
-    },
-    { id: 'nav-profile', tab: 'profile', label: 'Arquetipo de Creador', icon: LayoutDashboard,
-      action: () => { onNavigate('profile'); setIsOpen(false); }
-    },
-    { id: 'nav-tracker', tab: 'tracker', label: 'Mi Contenido', icon: LayoutDashboard,
-      action: () => { onNavigate('tracker'); setIsOpen(false); }
-    },
-    { id: 'nav-doc', tab: 'doc', label: 'Documento Maestro', icon: FileText,
-      action: () => { onNavigate('doc'); setIsOpen(false); }
-    },
-  ];
+  // Sin animación a propósito: se abre con el teclado y tiene que ser inmediata.
+  return isOpen ? <PaletteDialog {...props} onClose={() => setIsOpen(false)} /> : null;
+}
 
-  const filteredActions = actions.filter(
-    (a) => isTabEnabled(a.tab) && a.label.toLowerCase().includes(query.toLowerCase())
-  );
+function PaletteDialog({ onNavigate, onNewGuide, onClose }: Pick<CommandPaletteProps, 'onNavigate' | 'onNewGuide'> & { onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, onClose);
+
+  /** Flechas arriba y abajo: recorren el campo y las acciones. */
+  const moveFocus = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('input, button') ?? []);
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    const next = items.indexOf(document.activeElement as HTMLElement) + step;
+    items[(next + items.length) % items.length]?.focus();
+  };
+
+  const actions: { label: string; tab: AppTab; run: () => void }[] = [
+    { label: 'Buscar videos para un producto', tab: 'radar', run: () => onNavigate('radar') },
+    { label: 'Crear un plan de contenido nuevo', tab: 'studio', run: onNewGuide },
+    { label: 'Auditar un video o un perfil', tab: 'audit', run: () => onNavigate('audit') },
+    { label: 'Elegir mi estilo de creador', tab: 'profile', run: () => onNavigate('profile') },
+    { label: 'Ver mi plan', tab: 'tracker', run: () => onNavigate('tracker') },
+    { label: 'Abrir la guía', tab: 'doc', run: () => onNavigate('doc') },
+  ];
+  const visible = actions.filter((a) => isTabEnabled(a.tab) && a.label.toLowerCase().includes(query.toLowerCase()));
+
+  const run = (action: (typeof actions)[number]) => {
+    onClose();
+    action.run();
+  };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh] sm:pt-[20vh] px-4">
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsOpen(false)}
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]">
+      <div className="absolute inset-0 bg-plum-950/60" onClick={onClose} />
+      <div ref={dialogRef} onKeyDown={moveFocus} role="dialog" aria-modal="true" aria-label="Ir a" className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-cream-50 shadow-lift">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (visible[0]) run(visible[0]);
+          }}
+          className="flex items-center gap-3 border-b border-plum-900/10 px-5"
+        >
+          <Search className="h-5 w-5 shrink-0 text-plum-500" />
+          <input
+            name="accion"
+            autoComplete="off"
+            aria-label="Qué querés hacer"
+            className="h-16 w-full bg-transparent text-lg text-plum-900 placeholder:text-plum-500 focus:outline-none"
+            placeholder="¿Qué querés hacer?"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
           />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -20 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200"
-          >
-            <div className="flex items-center px-4 py-3 border-b border-slate-100">
-              <Search className="w-5 h-5 text-slate-400 mr-3 shrink-0" />
-              <input
-                autoFocus
-                className="flex-1 bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 text-lg py-1"
-                placeholder="¿Qué necesitas hacer?..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md ml-3 shrink-0">ESC</span>
-            </div>
-
-            <div className="max-h-[60vh] overflow-y-auto p-2">
-              {filteredActions.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 text-sm">
-                  No se encontraron acciones.
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  {filteredActions.map((action) => (
-                    <button
-                      key={action.id}
-                      onClick={action.action}
-                      className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 transition-colors group text-left"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
-                          action.id === 'new-guide' ? 'bg-turquoise-50 border-turquoise-100 text-turquoise-600' : 
-                          action.id === 'nav-audit' ? 'bg-emerald-50 border-emerald-100 text-emerald-600' : 
-                          action.id === 'nav-tracker' ? 'bg-orange-50 border-orange-100 text-orange-600' : 'bg-slate-50 border-slate-100 text-slate-600'
-                        }`}>
-                          <action.icon className="w-4 h-4" />
-                        </div>
-                        <span className="font-semibold text-slate-700 group-hover:text-slate-900 transition-colors">
-                          {action.label}
-                        </span>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 transition-colors" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            
-            <div className="bg-slate-50 px-4 py-2 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-[10px] font-medium text-slate-400">AuditFlow Cmd Palette</span>
-              <div className="flex gap-2">
-                <span className="text-[10px] font-bold text-slate-400 bg-white border border-slate-200 px-1.5 py-0.5 rounded shadow-sm">↑↓ Navegar</span>
-                <span className="text-[10px] font-bold text-slate-400 bg-white border border-slate-200 px-1.5 py-0.5 rounded shadow-sm">↵ Seleccionar</span>
-              </div>
-            </div>
-          </motion.div>
+        </form>
+        <div className="max-h-[50vh] overflow-y-auto overscroll-contain p-2">
+          {visible.length === 0 && <p className="px-3 py-8 text-center text-plum-600">No hay ninguna acción con ese nombre.</p>}
+          {visible.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              onClick={() => run(action)}
+              className="flex min-h-[48px] w-full items-center justify-between rounded-[10px] px-3 text-left font-medium hover:bg-cream-200 focus-visible:bg-cream-200"
+            >
+              {action.label}
+              <ChevronRight className="h-4 w-4 text-plum-400" />
+            </button>
+          ))}
         </div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }

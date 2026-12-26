@@ -1,21 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Upload, 
-  Package, 
-  ArrowRight, 
-  X, 
-  Sparkles, 
-  Globe, 
-  Laptop, 
-  Layers, 
-  Film, 
-  Lightbulb,
-  AtSign,
-  Video,
-  CheckCircle2
-} from 'lucide-react';
+import { ArrowRight, Upload } from 'lucide-react';
 import { 
   ProductInput, 
   ProductType, 
@@ -28,14 +14,44 @@ import { detectNicheFromText, NICHE_DATABASE, BusinessNicheId } from '@/lib/nich
 import { IdeaLabView } from './IdeaLabView';
 import { MicroClipsVaultView } from './MicroClipsVaultView';
 import { CREATOR_ARCHETYPES } from '../profile/ArchetypeScreen';
+import { PILLARS } from '@/lib/pillars';
+import { BandTabs, PageBand } from '@/components/ui/PageBand';
+
+const GOALS: { id: VideoGoal; label: string; desc: string }[] = [
+  { id: 'sales', label: 'Vender', desc: 'Pedidos y consultas' },
+  { id: 'viral', label: 'Llegar a más gente', desc: 'Seguidores nuevos' },
+  { id: 'authority', label: 'Dar confianza', desc: 'Que te vean como referente' }
+];
+
+const INPUT_METHODS: { id: DigitalServiceInputMethod; label: string }[] = [
+  { id: 'express_quiz', label: '3 preguntas' },
+  { id: 'url', label: 'Tu página web' },
+  { id: 'screenshot', label: 'Una captura' }
+];
+
+/** Sección del formulario: título a la izquierda, campos a la derecha. */
+function FormSection({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-4 border-t border-plum-900/15 py-7 xl:grid-cols-[210px_minmax(0,1fr)] xl:gap-8">
+      <div>
+        <h2 className="text-xl font-bold leading-tight">{title}</h2>
+        {hint && <p className="mt-1 text-[15px] text-plum-600">{hint}</p>}
+      </div>
+      <div className="min-w-0 space-y-5">{children}</div>
+    </section>
+  );
+}
 
 interface ProductFormProps {
   onSubmitPillars: (data: ProductInput) => void;
   isLoading: boolean;
+  errorMessage?: string | null;
+  isActive: boolean;
+  onOpenLastPlan?: () => void;
   onNavigateToArchetypes?: () => void;
 }
 
-export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes }: ProductFormProps) {
+export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive, onOpenLastPlan, onNavigateToArchetypes }: ProductFormProps) {
   // Studio Modes: 'pillars' | 'idea_lab' | 'micro_clips'
   const [studioSubTab, setStudioSubTab] = useState<'pillars' | 'idea_lab' | 'micro_clips'>('pillars');
 
@@ -43,11 +59,10 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
   const [activeArchetype, setActiveArchetype] = useState<CreatorArchetypeId>('creator_founder');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('auditflow_archetype');
-      if (saved) setActiveArchetype(saved as CreatorArchetypeId);
-    }
-  }, []);
+    if (!isActive) return;
+    const saved = localStorage.getItem('auditflow_archetype');
+    if (saved) setActiveArchetype(saved as CreatorArchetypeId);
+  }, [isActive]);
 
   // Form Fields for 4 Pillars
   const [offerType, setOfferType] = useState<ProductType>('physical');
@@ -70,6 +85,8 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
   const [transformationPromise, setTransformationPromise] = useState('');
   const [deliveryFormat, setDeliveryFormat] = useState('Llamada 1 a 1');
 
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const [nameMissing, setNameMissing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Nicho detectado en tiempo real según el texto que escribe el usuario
@@ -132,12 +149,13 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
     setImagePreview('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&q=80&w=600');
   };
 
-  const handleUseSamplePhysical = handleUseSampleCandles;
-  const handleUseSampleDigital = handleUseSampleLawyer;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setNameMissing(true);
+      nameInputRef.current?.focus();
+      return;
+    }
 
     onSubmitPillars({
       name,
@@ -164,539 +182,282 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
 
   const archetypeDef = CREATOR_ARCHETYPES.find(a => a.id === activeArchetype) || CREATOR_ARCHETYPES[0];
 
+  const isPhysical = offerType === 'physical';
+  const showNameError = nameMissing && !name.trim();
+
+  const imageField = (label: string, help: string) => (
+    <div>
+      <input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />
+      {imagePreview ? (
+        <div className="flex items-center gap-4 rounded-xl border border-plum-900/20 bg-cream-50 p-3">
+          {/* Vista previa local (data URL) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={imagePreview} alt="Vista previa" className="h-24 w-24 rounded-lg object-cover" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => fileInputRef.current?.click()} className="btn-outline btn-press px-4">Cambiar</button>
+            <button type="button" onClick={() => setImagePreview(null)} className="btn-outline btn-press px-4">Quitar</button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="flex w-full items-center gap-4 rounded-xl border border-dashed border-plum-900/40 bg-cream-50 p-5 text-left transition-colors hover:border-fir-700 hover:bg-white"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fir-100 text-fir-700"><Upload className="h-5 w-5" /></span>
+          <span>
+            <span className="block font-semibold">{label}</span>
+            <span className="block text-[15px] text-plum-600">{help}</span>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* Segmented Top Selector for Studio Sub-Modes */}
-      <div className="max-w-xl mx-auto flex items-center justify-center p-1.5 bg-slate-100 rounded-2xl border border-slate-200/80 shadow-sm">
-        <button
-          type="button"
-          onClick={() => setStudioSubTab('pillars')}
-          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all btn-press flex items-center justify-center gap-1.5 ${
-            studioSubTab === 'pillars' 
-              ? 'bg-white text-slate-900 shadow-sm border border-slate-200' 
-              : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5 text-watermelon-500" />
-          <span>Plan 4 Pilares</span>
-        </button>
+    <div>
+      <PageBand title="Plan de contenido" lead="Un video para cada base, con guion, planos y luz para grabarlo con tu celular.">
+        <BandTabs
+          label="Herramienta"
+          value={studioSubTab}
+          onChange={setStudioSubTab}
+          tabs={[
+            { id: 'pillars', label: 'Plan de 4 videos' },
+            { id: 'idea_lab', label: 'Tengo una idea' },
+            { id: 'micro_clips', label: 'Plantillas cortas' }
+          ]}
+        />
+      </PageBand>
 
-        <button
-          type="button"
-          onClick={() => setStudioSubTab('idea_lab')}
-          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all btn-press flex items-center justify-center gap-1.5 ${
-            studioSubTab === 'idea_lab' 
-              ? 'bg-white text-slate-900 shadow-sm border border-slate-200' 
-              : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-          <span>Laboratorio de Ideas</span>
-        </button>
+      <div className="wrap pt-8 lg:pt-10">
+        {studioSubTab === 'idea_lab' && <IdeaLabView />}
+        {studioSubTab === 'micro_clips' && <MicroClipsVaultView productName={name || undefined} />}
 
-        <button
-          type="button"
-          onClick={() => setStudioSubTab('micro_clips')}
-          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all btn-press flex items-center justify-center gap-1.5 ${
-            studioSubTab === 'micro_clips' 
-              ? 'bg-white text-slate-900 shadow-sm border border-slate-200' 
-              : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <Film className="w-3.5 h-3.5 text-indigo-500" />
-          <span>Bóveda de Clips</span>
-        </button>
-      </div>
-
-      {/* SUB-MODO 2: IDEA LAB */}
-      {studioSubTab === 'idea_lab' && <IdeaLabView />}
-
-      {/* SUB-MODO 3: MICRO CLIPS */}
-      {studioSubTab === 'micro_clips' && <MicroClipsVaultView productName={name || undefined} />}
-
-      {/* SUB-MODO 1: PLANIFICADOR 4 PILARES */}
-      {studioSubTab === 'pillars' && (
-        <div className="soft-card max-w-2xl mx-auto p-5 sm:p-8 space-y-8 animate-in fade-in duration-200">
-          {/* Header & Sample Buttons */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/5 pb-6">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-mono font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 rec-dot" />
-                DIRECTOR CREATIVO 2.0
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Plan de Rodaje Semanal 4x4
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500">
-                Genera en 1 clic tus videos de Entretenimiento, Educación, Narración y Venta.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block sm:inline w-full sm:w-auto">
-                Probar Nicho:
-              </span>
-              <button
-                type="button"
-                onClick={handleUseSampleCandles}
-                className="text-[11px] font-semibold text-amber-750 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
-              >
-                🕯️ Velas & Deco
-              </button>
-              <button
-                type="button"
-                onClick={handleUseSampleLawyer}
-                className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
-              >
-                ⚖️ Abogados & B2B
-              </button>
-              <button
-                type="button"
-                onClick={handleUseSampleSneakers}
-                className="text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
-              >
-                👟 Ropa & Zapatillas
-              </button>
-              <button
-                type="button"
-                onClick={handleUseSampleCoffee}
-                className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 px-2.5 py-1 rounded-lg transition-all btn-press"
-              >
-                ☕ Café & Gastro
-              </button>
-            </div>
-          </div>
-
-          {/* Arquetipo Activo Badge */}
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="text-lg">🎭</span>
-              <div>
-                <span className="text-[10px] font-bold uppercase text-slate-400 block tracking-wider">
-                  Voz y Arquetipo Activo:
-                </span>
-                <span className="text-xs font-bold text-slate-900">
-                  {archetypeDef.title}
-                </span>
-                <span className="text-[10px] text-slate-500 block">
-                  {archetypeDef.subtitle}
-                </span>
-              </div>
-            </div>
-            {onNavigateToArchetypes && (
-              <button
-                type="button"
-                onClick={onNavigateToArchetypes}
-                className="text-xs font-bold text-watermelon-500 hover:text-watermelon-600 underline shrink-0 btn-press"
-              >
-                Cambiar
-              </button>
-            )}
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {/* 1. Selector de Tipo de Oferta: Físico vs Servicio / Digital */}
-            <div className="space-y-3">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                1. ¿Qué estás promocionando?
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setOfferType('physical')}
-                  className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all btn-press ${
-                    offerType === 'physical'
-                      ? 'border-slate-900 bg-slate-900 text-white shadow-md'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Package className={`w-5 h-5 shrink-0 mt-0.5 ${offerType === 'physical' ? 'text-emerald-400' : 'text-slate-400'}`} />
-                  <div>
-                    <span className="text-sm font-bold block">Producto Físico</span>
-                    <span className={`text-[11px] block mt-0.5 ${offerType === 'physical' ? 'text-slate-300' : 'text-slate-400'}`}>
-                      Indumentaria, comida, cosmética, accesorios, calzado.
-                    </span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOfferType('service')}
-                  className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all btn-press ${
-                    offerType !== 'physical'
-                      ? 'border-slate-900 bg-slate-900 text-white shadow-md'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <Laptop className={`w-5 h-5 shrink-0 mt-0.5 ${offerType !== 'physical' ? 'text-indigo-400' : 'text-slate-400'}`} />
-                  <div>
-                    <span className="text-sm font-bold block">Servicio o Digital</span>
-                    <span className={`text-[11px] block mt-0.5 ${offerType !== 'physical' ? 'text-slate-300' : 'text-slate-400'}`}>
-                      Software, consultorías, cursos, agencias o servicios.
-                    </span>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            {/* SI ES SERVICIO / DIGITAL: INGESTA ESPECÍFICA */}
-            {offerType !== 'physical' ? (
-              <div className="p-5 rounded-2xl bg-indigo-50/40 border border-indigo-100 space-y-5">
-                <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800 block">
-                    Categoría del Servicio / Digital
-                  </label>
-                  <select
-                    value={digitalCategory}
-                    onChange={(e) => setDigitalCategory(e.target.value as DigitalServiceCategory)}
-                    className="w-full p-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800"
-                  >
-                    <option value="software_saas">Software / App / SaaS</option>
-                    <option value="consulting_coaching">Consultoría / Asesoría / Coaching</option>
-                    <option value="digital_product">Producto Digital (Plantilla, Ebook, Curso)</option>
-                    <option value="agency_freelance">Agencia / Servicios B2B / Freelance</option>
-                    <option value="local_service">Servicio Local (Clínica, Estudio, Taller)</option>
-                  </select>
-                </div>
-
-                {/* Sub-selector de Método de Ingesta Digital */}
-                <div className="space-y-3">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-800 block">
-                    ¿Cómo quieres cargar la información?
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDigitalInputMethod('express_quiz')}
-                      className={`p-2.5 rounded-xl border text-center text-xs font-bold transition-all btn-press ${
-                        digitalInputMethod === 'express_quiz' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200'
-                      }`}
-                    >
-                      3 Preguntas
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDigitalInputMethod('url')}
-                      className={`p-2.5 rounded-xl border text-center text-xs font-bold transition-all btn-press ${
-                        digitalInputMethod === 'url' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200'
-                      }`}
-                    >
-                      URL de tu Web
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDigitalInputMethod('screenshot')}
-                      className={`p-2.5 rounded-xl border text-center text-xs font-bold transition-all btn-press ${
-                        digitalInputMethod === 'screenshot' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200'
-                      }`}
-                    >
-                      Captura / Chat
-                    </button>
-                  </div>
-                </div>
-
-                {/* Si elige URL */}
-                {digitalInputMethod === 'url' && (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 block">URL de tu Página Web o Landing:</label>
-                    <div className="relative">
-                      <Globe className="w-4 h-4 absolute left-3 top-3.5 text-slate-400" />
-                      <input
-                        type="url"
-                        value={websiteUrl}
-                        onChange={(e) => setWebsiteUrl(e.target.value)}
-                        placeholder="https://tuempresa.com"
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {/* Si elige Captura */}
-                {digitalInputMethod === 'screenshot' && (
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700 block">
-                      Sube una captura de tu software, métricas o chat de cliente satisfecho:
-                    </label>
-                    <input
-                      type="file"
-                      ref={fileInputRef}
-                      onChange={handleImageChange}
-                      accept="image/*"
-                      className="hidden"
-                    />
-                    {imagePreview ? (
-                      <div className="relative p-2 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
-                        <img src={imagePreview} alt="Captura" className="h-16 w-16 object-cover rounded-lg" />
-                        <button type="button" onClick={() => setImagePreview(null)} className="text-xs text-red-500 font-bold p-2">Quitar</button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="w-full p-4 rounded-xl border-2 border-dashed border-indigo-200 bg-white text-xs font-bold text-indigo-600 flex items-center justify-center gap-2 hover:bg-indigo-50/50 btn-press"
-                      >
-                        <Upload className="w-4 h-4" />
-                        Seleccionar Imagen o Captura
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* Si elige 3 Preguntas Exprés (o siempre complementario) */}
-                {digitalInputMethod === 'express_quiz' && (
-                  <div className="space-y-3 pt-2">
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        A. ¿A quién ayudas? (Público Objetivo):
-                      </label>
-                      <input
-                        type="text"
-                        value={targetAudience}
-                        onChange={(e) => setTargetAudience(e.target.value)}
-                        placeholder="Ej: Dueños de cafeterías, profesionales independientes, etc."
-                        className="w-full p-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        B. ¿Qué dolor o frustración resuelves?:
-                      </label>
-                      <input
-                        type="text"
-                        value={painPointSolved}
-                        onChange={(e) => setPainPointSolved(e.target.value)}
-                        placeholder="Ej: Pierden 3 horas al día facturando manualmente."
-                        className="w-full p-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-slate-700 block mb-1">
-                        C. ¿Cuál es la promesa de transformación o entregable?:
-                      </label>
-                      <input
-                        type="text"
-                        value={transformationPromise}
-                        onChange={(e) => setTransformationPromise(e.target.value)}
-                        placeholder="Ej: Ahorro de 10 horas semanales o consultoría 1 a 1."
-                        className="w-full p-2.5 rounded-xl border border-slate-200 text-xs bg-white"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* SI ES PRODUCTO FÍSICO: UPLOAD DE FOTO DEL PRODUCTO */
-              <div className="space-y-3">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                  2. Foto de tu producto físico (Para ángulos y luz)
-                </label>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleImageChange}
-                  accept="image/*"
-                  className="hidden"
-                />
-
-                {imagePreview ? (
-                  <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 p-2.5 flex items-center justify-center group aspect-[4/3] sm:aspect-auto sm:max-h-60">
-                    <img
-                      src={imagePreview}
-                      alt="Vista previa"
-                      className="w-full h-full object-contain rounded-xl shadow-sm"
-                    />
-                    <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="text-xs bg-white text-slate-900 font-bold px-3 py-1.5 rounded-xl shadow-sm hover:bg-slate-100 btn-press"
-                      >
-                        Cambiar foto
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setImagePreview(null)}
-                        className="text-xs bg-red-500 text-white font-bold p-1.5 rounded-xl shadow-sm hover:bg-red-600 btn-press"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-slate-200 hover:border-slate-400 bg-slate-50/50 hover:bg-slate-50 rounded-2xl p-6 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 group"
-                  >
-                    <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-slate-400 group-hover:text-slate-900 transition-colors">
-                      <Upload className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-700">
-                        Haz clic o arrastra la foto de tu producto aquí
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        PNG, JPG o WebP (Gemini Vision analizará reflejos y materiales)
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Nombre y Descripción Básica */}
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">
-                  Nombre de tu {offerType === 'physical' ? 'Producto' : 'Servicio o Marca'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={offerType === 'physical' ? 'Ej: Velas de Soja Aromáticas' : 'Ej: Estudio Jurídico para Pymes'}
-                  className="w-full p-3.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-sm bg-slate-50/40"
-                />
-
-                {/* Badge de Nicho Detectado en Tiempo Real */}
-                {name.trim() && (
-                  <div className="mt-2 flex items-center justify-between p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs animate-in fade-in duration-200">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">{detectedNicheDef.emoji}</span>
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                          Nicho Detectado para Benchmarks:
-                        </span>
-                        <span className="font-bold text-slate-900">
-                          {detectedNicheDef.label}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Videos Específicos Vinculados ✓
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-1">
-                  Detalles o características clave (Opcional):
-                </label>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Detalles sobre materiales, precio, beneficios o lo que lo hace único..."
-                  rows={2}
-                  className="w-full p-3.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900 text-sm bg-slate-50/40 resize-none"
-                />
-              </div>
-            </div>
-
-            {/* Objetivo de Campaña */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                Objetivo principal de la semana:
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: 'sales' as const, label: 'Ventas Directas', desc: 'Monetizar ya' },
-                  { id: 'viral' as const, label: 'Alcance Viral', desc: 'Seguidores nuevos' },
-                  { id: 'authority' as const, label: 'Autoridad', desc: 'Construir confianza' },
-                ].map((g) => (
-                  <button
-                    type="button"
-                    key={g.id}
-                    onClick={() => setGoal(g.id)}
-                    className={`p-3 rounded-xl border text-center transition-all btn-press ${
-                      goal === g.id
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                        : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
-                    }`}
-                  >
-                    <span className="text-xs font-bold block">{g.label}</span>
-                    <span className={`text-[10px] block mt-0.5 ${goal === g.id ? 'text-slate-300' : 'text-slate-400'}`}>
-                      {g.desc}
-                    </span>
-                  </button>
+        {studioSubTab === 'pillars' && (
+          <form onSubmit={handleSubmit} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
+            <div>
+              {onOpenLastPlan && (
+                <p className="notice mb-5 flex flex-wrap items-center justify-between gap-x-4">
+                  Tu último plan sigue guardado.
+                  <button type="button" onClick={onOpenLastPlan} className="link min-h-[44px]">Volver a verlo</button>
+                </p>
+              )}
+              <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-1">
+                <span className="text-plum-600">Completar con un ejemplo</span>
+                {([
+                  ['Velas', handleUseSampleCandles],
+                  ['Abogados', handleUseSampleLawyer],
+                  ['Zapatillas', handleUseSampleSneakers],
+                  ['Café', handleUseSampleCoffee]
+                ] as const).map(([label, fill]) => (
+                  <button key={label} type="button" onClick={fill} className="link min-h-[44px]">{label}</button>
                 ))}
               </div>
-            </div>
 
-            {/* Personalización Opcional: Perfil o Video Específico */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5 font-mono">
-                  <Sparkles className="w-3.5 h-3.5 text-watermelon-500" />
-                  Personalización con Perfil o Video (Opcional)
-                </span>
-                <span className="text-[10px] text-slate-500 font-mono">
-                  TikTok / Instagram
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* 1. Perfil o Competidor */}
+              <FormSection title="Qué vendés">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {([
+                    ['physical', 'Producto físico', 'Ropa, comida, cosmética, accesorios'],
+                    ['service', 'Servicio o digital', 'Software, asesorías, cursos, agencias']
+                  ] as const).map(([id, label, desc]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={id === 'physical' ? isPhysical : !isPhysical}
+                      onClick={() => setOfferType(id)}
+                      className="choice btn-press p-4"
+                    >
+                      <span className="block font-semibold">{label}</span>
+                      <span className="mt-0.5 block text-[15px] opacity-80">{desc}</span>
+                    </button>
+                  ))}
+                </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <AtSign className="w-3 h-3 text-indigo-500" /> Modelar Perfil o Competidor:
-                  </label>
+                  <label htmlFor="plan-nombre" className="label">Nombre de tu {isPhysical ? 'producto' : 'servicio o marca'}</label>
                   <input
+                    ref={nameInputRef}
+                    id="plan-nombre"
+                    name="nombre"
+                    type="text"
+                    autoComplete="off"
+                    aria-required="true"
+                    aria-invalid={showNameError}
+                    aria-describedby={showNameError ? 'plan-nombre-error' : undefined}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={isPhysical ? 'Velas de soja aromáticas' : 'Estudio jurídico para pymes'}
+                    className="field"
+                  />
+                  {showNameError && <p id="plan-nombre-error" className="field-error">Escribí el nombre de lo que vendés para armar el plan.</p>}
+                </div>
+                <div>
+                  <label htmlFor="plan-detalles" className="label">Detalles (opcional)</label>
+                  <textarea
+                    id="plan-detalles" name="detalles"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Materiales, precio, beneficios o lo que lo hace único"
+                    rows={3}
+                    className="field"
+                  />
+                </div>
+              </FormSection>
+
+              {isPhysical ? (
+                <FormSection title="Foto" hint="La usamos para proponerte ángulos y luz.">
+                  {imageField('Subí una foto de tu producto', 'PNG, JPG o WebP')}
+                </FormSection>
+              ) : (
+                <FormSection title="Sobre tu servicio">
+                  <div>
+                    <label htmlFor="plan-categoria" className="label">Categoría</label>
+                    <select
+                      id="plan-categoria" name="categoria"
+                      value={digitalCategory}
+                      onChange={(e) => setDigitalCategory(e.target.value as DigitalServiceCategory)}
+                      className="field"
+                    >
+                      <option value="software_saas">Software o app</option>
+                      <option value="consulting_coaching">Consultoría, asesoría o coaching</option>
+                      <option value="digital_product">Producto digital (plantilla, ebook, curso)</option>
+                      <option value="agency_freelance">Agencia, servicios a empresas o freelance</option>
+                      <option value="local_service">Servicio local (clínica, estudio, taller)</option>
+                    </select>
+                  </div>
+
+                  <div role="group" aria-labelledby="plan-metodo">
+                    <span id="plan-metodo" className="label">Cómo nos contás</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {INPUT_METHODS.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          aria-pressed={digitalInputMethod === m.id}
+                          onClick={() => setDigitalInputMethod(m.id)}
+                          className="choice btn-press min-h-[48px] px-2 text-center text-[15px] font-semibold"
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {digitalInputMethod === 'url' && (
+                    <div>
+                      <label htmlFor="plan-web" className="label">Dirección de tu página</label>
+                      <input id="plan-web" name="web" type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://tuempresa.com" className="field" />
+                    </div>
+                  )}
+                  {digitalInputMethod === 'screenshot' &&
+                    imageField('Subí una captura', 'De tu software, tus métricas o un chat con un cliente contento')}
+                  {digitalInputMethod === 'express_quiz' && (
+                    <>
+                      <div>
+                        <label htmlFor="plan-publico" className="label">¿A quién ayudás?</label>
+                        <input id="plan-publico" name="publico" type="text" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)} placeholder="Dueños de cafeterías" className="field" />
+                      </div>
+                      <div>
+                        <label htmlFor="plan-problema" className="label">¿Qué problema les resolvés?</label>
+                        <input id="plan-problema" name="problema" type="text" value={painPointSolved} onChange={(e) => setPainPointSolved(e.target.value)} placeholder="Pierden 3 horas por día facturando a mano" className="field" />
+                      </div>
+                      <div>
+                        <label htmlFor="plan-promesa" className="label">¿Qué consiguen con vos?</label>
+                        <input id="plan-promesa" name="promesa" type="text" value={transformationPromise} onChange={(e) => setTransformationPromise(e.target.value)} placeholder="Ahorran 10 horas por semana" className="field" />
+                      </div>
+                    </>
+                  )}
+                </FormSection>
+              )}
+
+              <FormSection title="Objetivo de la semana">
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {GOALS.map((g) => (
+                    <button key={g.id} type="button" aria-pressed={goal === g.id} onClick={() => setGoal(g.id)} className="choice btn-press flex flex-col p-4">
+                      <span className="block font-semibold">{g.label}</span>
+                      <span className="mt-0.5 block text-[15px] opacity-80">{g.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </FormSection>
+
+              <FormSection title="Referencias" hint="Opcional. Una cuenta o un video que te guste.">
+                <div>
+                  <label htmlFor="plan-cuenta" className="label">Cuenta de referencia</label>
+                  <input
+                    id="plan-cuenta" name="cuenta"
                     type="text"
                     value={competitorProfile}
                     onChange={(e) => setCompetitorProfile(e.target.value)}
-                    placeholder="Ej: @luna_velas o @abogadosba"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
+                    placeholder="@luna_velas"
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="field"
                   />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">
-                    Adaptará el tono y hooks al estilo de esa cuenta.
-                  </span>
+                  <span className="hint">Adaptamos el tono y los ganchos al estilo de esa cuenta.</span>
                 </div>
-
-                {/* 2. Video Viral Específico */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1 flex items-center gap-1">
-                    <Video className="w-3 h-3 text-cyan-500" /> Video Viral que te gustó:
-                  </label>
+                  <label htmlFor="plan-video" className="label">Video de referencia</label>
                   <input
+                    id="plan-video" name="video"
                     type="url"
                     value={referenceVideoUrl}
                     onChange={(e) => setReferenceVideoUrl(e.target.value)}
-                    placeholder="https://www.tiktok.com/@... o Reel URL"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-xs bg-white text-slate-800 focus:outline-none focus:border-slate-900"
+                    placeholder="Link de TikTok o Instagram"
+                    className="field"
                   />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">
-                    Lo pondrá en el reproductor como referencia visual directa.
-                  </span>
+                  <span className="hint">Lo vas a ver al lado del guion.</span>
                 </div>
-              </div>
+              </FormSection>
             </div>
 
-            {/* Botón Submit con Loading y Feedback Vercel Guidelines */}
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isLoading || !name.trim()}
-                className="w-full py-4 rounded-xl bg-watermelon-500 hover:bg-watermelon-600 disabled:opacity-50 text-white font-bold text-sm tracking-wide shadow-md flex items-center justify-center gap-2 btn-press"
-              >
-                {isLoading ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Generando Plan 4x4 con Gemini Vision...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4" />
-                    <span>Crear Plan de Rodaje 4 Pilares</span>
-                    <ArrowRight className="w-4 h-4 ml-1" />
-                  </>
+            <aside className="on-plum overflow-hidden rounded-2xl bg-plum-900 text-cream-100 lg:sticky lg:top-24">
+              <div className="p-6">
+                <h2 className="break-words text-2xl font-bold leading-tight">{name.trim() || 'Tu plan'}</h2>
+                <dl className="mt-4 space-y-3 text-[15px]">
+                  <div>
+                    <dt className="text-plum-300">Rubro</dt>
+                    <dd className="font-semibold">{name.trim() ? detectedNicheDef.label : 'Lo detectamos con el nombre'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-plum-300">Objetivo</dt>
+                    <dd className="font-semibold">{GOALS.find((g) => g.id === goal)?.label}</dd>
+                  </div>
+                  {onNavigateToArchetypes && (
+                    <div>
+                      <dt className="text-plum-300">Estilo</dt>
+                      <dd className="font-semibold">
+                        {archetypeDef.title}
+                        <button type="button" onClick={onNavigateToArchetypes} className="ml-2 min-h-[44px] underline underline-offset-4">Cambiar</button>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+              <ul className="grid grid-cols-2">
+                {PILLARS.map((p) => (
+                  <li key={p.id} className={`px-5 py-4 ${p.id === 'entertainment' ? 'bg-plum-700 text-cream-50' : p.tone}`}>
+                    <span className="block font-semibold">{p.label}</span>
+                    <span className="block text-sm opacity-80">{p.purpose}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="p-6">
+                {errorMessage && !isLoading && (
+                  <p role="alert" className="notice-error mb-4">{errorMessage} Tus datos siguen acá: probá de nuevo.</p>
                 )}
-              </button>
-            </div>
+                <button type="submit" disabled={isLoading} className="btn-cream btn-press w-full">
+                  {isLoading ? 'Armando tu plan…' : 'Crear mi plan'}
+                  {!isLoading && <ArrowRight className="h-4 w-4" />}
+                </button>
+                <p className="mt-3 text-sm text-plum-300" aria-live="polite">
+                  {isLoading ? 'Puede tardar hasta un minuto.' : 'Recibís 4 guiones listos para grabar.'}
+                </p>
+              </div>
+            </aside>
           </form>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

@@ -1,114 +1,67 @@
 'use client';
 
 import React from 'react';
+import { Search } from 'lucide-react';
+import { NavLink } from '@/components/NavLink';
 import { AppTab, isTabEnabled } from '@/lib/features';
-import { Video, BarChart3, CheckSquare, FileText, Flame, Sparkles, Compass } from 'lucide-react';
-import { motion } from 'motion/react';
 
 interface HeaderProps {
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
+  onOpenActions: () => void;
 }
 
-export function Header({ activeTab, setActiveTab }: HeaderProps) {
-  const navItems = [
-    { id: 'radar' as const, label: 'Radar', icon: Flame, badge: 'LIVE' },
-    { id: 'studio' as const, label: '4 Pilares', icon: Video },
-    { id: 'audit' as const, label: 'Auditoría', icon: BarChart3 },
-    { id: 'profile' as const, label: 'Estilo', icon: Compass },
-    { id: 'tracker' as const, label: 'Mi Plan', icon: CheckSquare },
-    { id: 'doc' as const, label: 'Guía', icon: FileText },
-  ].filter((item) => isTabEnabled(item.id));
+const NAV_ITEMS: { id: AppTab; label: string }[] = [
+  { id: 'radar', label: 'Buscar videos' },
+  { id: 'studio', label: 'Plan de contenido' },
+  { id: 'audit', label: 'Auditoría' },
+  { id: 'profile', label: 'Estilo' },
+  { id: 'tracker', label: 'Mi plan' },
+  { id: 'doc', label: 'Guía' },
+];
 
+export function Header({ activeTab, setActiveTab, onOpenActions }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2">
-      <div className="max-w-5xl mx-auto bg-white/90 backdrop-blur-xl border-2 border-[#EFE6DA] rounded-3xl px-3.5 sm:px-5 py-2.5 shadow-[0_8px_24px_-10px_rgba(24,24,38,0.10)] flex items-center justify-between gap-3">
-        {/* Brand: Pegala + Carpi Mascot Avatar */}
-        <button
-          type="button"
-          className="flex items-center gap-2.5 cursor-pointer group select-none btn-press text-left"
-          onClick={() => setActiveTab('radar')}
+    <header className="on-plum sticky top-0 z-40 border-b border-cream-100/10 bg-plum-900 text-cream-100">
+      <div className="wrap flex h-14 items-center gap-10 lg:h-[68px]">
+        <NavLink
+          tab="radar"
+          onNavigate={setActiveTab}
+          aria-label="Pegala, ir al inicio"
+          translate="no"
+          className="font-display text-[26px] font-bold leading-none tracking-[-0.04em]"
         >
-          <div className="relative w-10 h-10 rounded-2xl bg-[#FFF0E6] border-2 border-[#FFD5B8] overflow-hidden flex items-center justify-center shadow-sm shrink-0 group-hover:rotate-[-4deg] transition-transform">
-            <img
-              src="/mascot/carpi-hero.jpg"
-              alt="Carpi mascota de Pegala"
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-              }}
-            />
-            <span className="absolute inset-0 flex items-center justify-center text-lg -z-10">🦫</span>
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-display font-extrabold text-lg leading-none tracking-tight text-[#181826]">
-                Pegala
-              </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F2EDFF] text-[#6C47FF] border border-[#DFD4FF]">
-                AR
-              </span>
-            </div>
-            <span className="text-[11px] font-medium text-[#6B6B80] leading-tight mt-0.5">
-              Radar viral + IA
-            </span>
-          </div>
-        </button>
+          Pegala
+        </NavLink>
 
-        {/* Desktop Segmented Floating Pill Nav */}
-        <nav className="hidden md:flex items-center bg-[#FFF5E8] p-1 rounded-2xl border border-[#EFE6DA]">
-          {navItems.map((item) => {
-            const Icon = item.icon;
+        <nav aria-label="Navegación principal" className="hidden h-full items-stretch gap-7 md:flex">
+          {NAV_ITEMS.filter((item) => isTabEnabled(item.id)).map((item) => {
             const isActive = activeTab === item.id;
             return (
-              <button
+              <NavLink
                 key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className="relative flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold btn-press"
+                tab={item.id}
+                onNavigate={setActiveTab}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex items-center border-b-[3px] pt-[3px] text-[15px] font-semibold transition-colors ${
+                  isActive ? 'border-cream-200 text-cream-50' : 'border-transparent text-plum-200 hover:text-cream-50'
+                }`}
               >
-                {isActive && (
-                  <motion.div
-                    layoutId="desktop-nav-pill"
-                    className="absolute inset-0 bg-[#6C47FF] rounded-xl shadow-[0_3px_0_#5230DB]"
-                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                  />
-                )}
-                <Icon
-                  className={`w-3.5 h-3.5 relative z-10 transition-colors ${
-                    isActive ? 'text-white' : 'text-[#6B6B80]'
-                  }`}
-                />
-                <span
-                  className={`relative z-10 transition-colors ${
-                    isActive ? 'text-white' : 'text-[#4B4B60]'
-                  }`}
-                >
-                  {item.label}
-                </span>
-                {item.badge && (
-                  <span
-                    className={`relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#FF5A5F]/15 text-[#FF5A5F]'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
+                {item.label}
+              </NavLink>
             );
           })}
         </nav>
 
-        {/* Gamified Creator Streak / Energy Pill */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#FFF4D6] border-2 border-[#FFE08A] text-[#9A6700] text-xs font-extrabold shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-[#FFB800] fill-[#FFB800]" />
-            <span>Modo Creador</span>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={onOpenActions}
+          className="ml-auto hidden h-10 items-center gap-2 rounded-[10px] bg-plum-800 px-3 text-sm font-medium text-plum-200 transition-colors hover:bg-plum-700 hover:text-cream-50 lg:flex"
+        >
+          <Search className="h-4 w-4" />
+          Ir a
+          <kbd className="font-sans text-plum-300">Ctrl K</kbd>
+        </button>
       </div>
     </header>
   );
