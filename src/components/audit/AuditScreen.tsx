@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Film, UserCheck } from 'lucide-react';
 import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
 import { StrategyAuditInput, StrategyAuditReport } from '@/types/strategyAudit';
 import { StrategyAuditForm } from './StrategyAuditForm';
 import { StrategyAuditReportView } from './StrategyAuditReportView';
+import { BandTabs, PageBand } from '@/components/ui/PageBand';
 import { VideoInspector } from './VideoInspector';
 
 export function AuditScreen() {
@@ -36,52 +36,41 @@ export function AuditScreen() {
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-8 mt-2">
-      {/* Selector de Modo: Video Inspector vs Auditoría de Cuenta */}
-      <div className="flex items-center gap-2 p-1.5 bg-neutral-900 border border-neutral-800 rounded-2xl w-full sm:w-fit backdrop-blur-md shadow-lg">
-        <button
-          type="button"
-          onClick={() => setActiveAuditMode('video')}
-          className={`flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all btn-press ${
-            activeAuditMode === 'video'
-              ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-lg shadow-cyan-950/40'
-              : 'text-neutral-400 hover:text-white'
-          }`}
-        >
-          <Film className="w-3.5 h-3.5 text-cyan-300" />
-          <span>Inspector de Video (Reels & TikTok)</span>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-400/20 text-emerald-300 font-bold tracking-wide">
-            ZERO-UPLOAD
-          </span>
-        </button>
+    <div>
+      <PageBand
+        title={activeAuditMode === 'video' ? 'Auditá un video' : 'Auditá tu perfil'}
+        lead={
+          activeAuditMode === 'video'
+            ? 'Pegá el link de un TikTok o un Reel. Te decimos qué funciona del gancho y cómo hacer tu versión.'
+            : 'Leemos tu cuenta, la comparamos con tu competencia y elegimos videos de tu mismo nicho.'
+        }
+      >
+        <BandTabs
+          label="Qué querés auditar"
+          value={activeAuditMode}
+          onChange={setActiveAuditMode}
+          tabs={[
+            { id: 'video', label: 'Un video' },
+            { id: 'profile', label: 'Mi perfil' }
+          ]}
+        />
+      </PageBand>
 
-        <button
-          type="button"
-          onClick={() => setActiveAuditMode('profile')}
-          className={`flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all btn-press ${
-            activeAuditMode === 'profile'
-              ? 'bg-neutral-800 text-white shadow-md'
-              : 'text-neutral-400 hover:text-white'
-          }`}
-        >
-          <UserCheck className="w-3.5 h-3.5 text-neutral-300" />
-          <span>Auditoría de Perfil / Cuenta</span>
-        </button>
+      <div className="wrap pt-8 lg:pt-10">
+        {activeAuditMode === 'video' ? (
+          <VideoInspector />
+        ) : (
+          <div className="space-y-10">
+            <StrategyAuditForm isLoading={isLoading} error={error} onSubmit={handleAudit} />
+            {report && (
+              <>
+                <StrategyAuditReportView report={report} />
+                <FeedbackPrompt feature="auditoria" />
+              </>
+            )}
+          </div>
+        )}
       </div>
-
-      {activeAuditMode === 'video' ? (
-        <VideoInspector />
-      ) : (
-        <>
-          <StrategyAuditForm isLoading={isLoading} error={error} onSubmit={handleAudit} />
-          {report && (
-            <>
-              <StrategyAuditReportView report={report} />
-              <FeedbackPrompt feature="auditoria" />
-            </>
-          )}
-        </>
-      )}
     </div>
   );
 }

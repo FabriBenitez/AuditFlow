@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from '@/components/Header';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
@@ -26,6 +26,11 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isCmdKOpen, setIsCmdKOpen] = useState(false);
+
+  // Cada pantalla nueva se abre desde arriba.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeTab, currentPillarsPlan]);
 
   const handleGeneratePillars = async (input: ProductInput) => {
     setIsLoading(true);
@@ -63,33 +68,33 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--background)] text-[var(--foreground)] flex flex-col font-sans">
-      <Header activeTab={activeTab} setActiveTab={setActiveTab} />
+    <div className="flex min-h-[100dvh] flex-col">
+      <Header activeTab={activeTab} setActiveTab={setActiveTab} onOpenActions={() => setIsCmdKOpen(true)} />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28">
+      <main className="flex-1 pb-28 md:pb-20">
         {errorMessage && (
-          <div className="mb-4 p-3.5 bg-[#FFF0F0] border-2 border-[#FFC9CA] rounded-2xl text-[#C8282D] text-sm font-bold flex items-center justify-between shadow-sm">
-            <span>Aviso: {errorMessage} (revisá tu conexión o clave de API)</span>
-            <button onClick={() => setErrorMessage(null)} className="font-black ml-2 hover:opacity-70 px-1">×</button>
+          <div role="alert" className="flex items-center justify-between gap-4 bg-brick-100 px-4 py-3 font-medium text-brick-700 sm:px-6 lg:px-10">
+            <span>{errorMessage} Revisá tu conexión y probá de nuevo.</span>
+            <button type="button" onClick={() => setErrorMessage(null)} className="min-h-[44px] shrink-0 px-2 font-semibold underline underline-offset-4">
+              Cerrar
+            </button>
           </div>
         )}
 
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
           >
-            {/* PESTAÑA 0: RADAR VIRAL EN VIVO & RECOMENDACIONES DIRECTAS */}
             {activeTab === 'radar' && (
               <ViralRadarFeed />
             )}
 
-            {/* PESTAÑA 1: STUDIO ENGINE 2.0 */}
             {activeTab === 'studio' && (
-              <div className="space-y-6">
+              <>
                 {currentPillarsPlan ? (
                   <FourPillarsView
                     plan={currentPillarsPlan}
@@ -97,11 +102,13 @@ export default function HomePage() {
                     onSaveToTracker={trackerEnabled ? () => setActiveTab('tracker') : undefined}
                   />
                 ) : currentKit ? (
-                  <ShootingKitView
-                    kit={currentKit}
-                    onSaveToTracker={trackerEnabled ? () => setActiveTab('tracker') : undefined}
-                    onNewProduct={() => setCurrentKit(null)}
-                  />
+                  <div className="wrap pt-8">
+                    <ShootingKitView
+                      kit={currentKit}
+                      onSaveToTracker={trackerEnabled ? () => setActiveTab('tracker') : undefined}
+                      onNewProduct={() => setCurrentKit(null)}
+                    />
+                  </div>
                 ) : (
                   <ProductForm 
                     onSubmitPillars={handleGeneratePillars} 
@@ -109,34 +116,36 @@ export default function HomePage() {
                     onNavigateToArchetypes={isTabEnabled('profile') ? () => setActiveTab('profile') : undefined}
                   />
                 )}
-              </div>
+              </>
             )}
 
-            {/* PESTAÑA 2: AUDIT ENGINE (CQS SCORE 0-100) */}
             {activeTab === 'audit' && (
               <AuditScreen />
             )}
 
-            {/* PESTAÑA 3: ARQUETIPOS DE MARCA & BENCHMARKING */}
             {activeTab === 'profile' && (
-              <ArchetypeScreen onSelectArchetype={() => {}} />
+              <div className="wrap pt-8">
+                <ArchetypeScreen onSelectArchetype={() => {}} />
+              </div>
             )}
 
-            {/* PESTAÑA 4: CONTENT TRACKER */}
             {activeTab === 'tracker' && (
-              <TrackerScreen
-                onGoToStudio={() => {
-                  setCurrentKit(null);
-                  setCurrentPillarsPlan(null);
-                  setActiveTab('studio');
-                }}
-                onSelectKit={handleSelectKitFromTracker}
-              />
+              <div className="wrap pt-8">
+                <TrackerScreen
+                  onGoToStudio={() => {
+                    setCurrentKit(null);
+                    setCurrentPillarsPlan(null);
+                    setActiveTab('studio');
+                  }}
+                  onSelectKit={handleSelectKitFromTracker}
+                />
+              </div>
             )}
 
-            {/* PESTAÑA 5: BLUEPRINT TÉCNICO */}
             {activeTab === 'doc' && (
-              <BlueprintDocView />
+              <div className="wrap pt-8">
+                <BlueprintDocView />
+              </div>
             )}
           </motion.div>
         </AnimatePresence>
