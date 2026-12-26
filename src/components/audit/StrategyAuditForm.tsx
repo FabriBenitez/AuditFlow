@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { StrategyAuditInput } from '@/types/strategyAudit';
 
 const REGIONS = [
@@ -58,11 +58,19 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
   const [competitors, setCompetitors] = useState('');
   const [exclusions, setExclusions] = useState('');
 
+  const igInputRef = useRef<HTMLInputElement>(null);
+  const [showMissing, setShowMissing] = useState(false);
+
   const canSubmit = Boolean(igUsername.trim() || ttUsername.trim() || description.trim());
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit || isLoading) return;
+    if (isLoading) return;
+    if (!canSubmit) {
+      setShowMissing(true);
+      igInputRef.current?.focus();
+      return;
+    }
     onSubmit({
       igUsername: igUsername.trim(),
       ttUsername: ttUsername.trim(),
@@ -80,7 +88,13 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Instagram">
           <input
+            ref={igInputRef}
             className={FIELD}
+            name="instagram"
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={showMissing && !canSubmit}
+            aria-describedby={showMissing && !canSubmit ? 'auditoria-falta' : undefined}
             value={igUsername}
             onChange={(e) => setIgUsername(e.target.value)}
             placeholder="@tuusuario"
@@ -91,6 +105,9 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
         <Field label="TikTok">
           <input
             className={FIELD}
+            name="tiktok"
+            autoComplete="off"
+            spellCheck={false}
             value={ttUsername}
             onChange={(e) => setTtUsername(e.target.value)}
             placeholder="@tuusuario"
@@ -99,6 +116,10 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
           />
         </Field>
       </div>
+
+      {showMissing && !canSubmit && (
+        <p id="auditoria-falta" role="alert" className="field-error !mt-2">Escribí tu usuario de Instagram o de TikTok, o contanos de tu negocio acá abajo.</p>
+      )}
 
       <Field
         label="Tu negocio (opcional)"
@@ -112,55 +133,66 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
         />
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-3">
-        <Field label="Nicho (opcional)">
-          <input
-            className={FIELD}
-            value={niche}
-            onChange={(e) => setNiche(e.target.value)}
-            placeholder="Velas artesanales"
-            maxLength={200}
-          />
-        </Field>
-        <Field label="País">
-          <select className={FIELD} value={region} onChange={(e) => setRegion(e.target.value)}>
-            {REGIONS.map(([code, name]) => (
-              <option key={code} value={code}>{name}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Idioma">
-          <select className={FIELD} value={language} onChange={(e) => setLanguage(e.target.value)}>
-            {LANGUAGES.map(([code, name]) => (
-              <option key={code} value={code}>{name}</option>
-            ))}
-          </select>
-        </Field>
-      </div>
+      <details className="group border-t border-plum-900/10 pt-4">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block font-semibold">Afinar la auditoría (opcional)</span>
+            <span className="block text-[15px] text-plum-600">Nicho, país, competidores y temas que no querés ver</span>
+          </span>
+          <ChevronDown className="h-5 w-5 shrink-0 transition-transform duration-200 group-open:rotate-180" />
+        </summary>
+        <div className="space-y-6 pt-5">
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field label="Nicho">
+              <input
+                className={FIELD}
+                value={niche}
+                onChange={(e) => setNiche(e.target.value)}
+                placeholder="Velas artesanales"
+                maxLength={200}
+              />
+            </Field>
+            <Field label="País">
+              <select className={FIELD} value={region} onChange={(e) => setRegion(e.target.value)}>
+                {REGIONS.map(([code, name]) => (
+                  <option key={code} value={code}>{name}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Idioma">
+              <select className={FIELD} value={language} onChange={(e) => setLanguage(e.target.value)}>
+                {LANGUAGES.map(([code, name]) => (
+                  <option key={code} value={code}>{name}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Competidores (opcional)" hint="Hasta 5, separados por coma. Usuario o link.">
-          <textarea
-            className={`${FIELD} min-h-[72px]`}
-            value={competitors}
-            onChange={(e) => setCompetitors(e.target.value)}
-            placeholder="@competidor1, tiktok.com/@competidor2"
-            autoCapitalize="none"
-          />
-        </Field>
-        <Field label="Exclusiones (opcional)" hint="Temas, formatos o juegos que no querés ver, separados por coma.">
-          <textarea
-            className={`${FIELD} min-h-[72px]`}
-            value={exclusions}
-            onChange={(e) => setExclusions(e.target.value)}
-            placeholder="Minecraft, bailes, política"
-          />
-        </Field>
-      </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="Competidores" hint="Hasta 5, separados por coma. Usuario o link.">
+              <textarea
+                className={`${FIELD} min-h-[72px]`}
+                value={competitors}
+                onChange={(e) => setCompetitors(e.target.value)}
+                placeholder="@competidor1, tiktok.com/@competidor2"
+                autoCapitalize="none"
+              />
+            </Field>
+            <Field label="Exclusiones" hint="Temas, formatos o juegos que no querés ver, separados por coma.">
+              <textarea
+                className={`${FIELD} min-h-[72px]`}
+                value={exclusions}
+                onChange={(e) => setExclusions(e.target.value)}
+                placeholder="Minecraft, bailes, política"
+              />
+            </Field>
+          </div>
+        </div>
+      </details>
 
       {error && <p role="alert" className="notice-error">{error}</p>}
 
-      <button type="submit" disabled={!canSubmit || isLoading} className="btn-primary btn-press w-full sm:w-auto">
+      <button type="submit" disabled={isLoading} className="btn-primary btn-press w-full sm:w-auto">
         {isLoading ? 'Auditando, puede tardar hasta un minuto…' : 'Auditar mi perfil'}
         {!isLoading && <ArrowRight className="h-4 w-4" />}
       </button>

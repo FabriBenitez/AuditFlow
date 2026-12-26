@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { useSessionState } from '@/lib/hooks/useSessionState';
 import { ResolvedVideo, VideoCreativeAudit } from '@/types';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
 import { VideoPlayer } from '@/components/ui/VideoPlayer';
@@ -20,15 +21,17 @@ export function VideoInspector() {
   const [videoUrl, setVideoUrl] = useState('');
   const [isResolving, setIsResolving] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
-  const [resolvedVideo, setResolvedVideo] = useState<ResolvedVideo | null>(null);
-  const [audit, setAudit] = useState<VideoCreativeAudit | null>(null);
+  const [resolvedVideo, setResolvedVideo] = useSessionState<ResolvedVideo>('pegala_auditoria_video');
+  const [audit, setAudit] = useSessionState<VideoCreativeAudit>('pegala_auditoria_resultado');
   const [error, setError] = useState<string | null>(null);
+  const urlInputRef = useRef<HTMLInputElement>(null);
 
   // Handle URL Resolve
   const handleResolve = async (urlToResolve?: string) => {
     const targetUrl = (urlToResolve || videoUrl).trim();
     if (!targetUrl) {
-      setError('Pegá un enlace de TikTok o Instagram Reel.');
+      setError('Pegá el link de un TikTok o de un Reel de Instagram.');
+      urlInputRef.current?.focus();
       return;
     }
 
@@ -86,18 +89,26 @@ export function VideoInspector() {
             e.preventDefault();
             handleResolve();
           }}
-          className="flex flex-col gap-2 rounded-2xl border border-plum-900/10 bg-cream-50 p-2 sm:flex-row"
+          className="flex flex-col gap-2 rounded-2xl border border-plum-900/10 bg-cream-50 p-2 focus-within:border-fir-600 focus-within:ring-2 focus-within:ring-fir-600/25 sm:flex-row"
         >
           <input
+            ref={urlInputRef}
             type="text"
+            name="link"
             inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="go"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'auditoria-video-error' : undefined}
             value={videoUrl}
             onChange={(e) => setVideoUrl(e.target.value)}
             placeholder="Link del TikTok o Reel"
             aria-label="Link del video"
             className="h-12 w-full min-w-0 shrink-0 bg-transparent sm:w-auto sm:flex-1 sm:shrink px-4 text-[17px] placeholder:text-plum-500 focus:outline-none"
           />
-          <button type="submit" disabled={isResolving || !videoUrl.trim()} className="btn-primary btn-press h-12 shrink-0">
+          <button type="submit" disabled={isResolving} className="btn-primary btn-press h-12 shrink-0">
             {isResolving ? 'Cargando…' : 'Cargar video'}
           </button>
         </form>
@@ -117,22 +128,28 @@ export function VideoInspector() {
             </button>
           ))}
         </div>
-        {error && <p role="alert" className="notice-error mt-3">{error}</p>}
+        {error && <p id="auditoria-video-error" role="alert" className="notice-error mt-3">{error}</p>}
       </div>
 
       {!resolvedVideo && (
-        <div className="grid overflow-hidden rounded-2xl sm:grid-cols-3">
-          {[
-            ['El gancho', 'Qué pasa en los primeros 3 segundos y cómo mejorarlo.', 'bg-fir-700 text-cream-50'],
-            ['La producción', 'Ritmo de cortes, audio, luz y llamado a la acción, con puntaje.', 'bg-plum-900 text-cream-50'],
-            ['Tu versión', 'Un guion paso a paso para grabarlo con lo que vendés.', 'bg-fir-200 text-fir-900']
-          ].map(([title, text, tone]) => (
-            <div key={title} className={`p-6 lg:min-h-[180px] lg:p-8 ${tone}`}>
-              <h2 className="text-2xl font-bold">{title}</h2>
-              <p className="mt-2 max-w-[34ch] opacity-90">{text}</p>
-            </div>
-          ))}
-        </div>
+        <section aria-labelledby="que-revisa">
+          <h2 id="que-revisa" className="text-2xl font-bold">Qué miramos, segundo a segundo</h2>
+          {/* Una línea de tiempo: cada tramo del video y lo que se revisa ahí */}
+          <ol className="mt-5 grid gap-1 sm:grid-cols-[1fr_2fr_1fr]">
+            {[
+              ['0 a 3 segundos', 'El gancho', 'Qué se ve y qué se dice antes de que la persona siga de largo.', 'bg-fir-700 text-cream-50 rounded-t-2xl sm:rounded-tr-none sm:rounded-l-2xl'],
+              ['El medio', 'Ritmo, audio y luz', 'Cada cuánto corta, si se entiende sin esfuerzo y cómo está iluminado. Cada punto lleva su puntaje.', 'bg-plum-900 text-cream-50'],
+              ['El final', 'El llamado', 'Qué le pide a quien miró hasta ahí.', 'bg-plum-200 text-plum-900 rounded-b-2xl sm:rounded-bl-none sm:rounded-r-2xl']
+            ].map(([when, title, text, tone]) => (
+              <li key={title} className={`flex flex-col p-6 lg:min-h-[210px] lg:p-7 ${tone}`}>
+                <span className="text-[15px] opacity-85">{when}</span>
+                <h3 className="mt-1 text-[22px] font-bold leading-tight">{title}</h3>
+                <p className="mt-2 max-w-[44ch] text-[15px] opacity-90">{text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-5 max-w-[62ch] text-lg">Después te armamos tu versión: un guion paso a paso para grabarlo con lo que vendés.</p>
+        </section>
       )}
 
       {resolvedVideo && (

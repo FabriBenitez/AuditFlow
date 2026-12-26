@@ -10,6 +10,10 @@ export default function InvitacionPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!code.trim()) {
+      setError('Escribí el código que te pasamos.');
+      return;
+    }
     setError(null);
     setIsLoading(true);
     try {
@@ -54,12 +58,15 @@ export default function InvitacionPage() {
             type="text"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            autoFocus
+            name="codigo"
+            spellCheck={false}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'codigo-error' : undefined}
             autoComplete="off"
             className="field uppercase"
           />
-          {error && <p role="alert" className="notice-error mt-3">{error}</p>}
-          <button type="submit" disabled={isLoading || !code.trim()} className="btn-primary btn-press mt-4 w-full">
+          {error && <p id="codigo-error" role="alert" className="notice-error mt-3">{error}</p>}
+          <button type="submit" disabled={isLoading} className="btn-primary btn-press mt-4 w-full">
             {isLoading ? 'Validando…' : 'Entrar'}
           </button>
         </form>

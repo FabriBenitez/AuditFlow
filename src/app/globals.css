@@ -8,6 +8,11 @@
     color: theme('colors.plum.900');
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
+    color-scheme: light;
+    accent-color: theme('colors.fir.700');
+    caret-color: theme('colors.fir.600');
+    scrollbar-color: theme('colors.plum.300') transparent;
+    -webkit-tap-highlight-color: rgb(43 28 51 / 0.12);
   }
 
   body {
@@ -29,6 +34,26 @@
     font-size: 16px;
   }
 
+  a, button, summary, select {
+    touch-action: manipulation;
+  }
+
+  /* Flecha propia: la del navegador queda pegada al borde y cambia en cada sistema */
+  select.field, select.select-plain {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236F577C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+  }
+  select.select-plain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EEE2CB' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  select option {
+    background-color: theme('colors.cream.50');
+    color: theme('colors.plum.900');
+  }
+
   :focus-visible {
     outline: 2.5px solid theme('colors.fir.600');
     outline-offset: 2px;
@@ -46,7 +71,7 @@
 
   /* Botones */
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-plum-900 text-cream-50 hover:bg-plum-700;
@@ -66,10 +91,19 @@
 
   /* Formularios */
   .field {
-    @apply w-full rounded-[10px] border border-plum-900/20 bg-cream-50 px-4 py-3 text-plum-900 placeholder:text-plum-500/80 transition-colors hover:border-plum-900/40 focus:border-fir-600 focus:outline-none focus:ring-2 focus:ring-fir-600/25;
+    @apply w-full rounded-[10px] border border-plum-900/20 bg-cream-50 px-4 py-3 text-plum-900 placeholder:text-plum-500 transition-colors hover:border-plum-900/40 focus:border-fir-600 focus:outline-none focus:ring-2 focus:ring-fir-600/25;
   }
   .label {
     @apply mb-1.5 block text-[15px] font-semibold text-plum-900;
+  }
+  :where(select).field {
+    padding-right: 2.5rem;
+  }
+  .field[aria-invalid='true'] {
+    @apply border-brick-700;
+  }
+  .field-error {
+    @apply mt-1.5 text-[15px] font-medium text-brick-700;
   }
   .hint {
     @apply mt-1.5 block text-sm text-plum-600;
@@ -119,17 +153,47 @@
   }
 }
 
-.btn-press {
-  touch-action: manipulation;
-  transition: transform 120ms ease-out, background-color 150ms, border-color 150ms, color 150ms;
+/* Todo lo que se aprieta responde al toque */
+.btn, .btn-press, .btn-primary, .btn-cream, .btn-outline, .btn-done {
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
-.btn-press:active {
+:is(.btn, .btn-press, .btn-primary, .btn-cream, .btn-outline, .btn-done):active:not(:disabled) {
   transform: scale(0.98);
+}
+
+/* Fila de videos: en celular se pasa con el dedo; con mouse muestra una barra fina si sigue */
+.shelf {
+  scrollbar-width: none;
+}
+@media (pointer: fine) {
+  .shelf {
+    scrollbar-width: thin;
+  }
+}
+
+/* El único movimiento propio de la portada: el mate del cuadro "¿Aguanta la caída?" cae una vez */
+.mate-cae {
+  animation: mate-cae 900ms 350ms both;
+}
+.mate-yerba {
+  animation: mate-yerba 260ms 820ms ease-out both;
+}
+@keyframes mate-cae {
+  0% { transform: translateY(-300px); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
+  50% { transform: translateY(22px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  72% { transform: translateY(-14px); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  100% { transform: translateY(0); }
+}
+@keyframes mate-yerba {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .mate-cae, .mate-yerba {
+    animation: none;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

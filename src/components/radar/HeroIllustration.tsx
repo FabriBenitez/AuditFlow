@@ -79,10 +79,12 @@ export function HeroIllustration() {
           <path d="M150 104 V140" />
         </g>
         <ellipse cx="92" cy="284" rx="40" ry="7" fill="#143526" />
-        <g transform="translate(84 212) rotate(-28) scale(0.84)">
-          <Mate body="#EEE2CB" shade="#D4C09A" light="#FBF7EE" metal="#FBF7EE" metalDark="#BCA478" />
+        <g className="mate-cae">
+          <g transform="translate(84 212) rotate(-28) scale(0.84)">
+            <Mate body="#EEE2CB" shade="#D4C09A" light="#FBF7EE" metal="#FBF7EE" metalDark="#BCA478" />
+          </g>
         </g>
-        <g fill="#79A58D">
+        <g fill="#79A58D" className="mate-yerba">
           <circle cx="36" cy="188" r="5" />
           <circle cx="24" cy="208" r="3.5" />
           <circle cx="50" cy="168" r="3.5" />

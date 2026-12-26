@@ -17,7 +17,7 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
   const isOutlier = Boolean(video.outlierRatio && video.outlierRatio >= 4);
 
   return (
-    <article className="panel flex flex-col overflow-hidden">
+    <article className="panel flex w-full flex-col overflow-hidden">
       {isPlaying ? (
         <div className="bg-plum-950">
           <div className="aspect-[9/16] w-full">
@@ -41,19 +41,19 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
         <button type="button" onClick={onTogglePlay} aria-label={`Reproducir: ${video.title}`} className="group relative block aspect-[4/5] w-full overflow-hidden bg-plum-800 text-left">
           <VideoCover src={video.coverUrl} platform={video.platform} />
           <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-plum-950/90 to-transparent" />
-          <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-cream-50 px-2 py-1 text-[13px] font-semibold text-plum-900">
-            <PlatformIcon platform={video.platform} className="h-3.5 w-3.5" />
-            {PLATFORM_NAME[video.platform]}
-          </span>
           <span className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-cream-50">
             <span className="min-w-0">
               <span className="flex items-center gap-3 text-[15px] font-semibold tabular-nums">
-                <span className="flex items-center gap-1.5"><Eye className="h-4 w-4" aria-label="Vistas" /> {video.viewsCount}</span>
+                <span className="flex items-center gap-1.5"><Eye className="h-4 w-4" aria-label="Vistas" role="img" /> {video.viewsCount}</span>
                 {video.likesCount && (
-                  <span className="flex items-center gap-1.5"><Heart className="h-4 w-4" aria-label="Me gusta" /> {video.likesCount}</span>
+                  <span className="flex items-center gap-1.5"><Heart className="h-4 w-4" aria-label="Me gusta" role="img" /> {video.likesCount}</span>
                 )}
               </span>
-              <span className="mt-0.5 block truncate text-sm text-cream-100/85">{video.creator}</span>
+              <span className="mt-1 flex items-center gap-1.5 text-sm text-cream-100/90">
+                <PlatformIcon platform={video.platform} className="h-3.5 w-3.5 shrink-0" />
+                <span className="sr-only">{PLATFORM_NAME[video.platform]}</span>
+                <span className="truncate">{video.creator}</span>
+              </span>
             </span>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cream-100 text-plum-900 transition-transform group-hover:scale-105">
               <Play className="h-[18px] w-[18px] translate-x-px fill-current" />
@@ -69,8 +69,8 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
             {video.matchesClientSize && <span className="tag bg-fir-100 text-fir-800">Cuenta como la tuya</span>}
           </div>
         )}
-        <h4 className="line-clamp-3 break-words text-[17px] font-semibold leading-snug">{video.title}</h4>
-        <p className="line-clamp-4 text-[15px] leading-normal text-plum-600">{video.whyItWorked}</p>
+        <h3 className="line-clamp-2 break-words text-[17px] font-semibold leading-snug">{video.title}</h3>
+        <p className="line-clamp-3 text-[15px] leading-normal text-plum-600">{video.whyItWorked}</p>
         <p className="mt-auto text-sm text-plum-600">
           Potencial para replicar: <strong className="tabular-nums text-plum-900">{video.viralScore}/100</strong>
         </p>

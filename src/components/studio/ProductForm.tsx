@@ -45,10 +45,13 @@ function FormSection({ title, hint, children }: { title: string; hint?: string; 
 interface ProductFormProps {
   onSubmitPillars: (data: ProductInput) => void;
   isLoading: boolean;
+  errorMessage?: string | null;
+  isActive: boolean;
+  onOpenLastPlan?: () => void;
   onNavigateToArchetypes?: () => void;
 }
 
-export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes }: ProductFormProps) {
+export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive, onOpenLastPlan, onNavigateToArchetypes }: ProductFormProps) {
   // Studio Modes: 'pillars' | 'idea_lab' | 'micro_clips'
   const [studioSubTab, setStudioSubTab] = useState<'pillars' | 'idea_lab' | 'micro_clips'>('pillars');
 
@@ -56,11 +59,10 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
   const [activeArchetype, setActiveArchetype] = useState<CreatorArchetypeId>('creator_founder');
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('auditflow_archetype');
-      if (saved) setActiveArchetype(saved as CreatorArchetypeId);
-    }
-  }, []);
+    if (!isActive) return;
+    const saved = localStorage.getItem('auditflow_archetype');
+    if (saved) setActiveArchetype(saved as CreatorArchetypeId);
+  }, [isActive]);
 
   // Form Fields for 4 Pillars
   const [offerType, setOfferType] = useState<ProductType>('physical');
@@ -83,6 +85,8 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
   const [transformationPromise, setTransformationPromise] = useState('');
   const [deliveryFormat, setDeliveryFormat] = useState('Llamada 1 a 1');
 
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const [nameMissing, setNameMissing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Nicho detectado en tiempo real según el texto que escribe el usuario
@@ -147,7 +151,11 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setNameMissing(true);
+      nameInputRef.current?.focus();
+      return;
+    }
 
     onSubmitPillars({
       name,
@@ -175,6 +183,7 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
   const archetypeDef = CREATOR_ARCHETYPES.find(a => a.id === activeArchetype) || CREATOR_ARCHETYPES[0];
 
   const isPhysical = offerType === 'physical';
+  const showNameError = nameMissing && !name.trim();
 
   const imageField = (label: string, help: string) => (
     <div>
@@ -225,8 +234,14 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
         {studioSubTab === 'micro_clips' && <MicroClipsVaultView productName={name || undefined} />}
 
         {studioSubTab === 'pillars' && (
-          <form onSubmit={handleSubmit} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
+          <form onSubmit={handleSubmit} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
             <div>
+              {onOpenLastPlan && (
+                <p className="notice mb-5 flex flex-wrap items-center justify-between gap-x-4">
+                  Tu último plan sigue guardado.
+                  <button type="button" onClick={onOpenLastPlan} className="link min-h-[44px]">Volver a verlo</button>
+                </p>
+              )}
               <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-1">
                 <span className="text-plum-600">Completar con un ejemplo</span>
                 {([
@@ -260,19 +275,25 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                 <div>
                   <label htmlFor="plan-nombre" className="label">Nombre de tu {isPhysical ? 'producto' : 'servicio o marca'}</label>
                   <input
+                    ref={nameInputRef}
                     id="plan-nombre"
+                    name="nombre"
                     type="text"
-                    required
+                    autoComplete="off"
+                    aria-required="true"
+                    aria-invalid={showNameError}
+                    aria-describedby={showNameError ? 'plan-nombre-error' : undefined}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={isPhysical ? 'Velas de soja aromáticas' : 'Estudio jurídico para pymes'}
                     className="field"
                   />
+                  {showNameError && <p id="plan-nombre-error" className="field-error">Escribí el nombre de lo que vendés para armar el plan.</p>}
                 </div>
                 <div>
                   <label htmlFor="plan-detalles" className="label">Detalles (opcional)</label>
                   <textarea
-                    id="plan-detalles"
+                    id="plan-detalles" name="detalles"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Materiales, precio, beneficios o lo que lo hace único"
@@ -291,7 +312,7 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                   <div>
                     <label htmlFor="plan-categoria" className="label">Categoría</label>
                     <select
-                      id="plan-categoria"
+                      id="plan-categoria" name="categoria"
                       value={digitalCategory}
                       onChange={(e) => setDigitalCategory(e.target.value as DigitalServiceCategory)}
                       className="field"
@@ -324,7 +345,7 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                   {digitalInputMethod === 'url' && (
                     <div>
                       <label htmlFor="plan-web" className="label">Dirección de tu página</label>
-                      <input id="plan-web" type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://tuempresa.com" className="field" />
+                      <input id="plan-web" name="web" type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://tuempresa.com" className="field" />
                     </div>
                   )}
                   {digitalInputMethod === 'screenshot' &&
@@ -333,15 +354,15 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                     <>
                       <div>
                         <label htmlFor="plan-publico" className="label">¿A quién ayudás?</label>
-                        <input id="plan-publico" type="text" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)} placeholder="Dueños de cafeterías" className="field" />
+                        <input id="plan-publico" name="publico" type="text" value={targetAudience} onChange={(e) => setTargetAudience(e.target.value)} placeholder="Dueños de cafeterías" className="field" />
                       </div>
                       <div>
                         <label htmlFor="plan-problema" className="label">¿Qué problema les resolvés?</label>
-                        <input id="plan-problema" type="text" value={painPointSolved} onChange={(e) => setPainPointSolved(e.target.value)} placeholder="Pierden 3 horas por día facturando a mano" className="field" />
+                        <input id="plan-problema" name="problema" type="text" value={painPointSolved} onChange={(e) => setPainPointSolved(e.target.value)} placeholder="Pierden 3 horas por día facturando a mano" className="field" />
                       </div>
                       <div>
                         <label htmlFor="plan-promesa" className="label">¿Qué consiguen con vos?</label>
-                        <input id="plan-promesa" type="text" value={transformationPromise} onChange={(e) => setTransformationPromise(e.target.value)} placeholder="Ahorran 10 horas por semana" className="field" />
+                        <input id="plan-promesa" name="promesa" type="text" value={transformationPromise} onChange={(e) => setTransformationPromise(e.target.value)} placeholder="Ahorran 10 horas por semana" className="field" />
                       </div>
                     </>
                   )}
@@ -363,12 +384,14 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                 <div>
                   <label htmlFor="plan-cuenta" className="label">Cuenta de referencia</label>
                   <input
-                    id="plan-cuenta"
+                    id="plan-cuenta" name="cuenta"
                     type="text"
                     value={competitorProfile}
                     onChange={(e) => setCompetitorProfile(e.target.value)}
                     placeholder="@luna_velas"
                     autoCapitalize="none"
+                    autoComplete="off"
+                    spellCheck={false}
                     className="field"
                   />
                   <span className="hint">Adaptamos el tono y los ganchos al estilo de esa cuenta.</span>
@@ -376,7 +399,7 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                 <div>
                   <label htmlFor="plan-video" className="label">Video de referencia</label>
                   <input
-                    id="plan-video"
+                    id="plan-video" name="video"
                     type="url"
                     value={referenceVideoUrl}
                     onChange={(e) => setReferenceVideoUrl(e.target.value)}
@@ -420,12 +443,15 @@ export function ProductForm({ onSubmitPillars, isLoading, onNavigateToArchetypes
                 ))}
               </ul>
               <div className="p-6">
-                <button type="submit" disabled={isLoading || !name.trim()} className="btn-cream btn-press w-full">
+                {errorMessage && !isLoading && (
+                  <p role="alert" className="notice-error mb-4">{errorMessage} Tus datos siguen acá: probá de nuevo.</p>
+                )}
+                <button type="submit" disabled={isLoading} className="btn-cream btn-press w-full">
                   {isLoading ? 'Armando tu plan…' : 'Crear mi plan'}
                   {!isLoading && <ArrowRight className="h-4 w-4" />}
                 </button>
                 <p className="mt-3 text-sm text-plum-300" aria-live="polite">
-                  {isLoading ? 'Puede tardar hasta un minuto.' : name.trim() ? 'Recibís 4 guiones listos para grabar.' : 'Escribí el nombre de lo que vendés para empezar.'}
+                  {isLoading ? 'Puede tardar hasta un minuto.' : 'Recibís 4 guiones listos para grabar.'}
                 </p>
               </div>
             </aside>

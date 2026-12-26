@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { CheckSquare, ClipboardCheck, Compass, LayoutGrid, Search } from 'lucide-react';
+import { NavLink } from '@/components/NavLink';
 import { AppTab, isTabEnabled } from '@/lib/features';
 
 interface MobileBottomNavProps {
@@ -27,11 +28,11 @@ export function MobileBottomNav({ activeTab, setActiveTab }: MobileBottomNavProp
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
         return (
-          <button
+          <NavLink
             key={tab.id}
-            type="button"
+            tab={tab.id}
+            onNavigate={setActiveTab}
             aria-current={isActive ? 'page' : undefined}
-            onClick={() => setActiveTab(tab.id)}
             className={`flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold ${
               isActive ? 'text-plum-900' : 'text-plum-500'
             }`}
@@ -40,7 +41,7 @@ export function MobileBottomNav({ activeTab, setActiveTab }: MobileBottomNavProp
               <Icon className="h-[18px] w-[18px]" />
             </span>
             {tab.label}
-          </button>
+          </NavLink>
         );
       })}
     </nav>

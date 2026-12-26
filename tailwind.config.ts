@@ -48,6 +48,8 @@ const config: Config = {
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/lib/**/*.{js,ts,jsx,tsx}",
   ],
+  // En pantallas táctiles el hover queda pegado después de tocar: solo se usa con mouse.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

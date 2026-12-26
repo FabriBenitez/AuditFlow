@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { RawIdeaInput, RefinedIdeaKit, EmotionalVibe, EmotionalVibeOption } from '@/types';
 import { CopyButton } from '@/components/ui/CopyButton';
 
@@ -53,10 +53,15 @@ export function IdeaLabView() {
   const [isLoading, setIsLoading] = useState(false);
   const [refinedKit, setRefinedKit] = useState<RefinedIdeaKit | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const ideaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rawIdea.trim()) return;
+    if (!rawIdea.trim()) {
+      setError('Contanos tu idea primero, aunque sea en una frase.');
+      ideaRef.current?.focus();
+      return;
+    }
 
     setIsLoading(true);
     setError(null);
@@ -94,7 +99,11 @@ export function IdeaLabView() {
           <label htmlFor="idea" className="block font-display text-2xl font-bold">Contanos tu idea como te salga</label>
           <p className="mt-1 text-plum-600">Sin preocuparte por el orden. La convertimos en un guion con planos y luz.</p>
           <textarea
+            ref={ideaRef}
             id="idea"
+            name="idea"
+            aria-invalid={Boolean(error) && !rawIdea.trim()}
+            aria-describedby={error ? 'idea-error' : undefined}
             value={rawIdea}
             onChange={(e) => setRawIdea(e.target.value)}
             placeholder="Quiero contar que comprar zapatillas caras sin saber cómo pisás es tirar la plata, pero que sea divertido."
@@ -119,8 +128,8 @@ export function IdeaLabView() {
               </button>
             ))}
           </div>
-          {error && <p role="alert" className="notice-error mt-4">{error}</p>}
-          <button type="submit" disabled={isLoading || !rawIdea.trim()} className="btn-primary btn-press mt-5 w-full sm:w-auto">
+          {error && <p id="idea-error" role="alert" className="notice-error mt-4">{error}</p>}
+          <button type="submit" disabled={isLoading} className="btn-primary btn-press mt-5 w-full sm:w-auto">
             {isLoading ? 'Armando el guion…' : 'Convertir en guion'}
           </button>
         </div>

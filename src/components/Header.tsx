@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Search } from 'lucide-react';
+import { NavLink } from '@/components/NavLink';
 import { AppTab, isTabEnabled } from '@/lib/features';
 
 interface HeaderProps {
@@ -23,30 +24,31 @@ export function Header({ activeTab, setActiveTab, onOpenActions }: HeaderProps) 
   return (
     <header className="on-plum sticky top-0 z-40 border-b border-cream-100/10 bg-plum-900 text-cream-100">
       <div className="wrap flex h-14 items-center gap-10 lg:h-[68px]">
-        <button
-          type="button"
-          onClick={() => setActiveTab('radar')}
+        <NavLink
+          tab="radar"
+          onNavigate={setActiveTab}
           aria-label="Pegala, ir al inicio"
+          translate="no"
           className="font-display text-[26px] font-bold leading-none tracking-[-0.04em]"
         >
           Pegala
-        </button>
+        </NavLink>
 
         <nav aria-label="Navegación principal" className="hidden h-full items-stretch gap-7 md:flex">
           {NAV_ITEMS.filter((item) => isTabEnabled(item.id)).map((item) => {
             const isActive = activeTab === item.id;
             return (
-              <button
+              <NavLink
                 key={item.id}
-                type="button"
+                tab={item.id}
+                onNavigate={setActiveTab}
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => setActiveTab(item.id)}
-                className={`border-b-[3px] pt-[3px] text-[15px] font-semibold transition-colors ${
+                className={`flex items-center border-b-[3px] pt-[3px] text-[15px] font-semibold transition-colors ${
                   isActive ? 'border-cream-200 text-cream-50' : 'border-transparent text-plum-200 hover:text-cream-50'
                 }`}
               >
                 {item.label}
-              </button>
+              </NavLink>
             );
           })}
         </nav>

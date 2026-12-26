@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
+import { useModalFocus } from '@/lib/hooks/useModalFocus';
 import { CopyButton } from '@/components/ui/CopyButton';
 
 export interface ReplicateTarget {
@@ -30,33 +31,24 @@ interface ReplicatePanelProps {
 
 /** Panel lateral en computadora, hoja inferior en celular. */
 export function ReplicatePanel({ target, productName, script, onProductNameChange, onAdapt, onClose }: ReplicatePanelProps) {
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCloseRef.current();
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-      previous?.focus();
-    };
-  }, []);
+  const panelRef = useRef<HTMLElement>(null);
+  useModalFocus(panelRef, onClose);
+  // En computadora entra desde el costado; en celular sube desde abajo.
+  const [hidden] = useState(() =>
+    window.matchMedia('(min-width: 640px)').matches ? 'translate(100%, 0)' : 'translate(0, 100%)'
+  );
 
   const fullText = script
     ? `GANCHO (0-3s):\n${script.hook}\n\nPASOS CON TU CELULAR:\n${script.steps.join('\n')}\n\nCIERRE (CTA): ${script.cta}`
     : '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end">
+    <div className="fixed inset-0 z-50 flex overflow-hidden items-end sm:items-stretch sm:justify-end">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
+        exit={{ opacity: 0, transition: { duration: 0.15 } }}
+        transition={{ duration: 0.2 }}
         onClick={onClose}
         className="absolute inset-0 bg-plum-950/60"
       />
@@ -64,10 +56,11 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
         role="dialog"
         aria-modal="true"
         aria-labelledby="replicar-titulo"
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 40 }}
-        transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+        ref={panelRef}
+        initial={{ transform: hidden }}
+        animate={{ transform: 'translate(0, 0)' }}
+        exit={{ transform: hidden, transition: { duration: 0.18, ease: [0.32, 0.72, 0, 1] } }}
+        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
         className="relative flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-cream-50 sm:max-h-none sm:w-[520px] sm:rounded-none"
       >
         <header className="flex items-start justify-between gap-4 border-b border-plum-900/10 px-5 py-4 sm:px-8 sm:py-6">
@@ -78,12 +71,12 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
               {target.source && ` (${target.source})`}
             </p>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar" className="btn-outline w-11 shrink-0 px-0">
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="btn-outline w-11 shrink-0 px-0">
             <X className="h-5 w-5" />
           </button>
         </header>
 
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6">
+        <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5 sm:px-8 sm:py-6">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -92,7 +85,7 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
           >
             <label htmlFor="replicar-producto" className="label">Tu producto o servicio</label>
             <div className="flex gap-2">
-              <input id="replicar-producto" type="text" value={productName} onChange={(e) => onProductNameChange(e.target.value)} className="field min-w-0 flex-1" />
+              <input id="replicar-producto" name="producto" autoComplete="off" type="text" value={productName} onChange={(e) => onProductNameChange(e.target.value)} className="field min-w-0 flex-1" />
               <button type="submit" className="btn-outline btn-press shrink-0">Adaptar</button>
             </div>
           </form>

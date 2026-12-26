@@ -4,11 +4,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import NextImage from 'next/image';
 import { AnimatePresence } from 'motion/react';
 import { Camera, ExternalLink, Search, X } from 'lucide-react';
-import { CURATED_VIRAL_BENCHMARKS } from '@/lib/viralRecommendationsData';
-import { PILLARS, PILLAR_BY_ID } from '@/lib/pillars';
-import { ViralRecommendedVideo, ContentPillarType, BusinessArchetype, ViralTrendCategory } from '@/types';
+import { PILLARS } from '@/lib/pillars';
+import { useSessionState } from '@/lib/hooks/useSessionState';
+import { ContentPillarType, ViralTrendCategory } from '@/types';
 import type { LiveTrendingVideo, LiveViralSearchResponse } from '@/lib/liveViralSearch';
 import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
+import { FormatPicker } from './FormatPicker';
 import { HeroIllustration } from './HeroIllustration';
 import { LiveVideoCard } from './LiveVideoCard';
 import { ReplicatePanel, ReplicateScript, ReplicateTarget } from './ReplicatePanel';
@@ -26,15 +27,6 @@ const LOADING_STEPS = [
   'Buscando Reels en Instagram…',
   'Comparando vistas con seguidores…',
   'Ordenando los videos por base…'
-];
-
-const NICHE_FILTERS: { id: BusinessArchetype | 'all'; label: string }[] = [
-  { id: 'all', label: 'Todos los rubros' },
-  { id: 'ecommerce_physical', label: 'Tienda o producto físico' },
-  { id: 'saas_tech_digital', label: 'Producto digital' },
-  { id: 'personal_brand_creator', label: 'Marca personal' },
-  { id: 'local_gastro_retail', label: 'Gastronomía o local' },
-  { id: 'b2b_services_high_ticket', label: 'Servicios profesionales' }
 ];
 
 const TREND_CATEGORY_FILTERS: { id: ViralTrendCategory; label: string }[] = [
@@ -81,13 +73,13 @@ function resizeImageToDataUrl(file: File, maxSide = 1024): Promise<string> {
   });
 }
 
-export function ViralRadarFeed() {
+export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
   // Buscador en vivo
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [loadingStepIdx, setLoadingStepIdx] = useState(0);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [liveResult, setLiveResult] = useState<LiveViralSearchResponse | null>(null);
+  const [liveResult, setLiveResult] = useSessionState<LiveViralSearchResponse>('pegala_busqueda');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   // Cuenta del cliente, para ordenar y adaptar los videos a su perfil
   const [clientHandle, setClientHandle] = useState('');
@@ -106,15 +98,26 @@ export function ViralRadarFeed() {
     }
   }, []);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const queryInputRef = useRef<HTMLInputElement>(null);
 
   // Filtros
   const [selectedPlatform, setSelectedPlatform] = useState<'all' | 'tiktok' | 'instagram' | 'youtube_shorts'>('all');
   const [selectedCategory, setSelectedCategory] = useState<ViralTrendCategory>('all');
   const [selectedPillar, setSelectedPillar] = useState<ContentPillarType | 'all'>('all');
-  const [selectedNiche, setSelectedNiche] = useState<BusinessArchetype | 'all'>('all');
 
   // Reproductor inline
   const [playingVideoId, setPlayingVideoId] = useState<string | null>(null);
+
+  // Al pasar a otra sección, el video que se estaba viendo se corta.
+  useEffect(() => {
+    if (!isActive) setPlayingVideoId(null);
+  }, [isActive]);
+
+  // Después de recargar, el buscador vuelve a mostrar lo que se había buscado.
+  const restoredQuery = liveResult?.query;
+  useEffect(() => {
+    if (restoredQuery) setSearchQuery((current) => current || restoredQuery);
+  }, [restoredQuery]);
 
   // Panel para replicar un video con el producto propio
   const [sheetVideo, setSheetVideo] = useState<ReplicateTarget | null>(null);
@@ -128,8 +131,8 @@ export function ViralRadarFeed() {
       return;
     }
     const timer = setInterval(() => {
-      setLoadingStepIdx((prev) => (prev + 1) % LOADING_STEPS.length);
-    }, 1400);
+      setLoadingStepIdx((prev) => Math.min(prev + 1, LOADING_STEPS.length - 1));
+    }, 2500);
     return () => clearInterval(timer);
   }, [isSearching]);
 
@@ -138,6 +141,7 @@ export function ViralRadarFeed() {
     const photo = photoOverride !== undefined ? photoOverride : (customQuery !== undefined ? null : photoDataUrl);
     if (q.length < 2 && !photo) {
       setSearchError('Escribí al menos 2 letras de tu producto o servicio, o subí una foto.');
+      queryInputRef.current?.focus();
       return;
     }
 
@@ -217,12 +221,6 @@ export function ViralRadarFeed() {
     return true;
   });
 
-  const filteredCuratedVideos: ViralRecommendedVideo[] = CURATED_VIRAL_BENCHMARKS.filter((item) => {
-    if (selectedPillar !== 'all' && item.pillar !== selectedPillar) return false;
-    if (selectedNiche !== 'all' && item.niche !== selectedNiche) return false;
-    return true;
-  });
-
   const togglePlayInline = (videoId: string) => {
     setPlayingVideoId((prev) => (prev === videoId ? null : videoId));
   };
@@ -232,14 +230,14 @@ export function ViralRadarFeed() {
     const keyword = productName.split(' ')[0].toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'INFO';
 
     setGeneratedScript({
-      hook: `"Si estás buscando ${productName}, frená y mirá esto antes de comprar..."`,
+      hook: `“Si estás buscando ${productName}, frená y mirá esto antes de comprar…”`,
       steps: [
-        `0-3s (Gancho visual): Celular a 15cm mostrando ${productName} en movimiento. Decí la frase directo, sin saludar.`,
-        `3-12s (Prueba real): Replicá el ritmo de "${target.title.slice(0, 48)}..." haciendo cortes cada 2 segundos.`,
+        `0-3s (Gancho visual): Celular a 15 cm mostrando ${productName} en movimiento. Decí la frase directo, sin saludar.`,
+        `3-12s (Prueba real): Replicá el ritmo de “${target.title.length > 48 ? `${target.title.slice(0, 48).trimEnd()}…` : target.title}” haciendo cortes cada 2 segundos.`,
         `12-24s (Resultado): Mostrá el beneficio principal con luz natural de ventana.`,
-        `24-30s (Cierre): "Comentá '${keyword}' y te paso precio y detalles por mensaje privado".`
+        `24-30s (Cierre): “Comentá ${keyword} y te paso precio y detalles por mensaje privado”.`
       ],
-      cta: `Comentá "${keyword}" para recibir toda la info al privado.`
+      cta: `Comentá “${keyword}” para recibir toda la info al privado.`
     });
   };
 
@@ -269,7 +267,7 @@ export function ViralRadarFeed() {
                   Encontrá el video que va a vender lo tuyo
                 </h1>
                 <p className="mt-4 max-w-[52ch] text-plum-200 lg:text-lg">
-                  Escribí qué vendés o subí una foto. Te mostramos videos reales de TikTok, Reels y Shorts en las 4 bases, listos para adaptar.
+                  Escribí qué vendés o subí una foto. Te mostramos videos reales que ya funcionaron, listos para adaptar.
                 </p>
               </>
             )}
@@ -281,11 +279,17 @@ export function ViralRadarFeed() {
               }}
               className={`mt-6 ${hasSearch ? 'grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : 'space-y-3'}`}
             >
-              <div className="flex flex-col gap-2 rounded-2xl bg-cream-50 p-2 text-plum-900 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-2 rounded-2xl bg-cream-50 p-2 text-plum-900 focus-within:ring-[3px] focus-within:ring-fir-300 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center">
                   <Search className="ml-3 h-5 w-5 shrink-0 text-plum-500" aria-hidden="true" />
                   <input
+                    ref={queryInputRef}
                     type="text"
+                    name="producto"
+                    autoComplete="off"
+                    enterKeyHint="search"
+                    aria-invalid={Boolean(searchError)}
+                    aria-describedby={searchError ? 'busqueda-error' : undefined}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Velas de soja, clases de yoga…"
@@ -327,7 +331,7 @@ export function ViralRadarFeed() {
                   value={clientPlatform}
                   onChange={(e) => setClientPlatform(e.target.value as 'instagram' | 'tiktok')}
                   aria-label="Red de tu cuenta"
-                  className="min-h-[52px] rounded-l-2xl bg-plum-700 pl-4 pr-2 font-semibold text-cream-100"
+                  className="select-plain min-h-[52px] rounded-l-2xl bg-plum-700 pl-4 pr-9 font-semibold text-cream-100"
                 >
                   <option value="instagram">Instagram</option>
                   <option value="tiktok">TikTok</option>
@@ -341,6 +345,10 @@ export function ViralRadarFeed() {
                   autoCapitalize="none"
                   autoCorrect="off"
                   className="w-full min-w-0 rounded-r-2xl bg-transparent px-4 text-cream-50 placeholder:text-plum-300"
+                  name="cuenta"
+                  autoComplete="off"
+                  spellCheck={false}
+                  enterKeyHint="search"
                 />
               </div>
             </form>
@@ -364,7 +372,7 @@ export function ViralRadarFeed() {
               </>
             )}
 
-            {searchError && <p role="alert" className="notice-error mt-4">{searchError}</p>}
+            {searchError && <p id="busqueda-error" role="alert" className="notice-error mt-4">{searchError}</p>}
           </div>
 
           {!hasSearch && (
@@ -384,11 +392,11 @@ export function ViralRadarFeed() {
               <p className="mt-1 text-plum-600">Consultamos varias redes a la vez. Puede tardar unos segundos.</p>
             </div>
           </div>
-          <div className="mt-8 grid grid-cols-2 gap-5 lg:grid-cols-4" aria-hidden="true">
-            {PILLARS.map((p) => (
-              <div key={p.id} className="animate-pulse">
-                <div className="h-6 w-32 rounded bg-cream-300" />
-                <div className="mt-4 aspect-[4/5] rounded-2xl bg-cream-300" />
+          <div className="mt-8 grid animate-pulse grid-cols-2 gap-4 lg:grid-cols-5" aria-hidden="true">
+            <div className="col-span-2 h-40 rounded-2xl bg-cream-300 lg:col-span-1 lg:h-auto" />
+            {PILLARS.map((p, i) => (
+              <div key={p.id} className={i > 1 ? 'hidden lg:block' : ''}>
+                <div className="aspect-[4/5] rounded-2xl bg-cream-300" />
                 <div className="mt-4 h-4 rounded bg-cream-300" />
                 <div className="mt-2 h-4 w-2/3 rounded bg-cream-300" />
               </div>
@@ -429,7 +437,7 @@ export function ViralRadarFeed() {
 
           {liveResult.searchMode === 'generic' && (
             <p className="notice">
-              Búsqueda simple: para buscar videos de cada una de las 4 bases hace falta configurar SCRAPECREATORS_API_KEY. Por ahora la base de cada video se deduce de su título.
+              Esta búsqueda fue más simple: la base de cada video se dedujo de su título, así que alguno puede no coincidir.
             </p>
           )}
           {liveResult.clientProfile && !liveResult.clientProfile.isLiveVerified && (
@@ -451,11 +459,11 @@ export function ViralRadarFeed() {
                 aria-label="Red"
                 value={selectedPlatform}
                 onChange={(e) => setSelectedPlatform(e.target.value as typeof selectedPlatform)}
-                className="field min-h-[44px] w-full py-2 sm:w-auto"
+                className="field min-h-[44px] w-full py-2 max-sm:bg-[position:right_0.5rem_center] max-sm:pl-3 max-sm:pr-7 max-sm:tracking-tight sm:w-auto"
               >
                 {([['all', 'Todas las redes'], ['tiktok', 'TikTok'], ['instagram', 'Reels'], ['youtube_shorts', 'Shorts']] as const).map(([id, label]) => (
                   <option key={id} value={id}>
-                    {label} ({id === 'all' ? liveResult.videos.length : liveResult.videos.filter((v) => v.platform === id).length})
+                    {id === 'all' ? label : `${label} (${liveResult.videos.filter((v) => v.platform === id).length})`}
                   </option>
                 ))}
               </select>
@@ -463,7 +471,7 @@ export function ViralRadarFeed() {
                 aria-label="Tamaño del viral"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value as ViralTrendCategory)}
-                className="field min-h-[44px] w-full py-2 sm:w-auto"
+                className="field min-h-[44px] w-full py-2 max-sm:bg-[position:right_0.5rem_center] max-sm:pl-3 max-sm:pr-7 max-sm:tracking-tight sm:w-auto"
               >
                 {TREND_CATEGORY_FILTERS.map((c) => (
                   <option key={c.id} value={c.id}>{c.label}</option>
@@ -494,41 +502,37 @@ export function ViralRadarFeed() {
               </button>
             </div>
           ) : (
-            <div className={selectedPillar === 'all' ? 'grid gap-x-5 gap-y-10 lg:grid-cols-4' : ''}>
+            <div className="space-y-10 lg:space-y-6">
               {visiblePillars.map((pillar) => {
                 const videos = filteredLiveVideos.filter((v) => v.pillar === pillar.id);
                 const adaptation = liveResult.pillarAdaptations?.[pillar.id];
-                const isBoard = selectedPillar === 'all';
+                // Si hay más videos de los que entran, el último asoma para que se note que la fila sigue.
+                const cardWidth = videos.length > 4 ? 'xl:w-[calc((100%-4rem)/4.4)]' : 'xl:w-[calc((100%-3rem)/4)]';
                 return (
-                  <section key={pillar.id} aria-labelledby={`base-${pillar.id}`} className={`min-w-0 ${isBoard && adaptation ? 'lg:row-span-2 lg:grid lg:grid-cols-1 lg:grid-rows-subgrid lg:gap-y-0' : ''}`}>
-                    <div className={`rounded-2xl p-5 ${pillar.tone}`}>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <section key={pillar.id} aria-labelledby={`base-${pillar.id}`} className="gap-4 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)]">
+                    {/* Tu video de esta base, al lado de los que ya funcionaron */}
+                    <div className={`flex flex-col gap-6 rounded-2xl p-5 lg:justify-between ${pillar.tone}`}>
+                      <div>
                         <h2 id={`base-${pillar.id}`} className="text-[22px] font-bold leading-tight">{pillar.label}</h2>
-                        <span className="shrink-0 text-[15px] tabular-nums opacity-80">{videos.length === 1 ? '1 video' : `${videos.length} videos`}</span>
+                        <p className="mt-0.5 text-[15px] opacity-80">{pillar.purpose}</p>
                       </div>
-                      {adaptation ? (
-                        <div className="mt-3 max-w-[70ch]">
-                          <p className="text-sm opacity-80">Para tu cuenta</p>
-                          <p className="mt-0.5 text-[17px] font-semibold leading-snug">&ldquo;{adaptation.hook}&rdquo;</p>
-                          <p className="mt-2 text-[15px] leading-normal opacity-90">{adaptation.idea}</p>
+                      {adaptation && (
+                        <div>
+                          <p className="text-sm opacity-80">El tuyo podría empezar así</p>
+                          <p className="mt-1 font-display text-[21px] font-semibold leading-[1.3]">&ldquo;{adaptation.hook}&rdquo;</p>
+                          <p className="mt-3 text-[15px] leading-normal opacity-90">{adaptation.idea}</p>
                         </div>
-                      ) : (
-                        <p className="mt-1 text-[15px] opacity-80">{pillar.purpose}</p>
                       )}
                     </div>
 
                     {videos.length === 0 ? (
-                      <p className="mt-4 rounded-2xl border border-dashed border-plum-900/30 p-5 text-[15px] text-plum-600">
+                      <p className="mt-4 flex items-center rounded-2xl border border-dashed border-plum-900/30 p-5 text-[15px] text-plum-600 lg:mt-0">
                         No hay videos de {pillar.label} con estos filtros.
                       </p>
                     ) : (
-                      <div
-                        className={`no-scrollbar -mx-4 mt-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0 ${
-                          isBoard ? 'lg:flex-col' : 'lg:grid lg:grid-cols-4 lg:items-start'
-                        }`}
-                      >
+                      <div className="shelf -mx-4 mt-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:mt-0 lg:scroll-px-0 lg:px-0">
                         {videos.map((video) => (
-                          <div key={video.id} className="flex w-[76vw] max-w-[290px] shrink-0 snap-start lg:block lg:w-auto lg:max-w-none">
+                          <div key={video.id} className={`flex w-[72vw] max-w-[270px] shrink-0 snap-start lg:w-[204px] xl:max-w-none ${cardWidth}`}>
                             <LiveVideoCard
                               video={video}
                               isPlaying={playingVideoId === video.id}
@@ -570,69 +574,7 @@ export function ViralRadarFeed() {
       )}
 
       {/* Formatos de ejemplo, antes de buscar */}
-      {!hasSearch && (
-        <section className="wrap pt-10 lg:pt-14">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h2 className="text-[28px] font-bold leading-tight tracking-[-0.02em] lg:text-[34px]">Formatos para empezar</h2>
-              <p className="mt-1 max-w-[62ch] text-plum-600">
-                Son ejemplos para inspirarte, no videos en vivo. Para ver videos reales, buscá tu producto arriba.
-              </p>
-            </div>
-            <select
-              aria-label="Rubro"
-              value={selectedNiche}
-              onChange={(e) => setSelectedNiche(e.target.value as BusinessArchetype | 'all')}
-              className="field min-h-[44px] py-2 sm:w-auto"
-            >
-              {NICHE_FILTERS.map((n) => (
-                <option key={n.id} value={n.id}>{n.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div role="group" aria-label="Base de contenido" className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <FilterButton active={selectedPillar === 'all'} onClick={() => setSelectedPillar('all')}>Las 4 bases</FilterButton>
-            {PILLARS.map((p) => (
-              <FilterButton key={p.id} active={selectedPillar === p.id} onClick={() => setSelectedPillar(p.id)}>{p.label}</FilterButton>
-            ))}
-          </div>
-
-          {filteredCuratedVideos.length === 0 ? (
-            <p className="panel mt-6 px-6 py-12 text-center text-plum-600">Todavía no hay un ejemplo de esta base para ese rubro.</p>
-          ) : (
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredCuratedVideos.map((format) => {
-                const pillar = PILLAR_BY_ID[format.pillar];
-                return (
-                  <article key={format.id} className="panel flex flex-col overflow-hidden">
-                    <div className={`flex min-h-[200px] flex-col justify-between gap-6 p-5 ${pillar.tone}`}>
-                      <span className="text-[15px] font-semibold opacity-85">{pillar.label}</span>
-                      <p className="font-display text-[21px] font-semibold leading-[1.2]">&ldquo;{format.hook0to3s.hookText}&rdquo;</p>
-                    </div>
-                    <div className="flex flex-1 flex-col gap-4 p-5">
-                      <p className="text-[15px] leading-normal text-plum-700">{format.remixFormula}</p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openRemixSheet({
-                            id: format.id,
-                            title: format.title,
-                            noviceTip: format.noviceProTip || format.remixFormula
-                          })
-                        }
-                        className="btn-outline btn-press mt-auto w-full"
-                      >
-                        Usar este formato
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      )}
+      {!hasSearch && <FormatPicker onUse={openRemixSheet} />}
 
       <AnimatePresence>
         {sheetVideo && (

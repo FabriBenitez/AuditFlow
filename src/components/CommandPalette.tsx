@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
+import { useModalFocus } from '@/lib/hooks/useModalFocus';
 import { AppTab, isTabEnabled } from '@/lib/features';
 
 interface CommandPaletteProps {
@@ -11,26 +12,36 @@ interface CommandPaletteProps {
   onNewGuide: () => void;
 }
 
-export function CommandPalette({ isOpen, setIsOpen, onNavigate, onNewGuide }: CommandPaletteProps) {
-  const [query, setQuery] = useState('');
-
+export function CommandPalette({ isOpen, setIsOpen, ...props }: CommandPaletteProps) {
   useEffect(() => {
-    const down = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setIsOpen(true);
       }
-      if (e.key === 'Escape') setIsOpen(false);
     };
-    document.addEventListener('keydown', down);
-    return () => document.removeEventListener('keydown', down);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [setIsOpen]);
 
-  useEffect(() => {
-    if (!isOpen) setQuery('');
-  }, [isOpen]);
+  // Sin animación a propósito: se abre con el teclado y tiene que ser inmediata.
+  return isOpen ? <PaletteDialog {...props} onClose={() => setIsOpen(false)} /> : null;
+}
 
-  if (!isOpen) return null;
+function PaletteDialog({ onNavigate, onNewGuide, onClose }: Pick<CommandPaletteProps, 'onNavigate' | 'onNewGuide'> & { onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus(dialogRef, onClose);
+
+  /** Flechas arriba y abajo: recorren el campo y las acciones. */
+  const moveFocus = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('input, button') ?? []);
+    const step = e.key === 'ArrowDown' ? 1 : -1;
+    const next = items.indexOf(document.activeElement as HTMLElement) + step;
+    items[(next + items.length) % items.length]?.focus();
+  };
 
   const actions: { label: string; tab: AppTab; run: () => void }[] = [
     { label: 'Buscar videos para un producto', tab: 'radar', run: () => onNavigate('radar') },
@@ -43,14 +54,14 @@ export function CommandPalette({ isOpen, setIsOpen, onNavigate, onNewGuide }: Co
   const visible = actions.filter((a) => isTabEnabled(a.tab) && a.label.toLowerCase().includes(query.toLowerCase()));
 
   const run = (action: (typeof actions)[number]) => {
+    onClose();
     action.run();
-    setIsOpen(false);
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]">
-      <div className="absolute inset-0 bg-plum-950/60" onClick={() => setIsOpen(false)} />
-      <div role="dialog" aria-modal="true" aria-label="Ir a" className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-cream-50 shadow-lift">
+      <div className="absolute inset-0 bg-plum-950/60" onClick={onClose} />
+      <div ref={dialogRef} onKeyDown={moveFocus} role="dialog" aria-modal="true" aria-label="Ir a" className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-cream-50 shadow-lift">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -60,7 +71,8 @@ export function CommandPalette({ isOpen, setIsOpen, onNavigate, onNewGuide }: Co
         >
           <Search className="h-5 w-5 shrink-0 text-plum-500" />
           <input
-            autoFocus
+            name="accion"
+            autoComplete="off"
             aria-label="Qué querés hacer"
             className="h-16 w-full bg-transparent text-lg text-plum-900 placeholder:text-plum-500 focus:outline-none"
             placeholder="¿Qué querés hacer?"
@@ -68,7 +80,7 @@ export function CommandPalette({ isOpen, setIsOpen, onNavigate, onNewGuide }: Co
             onChange={(e) => setQuery(e.target.value)}
           />
         </form>
-        <div className="max-h-[50vh] overflow-y-auto p-2">
+        <div className="max-h-[50vh] overflow-y-auto overscroll-contain p-2">
           {visible.length === 0 && <p className="px-3 py-8 text-center text-plum-600">No hay ninguna acción con ese nombre.</p>}
           {visible.map((action) => (
             <button

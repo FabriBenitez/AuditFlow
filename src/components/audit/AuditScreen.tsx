@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useSessionState } from '@/lib/hooks/useSessionState';
 import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
 import { StrategyAuditInput, StrategyAuditReport } from '@/types/strategyAudit';
 import { StrategyAuditForm } from './StrategyAuditForm';
@@ -12,7 +13,7 @@ export function AuditScreen() {
   const [activeAuditMode, setActiveAuditMode] = useState<'video' | 'profile'>('video');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [report, setReport] = useState<StrategyAuditReport | null>(null);
+  const [report, setReport] = useSessionState<StrategyAuditReport>('pegala_auditoria_perfil');
 
   const handleAudit = async (input: StrategyAuditInput) => {
     setError(null);
@@ -57,9 +58,11 @@ export function AuditScreen() {
       </PageBand>
 
       <div className="wrap pt-8 lg:pt-10">
-        {activeAuditMode === 'video' ? (
+        {/* Los dos modos quedan montados: cambiar de uno a otro no borra lo cargado. */}
+        <div hidden={activeAuditMode !== 'video'}>
           <VideoInspector />
-        ) : (
+        </div>
+        {activeAuditMode === 'profile' && (
           <div className="space-y-10">
             <StrategyAuditForm isLoading={isLoading} error={error} onSubmit={handleAudit} />
             {report && (
