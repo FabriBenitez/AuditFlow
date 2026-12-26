@@ -44,7 +44,7 @@ export function Header({ activeTab, setActiveTab, onOpenActions }: HeaderProps) 
                 onNavigate={setActiveTab}
                 aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center border-b-[3px] pt-[3px] text-[15px] font-semibold transition-colors ${
-                  isActive ? 'border-cream-200 text-cream-50' : 'border-transparent text-plum-200 hover:text-cream-50'
+                  isActive ? 'border-apricot-400 text-cream-50' : 'border-transparent text-plum-200 hover:text-cream-50'
                 }`}
               >
                 {item.label}

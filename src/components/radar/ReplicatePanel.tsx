@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useModalFocus } from '@/lib/hooks/useModalFocus';
+import { ScriptTimeline, type ScriptBeat } from '@/components/ui/ScriptTimeline';
 import { CopyButton } from '@/components/ui/CopyButton';
 
 export interface ReplicateTarget {
@@ -27,6 +28,12 @@ interface ReplicatePanelProps {
   onProductNameChange: (value: string) => void;
   onAdapt: () => void;
   onClose: () => void;
+}
+
+/** "0-3s (Gancho visual): Celular a 15 cm…" separado en momento, nombre y acción. */
+function toBeat(step: string): ScriptBeat {
+  const match = step.match(/^(\S+) \((.+?)\): ([\s\S]+)$/);
+  return match ? { time: match[1], label: match[2], body: match[3] } : { label: '', body: step };
 }
 
 /** Panel lateral en computadora, hoja inferior en celular. */
@@ -92,25 +99,14 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
 
           {script && (
             <>
-              <section className="rounded-xl bg-fir-700 p-5 text-cream-50">
-                <h3 className="text-[15px] font-semibold text-fir-100">Decí esto en los primeros 3 segundos</h3>
+              <section className="rounded-xl bg-apricot-400 p-5">
+                <h3 className="text-[15px] font-semibold">Decí esto en los primeros 3 segundos</h3>
                 <p className="mt-2 font-display text-[22px] font-semibold leading-snug">{script.hook}</p>
               </section>
 
               <section>
                 <h3 className="text-lg font-bold">Cómo grabarlo</h3>
-                <ol className="mt-3 divide-y divide-plum-900/10 border-y border-plum-900/10">
-                  {script.steps.map((step, i) => {
-                    const cut = step.indexOf('): ');
-                    const [when, what] = cut > 0 ? [step.slice(0, cut + 1), step.slice(cut + 3)] : ['', step];
-                    return (
-                      <li key={i} className="py-3">
-                        {when && <span className="block text-sm font-semibold text-fir-700">{when}</span>}
-                        <span>{what}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
+                <ScriptTimeline key={fullText} beats={script.steps.map(toBeat)} className="mt-3" />
               </section>
             </>
           )}

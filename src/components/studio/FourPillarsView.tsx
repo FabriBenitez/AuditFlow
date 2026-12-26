@@ -3,10 +3,11 @@
 import React, { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { FourPillarsPlan, PillarVideoItem, ContentPillarType } from '@/types';
-import { PILLARS } from '@/lib/pillars';
+import { PILLARS, PILLAR_BY_ID } from '@/lib/pillars';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { PageBand } from '@/components/ui/PageBand';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
+import { ScriptTimeline, type ScriptBeat } from '@/components/ui/ScriptTimeline';
 import { VideoPlayer } from '@/components/ui/VideoPlayer';
 
 const REFERENCE_SOURCE: Record<string, string> = {
@@ -74,6 +75,18 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
     `CIERRE:\n"${unquote(item.callToAction.spokenCta)}"\nTexto en pantalla: ${item.callToAction.onScreenText}`,
   ].join('\n\n');
 
+  const line = (say: string, show: string) => (
+    <>
+      <p className="text-lg font-medium leading-snug">&ldquo;{unquote(say)}&rdquo;</p>
+      <p className="mt-1.5 text-[15px] text-plum-600">{show}</p>
+    </>
+  );
+  const beats: ScriptBeat[] = [
+    { label: 'Gancho', time: '0-3s', body: line(hook.spokenText, hook.visualAction) },
+    ...item.scriptOutline.map((sec) => ({ label: sec.section, time: sec.time, body: line(sec.whatToSay, `Mostrá: ${sec.whatToShow}`) })),
+    { label: 'Cierre', body: line(item.callToAction.spokenCta, `Texto en pantalla: ${item.callToAction.onScreenText}`) },
+  ];
+
   return (
     <div>
       <PageBand
@@ -108,7 +121,10 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
                   isActive ? p.tone : 'border border-plum-900/15 bg-cream-50 hover:border-plum-900/50'
                 }`}
               >
-                <span className="break-words text-[17px] font-bold leading-tight lg:text-xl">{p.label}</span>
+                <span className="flex w-full items-center justify-between gap-2 text-[17px] font-bold leading-tight lg:text-xl">
+                  <span className="min-w-0 break-words">{p.label}</span>
+                  {!isActive && <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${p.dot}`} aria-hidden="true" />}
+                </span>
                 <span className="mt-1 text-sm opacity-80 lg:hidden">{p.purpose}</span>
                 <span className="mt-2 line-clamp-2 hidden text-[15px] leading-snug opacity-85 lg:block">{plan[p.id].title}</span>
               </button>
@@ -123,20 +139,20 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
               <CopyButton key={item.id} text={script} label="Copiar guion" primary className="self-start" />
             </div>
 
-            <section className="mt-6 rounded-2xl bg-fir-700 p-6 text-cream-50 lg:p-8">
-              <h3 className="text-[15px] font-semibold text-fir-100">Decí esto en los primeros 3 segundos</h3>
+            <section className={`mt-6 rounded-2xl p-6 lg:p-8 ${PILLAR_BY_ID[activePillar].tone}`}>
+              <h3 className="text-[15px] font-semibold">Decí esto en los primeros 3 segundos</h3>
               <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[32px]">&ldquo;{unquote(hook.spokenText)}&rdquo;</p>
-              <dl className="mt-6 grid gap-4 border-t border-cream-50/20 pt-5 text-[15px] sm:grid-cols-3">
+              <dl className="mt-6 grid gap-4 border-t border-black/20 pt-5 text-[15px] sm:grid-cols-3">
                 <div>
-                  <dt className="text-fir-200">Qué hacés</dt>
+                  <dt className="opacity-80">Qué hacés</dt>
                   <dd className="mt-0.5">{hook.visualAction}</dd>
                 </div>
                 <div>
-                  <dt className="text-fir-200">Texto en pantalla</dt>
+                  <dt className="opacity-80">Texto en pantalla</dt>
                   <dd className="mt-0.5 font-semibold">{hook.onScreenText}</dd>
                 </div>
                 <div>
-                  <dt className="text-fir-200">Por qué engancha</dt>
+                  <dt className="opacity-80">Por qué engancha</dt>
                   <dd className="mt-0.5">{hook.psychologicalTrigger}</dd>
                 </div>
               </dl>
@@ -144,27 +160,7 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
 
             <section className="mt-9">
               <h3 className="text-2xl font-bold">El guion</h3>
-              <ol className="mt-3 border-t border-plum-900/15">
-                {item.scriptOutline.map((sec, i) => (
-                  <li key={i} className="grid gap-x-6 gap-y-1 border-b border-plum-900/15 py-5 sm:grid-cols-[130px_minmax(0,1fr)]">
-                    <div>
-                      <span className="font-semibold">{sec.section}</span>
-                      <span className="ml-2 text-[15px] tabular-nums text-plum-600 sm:ml-0 sm:block">{sec.time}</span>
-                    </div>
-                    <div>
-                      <p className="text-lg font-medium leading-snug">&ldquo;{unquote(sec.whatToSay)}&rdquo;</p>
-                      <p className="mt-1.5 text-[15px] text-plum-600">Mostrá: {sec.whatToShow}</p>
-                    </div>
-                  </li>
-                ))}
-                <li className="grid gap-x-6 gap-y-1 border-b border-plum-900/15 py-5 sm:grid-cols-[130px_minmax(0,1fr)]">
-                  <span className="font-semibold text-fir-700">Cierre</span>
-                  <div>
-                    <p className="text-lg font-medium leading-snug">&ldquo;{unquote(item.callToAction.spokenCta)}&rdquo;</p>
-                    <p className="mt-1.5 text-[15px] text-plum-600">Texto en pantalla: {item.callToAction.onScreenText}</p>
-                  </div>
-                </li>
-              </ol>
+              <ScriptTimeline key={item.id} beats={beats} className="mt-4" />
             </section>
 
             <section className="mt-9">

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { CURATED_VIRAL_BENCHMARKS } from '@/lib/viralRecommendationsData';
 import { PILLARS, PILLAR_BY_ID } from '@/lib/pillars';
 import { BusinessArchetype, ViralRecommendedVideo } from '@/types';
+import { PillarMark } from '@/components/ui/PillarMark';
 import type { ReplicateTarget } from './ReplicatePanel';
 
 const NICHE_FILTERS: { id: BusinessArchetype | 'all'; label: string }[] = [
@@ -29,8 +30,9 @@ function FormatFrame({ format, className = '' }: { format: ViralRecommendedVideo
   const pillar = PILLAR_BY_ID[format.pillar];
   return (
     <div className={`flex flex-col justify-between gap-6 rounded-[20px] p-6 ${pillar.tone} ${className}`}>
-      <span className="text-[15px] font-semibold opacity-85">{pillar.label}</span>
-      <p className="font-display text-[25px] font-semibold leading-[1.3] xl:text-[31px]">{format.hook0to3s.hookText}</p>
+      <span className="font-semibold">{pillar.label}</span>
+      <PillarMark pillar={format.pillar} className="min-h-0 w-full flex-1" />
+      <p className="font-display text-[23px] font-semibold leading-[1.25] xl:text-[27px]">{format.hook0to3s.hookText}</p>
     </div>
   );
 }
@@ -75,7 +77,10 @@ export function FormatPicker({ onUse }: { onUse: (target: ReplicateTarget) => vo
                     className="group flex w-full items-baseline justify-between gap-6 px-4 py-4 text-left transition-colors hover:bg-cream-50/60 aria-pressed:bg-cream-50"
                   >
                     <span className="font-display text-[19px] font-semibold leading-snug">{format.hook0to3s.hookText}</span>
-                    <span className="shrink-0 text-[15px] text-plum-600">{PILLAR_BY_ID[format.pillar].label}</span>
+                    <span className="flex shrink-0 items-center gap-2 text-[15px] text-plum-600">
+                      {PILLAR_BY_ID[format.pillar].label}
+                      <span className={`h-3 w-3 rounded-full ${PILLAR_BY_ID[format.pillar].dot}`} aria-hidden="true" />
+                    </span>
                   </button>
                 </li>
               ))}

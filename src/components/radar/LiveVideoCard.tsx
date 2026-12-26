@@ -4,6 +4,7 @@ import React from 'react';
 import { ExternalLink, Eye, Heart, Play, X } from 'lucide-react';
 import type { LiveTrendingVideo } from '@/lib/liveViralSearch';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
+import { PILLAR_BY_ID } from '@/lib/pillars';
 import { VideoCover } from './VideoCover';
 
 interface LiveVideoCardProps {
@@ -14,6 +15,7 @@ interface LiveVideoCardProps {
 }
 
 export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: LiveVideoCardProps) {
+  const pillar = PILLAR_BY_ID[video.pillar];
   const isOutlier = Boolean(video.outlierRatio && video.outlierRatio >= 4);
 
   return (
@@ -40,6 +42,7 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
       ) : (
         <button type="button" onClick={onTogglePlay} aria-label={`Reproducir: ${video.title}`} className="group relative block aspect-[4/5] w-full overflow-hidden bg-plum-800 text-left">
           <VideoCover src={video.coverUrl} platform={video.platform} />
+          {isOutlier && <span className="sticker absolute left-3 top-3 -rotate-2 bg-apricot-400 tabular-nums">{video.outlierRatio}x sus seguidores</span>}
           <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-plum-950/90 to-transparent" />
           <span className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-cream-50">
             <span className="min-w-0">
@@ -63,17 +66,19 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
       )}
 
       <div className="flex flex-1 flex-col gap-3 p-4">
-        {(isOutlier || video.matchesClientSize) && (
-          <div className="flex flex-wrap gap-1.5">
-            {isOutlier && <span className="tag bg-fir-700 text-cream-50 tabular-nums">{video.outlierRatio}x sus seguidores</span>}
-            {video.matchesClientSize && <span className="tag bg-fir-100 text-fir-800">Cuenta como la tuya</span>}
-          </div>
-        )}
+        {video.matchesClientSize && <span className="tag self-start bg-fir-100 text-fir-800">Cuenta como la tuya</span>}
         <h3 className="line-clamp-2 break-words text-[17px] font-semibold leading-snug">{video.title}</h3>
         <p className="line-clamp-3 text-[15px] leading-normal text-plum-600">{video.whyItWorked}</p>
-        <p className="mt-auto text-sm text-plum-600">
-          Potencial para replicar: <strong className="tabular-nums text-plum-900">{video.viralScore}/100</strong>
-        </p>
+        <div className="mt-auto">
+          <p className="flex justify-between gap-2 text-sm text-plum-600">
+            Potencial para replicar <strong className="tabular-nums text-plum-900">{video.viralScore}/100</strong>
+          </p>
+          <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, i) => (
+              <span key={i} className={`h-2 flex-1 rounded-[2px] ${i < Math.round(video.viralScore / 10) ? pillar.dot : 'bg-cream-200'}`} />
+            ))}
+          </div>
+        </div>
         <div className="flex gap-2">
           <button type="button" onClick={onReplicate} className="btn-primary btn-press flex-1 px-3">Replicar</button>
           <a

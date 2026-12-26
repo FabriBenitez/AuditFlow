@@ -1,11 +1,14 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Paleta de Pegala. Los tonos base son plum-900, cream-100 y fir-700;
- * el resto son variaciones más claras u oscuras de esos tres.
+ * Paleta de Pegala. Los tonos base son plum-900, cream-100 y fir-700.
  *  - plum:  Ciruela Eclipse #2B1C33 (títulos, menú, botones principales)
  *  - cream: Crema Clásica #EEE2CB (fondos)
- *  - fir:   Verde Abeto #1B4532 (acentos y estados positivos)
+ *  - fir:   Verde Abeto #1B4532 (enlaces, estados positivos y Educación)
+ * Acentos, siempre con texto ciruela encima:
+ *  - apricot: Damasco #EFA262 (acción principal sobre ciruela, resaltados y Entretenimiento)
+ *  - lilac:   Lila #C7AAEA (Narración)
+ *  - yerba:   Yerba clara #CBD970 (Ventas)
  */
 const plum = {
   50: "#F5F1F7",
@@ -41,6 +44,10 @@ const fir = {
   900: "#0D251A",
 };
 
+const apricot = { 100: "#FBE4CF", 200: "#F8D2AF", 300: "#F4BE8C", 400: "#EFA262", 500: "#D9823F" };
+const lilac = { 100: "#EFE6FA", 200: "#DDCBF3", 300: "#C7AAEA", 400: "#A883D3" };
+const yerba = { 100: "#EFF3CF", 200: "#DFE8A2", 300: "#CBD970", 400: "#A9B94A" };
+
 const config: Config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -56,6 +63,9 @@ const config: Config = {
         plum,
         cream,
         fir,
+        apricot,
+        lilac,
+        yerba,
         brick: { 100: "#F8E1DC", 300: "#E5B0A6", 700: "#92291F" },
       },
       fontFamily: {

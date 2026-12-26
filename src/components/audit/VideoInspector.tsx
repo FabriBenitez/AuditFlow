@@ -137,9 +137,9 @@ export function VideoInspector() {
           {/* Una línea de tiempo: cada tramo del video y lo que se revisa ahí */}
           <ol className="mt-5 grid gap-1 sm:grid-cols-[1fr_2fr_1fr]">
             {[
-              ['0 a 3 segundos', 'El gancho', 'Qué se ve y qué se dice antes de que la persona siga de largo.', 'bg-fir-700 text-cream-50 rounded-t-2xl sm:rounded-tr-none sm:rounded-l-2xl'],
-              ['El medio', 'Ritmo, audio y luz', 'Cada cuánto corta, si se entiende sin esfuerzo y cómo está iluminado. Cada punto lleva su puntaje.', 'bg-plum-900 text-cream-50'],
-              ['El final', 'El llamado', 'Qué le pide a quien miró hasta ahí.', 'bg-plum-200 text-plum-900 rounded-b-2xl sm:rounded-bl-none sm:rounded-r-2xl']
+              ['0 a 3 segundos', 'El gancho', 'Qué se ve y qué se dice antes de que la persona siga de largo.', 'bg-apricot-400 text-plum-900 rounded-t-2xl sm:rounded-tr-none sm:rounded-l-2xl'],
+              ['El medio', 'Ritmo, audio y luz', 'Cada cuánto corta, si se entiende sin esfuerzo y cómo está iluminado. Cada punto lleva su puntaje.', 'bg-lilac-300 text-plum-900'],
+              ['El final', 'El llamado', 'Qué le pide a quien miró hasta ahí.', 'bg-yerba-300 text-plum-900 rounded-b-2xl sm:rounded-bl-none sm:rounded-r-2xl']
             ].map(([when, title, text, tone]) => (
               <li key={title} className={`flex flex-col p-6 lg:min-h-[210px] lg:p-7 ${tone}`}>
                 <span className="text-[15px] opacity-85">{when}</span>
@@ -197,7 +197,7 @@ export function VideoInspector() {
                 <p className="mt-2 max-w-[52ch] text-plum-200 lg:text-lg">
                   La auditoría revisa el gancho, el ritmo, el audio y la luz, y te arma una versión para tu negocio.
                 </p>
-                <button type="button" onClick={handleAuditVideo} disabled={isAuditing} className="btn-cream btn-press mt-6">
+                <button type="button" onClick={handleAuditVideo} disabled={isAuditing} className="btn-accent mt-6">
                   {isAuditing ? 'Auditando…' : 'Auditar este video'}
                 </button>
               </div>
@@ -237,7 +237,7 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
                   <dd className="tabular-nums text-plum-200">{value} de {max}</dd>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-plum-700" aria-hidden="true">
-                  <div className="h-full rounded-full bg-cream-100" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
+                  <div className="h-full rounded-full bg-apricot-400" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
                 </div>
               </div>
             ))}
@@ -252,7 +252,7 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
         </div>
         <p className="mt-2 text-lg">{hookAudit.first3sObservation}</p>
         <p className="mt-1 text-[15px] text-plum-600">Tipo de gancho: {hookAudit.hookType}</p>
-        <div className="mt-4 rounded-xl bg-fir-100 p-5 text-fir-900">
+        <div className="mt-4 rounded-xl bg-yerba-200 p-5">
           <h3 className="font-semibold">Cómo superarlo</h3>
           <p className="mt-1">{hookAudit.actionableImprovement}</p>
         </div>
@@ -267,8 +267,8 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
         <h2 className="text-2xl font-bold">Tu versión: {remixBlueprint.angleTitle}</h2>
         <p className="mt-2 max-w-[68ch] text-plum-700">{remixBlueprint.concept}</p>
         <p className="mt-1 text-[15px] text-plum-600">Formato sugerido: {remixBlueprint.suggestedFormat}</p>
-        <div className="mt-5 rounded-2xl bg-fir-700 p-6 text-cream-50">
-          <h3 className="text-[15px] font-semibold text-fir-100">Decí esto en los primeros 3 segundos</h3>
+        <div className="mt-5 rounded-2xl bg-apricot-400 p-6">
+          <h3 className="text-[15px] font-semibold">Decí esto en los primeros 3 segundos</h3>
           <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[28px]">&ldquo;{unquote(remixBlueprint.hookVariation)}&rdquo;</p>
         </div>
         <ol className="mt-4 border-t border-plum-900/15">

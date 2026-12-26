@@ -79,6 +79,9 @@
   .btn-cream {
     @apply btn bg-cream-100 text-plum-900 hover:bg-white;
   }
+  .btn-accent {
+    @apply btn bg-apricot-400 text-plum-900 hover:bg-apricot-300;
+  }
   .btn-outline {
     @apply btn border border-plum-900/25 bg-transparent text-plum-900 hover:border-plum-900/60 hover:bg-plum-900/5;
   }
@@ -131,7 +134,28 @@
     @apply rounded-[10px] border border-plum-900/20 bg-cream-50 text-left text-plum-900 transition-colors hover:border-plum-900/50;
   }
   .choice[aria-pressed='true'] {
-    @apply border-fir-700 bg-fir-700 text-cream-50;
+    @apply border-plum-900 bg-plum-900 text-cream-50;
+  }
+
+  /* Etiqueta pegada, un poco torcida */
+  .sticker {
+    @apply inline-block whitespace-nowrap rounded-lg px-2.5 py-1.5 font-display text-[13px] font-bold leading-none text-plum-900 shadow-[0_6px_14px_-6px_rgb(29_18_35/0.6)];
+  }
+
+  /* Borde de película: las perforaciones dejan ver el fondo de la página */
+  .film {
+    height: 24px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='24'%3E%3Crect x='8' y='6' width='16' height='12' rx='3.5' fill='%23EEE2CB'/%3E%3C/svg%3E") repeat-x center / 32px 24px theme('colors.plum.900');
+  }
+  .film-corre {
+    animation: film-corre 700ms linear infinite;
+  }
+
+  /* Resaltador sobre una palabra del título */
+  .marca {
+    @apply rounded-[0.14em] px-[0.12em] text-plum-900;
+    background: linear-gradient(theme('colors.apricot.400'), theme('colors.apricot.400')) no-repeat 0 62% / 100% 80%;
+    animation: marca 520ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both;
   }
 
   /* Pantallas internas (Estilo, Mi Plan, Guía) */
@@ -154,10 +178,10 @@
 }
 
 /* Todo lo que se aprieta responde al toque */
-.btn, .btn-press, .btn-primary, .btn-cream, .btn-outline, .btn-done {
+.btn, .btn-press, .btn-primary, .btn-accent, .btn-cream, .btn-outline, .btn-done {
   transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
-:is(.btn, .btn-press, .btn-primary, .btn-cream, .btn-outline, .btn-done):active:not(:disabled) {
+:is(.btn, .btn-press, .btn-primary, .btn-accent, .btn-cream, .btn-outline, .btn-done):active:not(:disabled) {
   transform: scale(0.98);
 }
 
@@ -171,7 +195,14 @@
   }
 }
 
-/* El único movimiento propio de la portada: el mate del cuadro "¿Aguanta la caída?" cae una vez */
+@keyframes film-corre {
+  to { background-position-x: calc(50% + 32px); }
+}
+@keyframes marca {
+  from { background-size: 0% 80%; color: theme('colors.cream.100'); }
+}
+
+/* En la ilustración de la portada, el mate del cuadro "¿Aguanta la caída?" cae una vez */
 .mate-cae {
   animation: mate-cae 900ms 350ms both;
 }
@@ -192,7 +223,7 @@
   html {
     scroll-behavior: auto;
   }
-  .mate-cae, .mate-yerba {
+  .mate-cae, .mate-yerba, .marca, .film-corre {
     animation: none;
   }
   *, *::before, *::after {

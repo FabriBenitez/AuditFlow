@@ -436,7 +436,7 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
               </div>
               <ul className="grid grid-cols-2">
                 {PILLARS.map((p) => (
-                  <li key={p.id} className={`px-5 py-4 ${p.id === 'entertainment' ? 'bg-plum-700 text-cream-50' : p.tone}`}>
+                  <li key={p.id} className={`px-5 py-4 ${p.tone}`}>
                     <span className="block font-semibold">{p.label}</span>
                     <span className="block text-sm opacity-80">{p.purpose}</span>
                   </li>
@@ -446,7 +446,7 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
                 {errorMessage && !isLoading && (
                   <p role="alert" className="notice-error mb-4">{errorMessage} Tus datos siguen acá: probá de nuevo.</p>
                 )}
-                <button type="submit" disabled={isLoading} className="btn-cream btn-press w-full">
+                <button type="submit" disabled={isLoading} className="btn-accent w-full">
                   {isLoading ? 'Armando tu plan…' : 'Crear mi plan'}
                   {!isLoading && <ArrowRight className="h-4 w-4" />}
                 </button>
