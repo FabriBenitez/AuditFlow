@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { CURATED_VIRAL_BENCHMARKS } from '@/lib/viralRecommendationsData';
 import { PILLARS, PILLAR_BY_ID } from '@/lib/pillars';
 import { BusinessArchetype, ViralRecommendedVideo } from '@/types';
-import { PillarMark } from '@/components/ui/PillarMark';
 import type { ReplicateTarget } from './ReplicatePanel';
 
 const NICHE_FILTERS: { id: BusinessArchetype | 'all'; label: string }[] = [
@@ -29,10 +28,18 @@ const toTarget = (format: ViralRecommendedVideo): ReplicateTarget => ({
 function FormatFrame({ format, className = '' }: { format: ViralRecommendedVideo; className?: string }) {
   const pillar = PILLAR_BY_ID[format.pillar];
   return (
-    <div className={`flex flex-col justify-between gap-6 rounded-[20px] p-6 ${pillar.tone} ${className}`}>
-      <span className="font-semibold">{pillar.label}</span>
-      <PillarMark pillar={format.pillar} className="min-h-0 w-full flex-1" />
+    <div className={`flex flex-col justify-between gap-6 rounded-2xl bg-plum-900 p-6 text-cream-50 ${className}`}>
+      <span className="flex items-center gap-2 text-[15px] text-plum-200">
+        <span className={`h-2.5 w-2.5 rounded-full ${pillar.dot} ${format.pillar === 'education' ? 'ring-1 ring-fir-300' : ''}`} aria-hidden="true" />
+        {pillar.label}
+      </span>
       <p className="font-display text-[23px] font-semibold leading-[1.25] xl:text-[27px]">{format.hook0to3s.hookText}</p>
+      <div>
+        <div className="h-1 rounded-full bg-plum-700" aria-hidden="true">
+          <div className="h-full w-[12%] rounded-full bg-cream-100" />
+        </div>
+        <p className="mt-2 text-sm text-plum-200">Primeros 3 segundos</p>
+      </div>
     </div>
   );
 }
@@ -74,12 +81,12 @@ export function FormatPicker({ onUse }: { onUse: (target: ReplicateTarget) => vo
                     type="button"
                     aria-pressed={format.id === selected.id}
                     onClick={() => setSelectedId(format.id)}
-                    className="group flex w-full items-baseline justify-between gap-6 px-4 py-4 text-left transition-colors hover:bg-cream-50/60 aria-pressed:bg-cream-50"
+                    className="group flex w-full items-baseline justify-between gap-6 px-4 py-4 text-left transition-colors hover:bg-cream-100/60 aria-pressed:bg-cream-100"
                   >
                     <span className="font-display text-[19px] font-semibold leading-snug">{format.hook0to3s.hookText}</span>
                     <span className="flex shrink-0 items-center gap-2 text-[15px] text-plum-600">
                       {PILLAR_BY_ID[format.pillar].label}
-                      <span className={`h-3 w-3 rounded-full ${PILLAR_BY_ID[format.pillar].dot}`} aria-hidden="true" />
+                      <span className={`h-2.5 w-2.5 rounded-full ${PILLAR_BY_ID[format.pillar].dot}`} aria-hidden="true" />
                     </span>
                   </button>
                 </li>

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import NextImage from 'next/image';
 import { AnimatePresence } from 'motion/react';
 import { Camera, ExternalLink, Search, X } from 'lucide-react';
 import { PILLARS } from '@/lib/pillars';
@@ -9,12 +8,19 @@ import { useSessionState } from '@/lib/hooks/useSessionState';
 import { ContentPillarType, ViralTrendCategory } from '@/types';
 import type { LiveTrendingVideo, LiveViralSearchResponse } from '@/lib/liveViralSearch';
 import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { FormatPicker } from './FormatPicker';
-import { HeroIllustration } from './HeroIllustration';
 import { LiveVideoCard } from './LiveVideoCard';
-import { PillarMark } from '@/components/ui/PillarMark';
-import { ProductMenu } from './ProductMenu';
+import { PlanPreview } from './PlanPreview';
 import { ReplicatePanel, ReplicateScript, ReplicateTarget } from './ReplicatePanel';
+
+const QUICK_PRODUCT_IDEAS = [
+  { label: 'Mate térmico', query: 'Mate térmico Stanley' },
+  { label: 'Velas de soja', query: 'Velas de soja artesanales' },
+  { label: 'Skincare', query: 'Skincare coreano' },
+  { label: 'Café', query: 'Café de especialidad' },
+  { label: 'Zapatillas', query: 'Zapatillas urbanas' }
+];
 
 const LOADING_STEPS = [
   'Buscando videos en TikTok…',
@@ -258,7 +264,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
             ) : (
               <>
                 <h1 className="text-[38px] font-bold leading-[1.04] tracking-[-0.03em] lg:text-[46px] xl:text-[58px]">
-                  Encontrá el video que va a <span className="marca">vender</span> lo tuyo
+                  Encontrá el video que va a vender lo tuyo
                 </h1>
                 <p className="mt-4 max-w-[52ch] text-plum-200 lg:text-lg">
                   Escribí qué vendés o subí una foto. Te mostramos videos reales que ya funcionaron, listos para adaptar.
@@ -273,7 +279,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
               }}
               className={`mt-6 ${hasSearch ? 'grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : 'space-y-3'}`}
             >
-              <div className="flex flex-col gap-2 rounded-2xl bg-cream-50 p-2 text-plum-900 focus-within:ring-[3px] focus-within:ring-apricot-400 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 text-plum-900 focus-within:ring-[3px] focus-within:ring-apricot-400 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center">
                   <Search className="ml-3 h-5 w-5 shrink-0 text-plum-500" aria-hidden="true" />
                   <input
@@ -348,37 +354,50 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
             </form>
 
             {!hasSearch && (
-              <p className="mt-2 text-sm text-plum-300">Con tu cuenta, adaptamos los videos a tu perfil.</p>
+              <>
+                <p className="mt-2 text-sm text-plum-300">Con tu cuenta, adaptamos los videos a tu perfil.</p>
+                <div className="mt-6 flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[15px] text-plum-300">Probá con</span>
+                  {QUICK_PRODUCT_IDEAS.map((idea) => (
+                    <button
+                      key={idea.query}
+                      type="button"
+                      onClick={() => runLiveProductSearch(idea.query)}
+                      className="btn-press min-h-[44px] rounded-[10px] border border-plum-600 px-3 text-[15px] font-medium text-cream-100 hover:border-plum-400 hover:bg-plum-800"
+                    >
+                      {idea.label}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
 
             {searchError && <p id="busqueda-error" role="alert" className="notice-error mt-4">{searchError}</p>}
           </div>
 
           {!hasSearch && (
-            <div className="mx-auto w-full max-w-[620px]">
-              <HeroIllustration />
+            <div className="mx-auto w-full max-w-[560px] lg:mr-0">
+              <PlanPreview />
             </div>
           )}
         </div>
-        <div className={`film ${isSearching ? 'film-corre' : ''}`} aria-hidden="true" />
       </section>
 
       {isSearching && (
         <section className="wrap pt-8" aria-live="polite">
           <div className="flex items-center gap-5">
-            <NextImage src="/mascot/carpi-hero.jpg" alt="" width={96} height={96} className="rounded-2xl" />
             <div>
               <p className="font-display text-2xl font-bold">{LOADING_STEPS[loadingStepIdx]}</p>
               <p className="mt-1 text-plum-600">Consultamos varias redes a la vez. Puede tardar unos segundos.</p>
             </div>
           </div>
           <div className="mt-8 grid animate-pulse grid-cols-2 gap-4 lg:grid-cols-5" aria-hidden="true">
-            <div className="col-span-2 h-40 rounded-2xl bg-cream-300 lg:col-span-1 lg:h-auto" />
+            <div className="col-span-2 h-40 rounded-2xl bg-cream-100 lg:col-span-1 lg:h-auto" />
             {PILLARS.map((p, i) => (
               <div key={p.id} className={i > 1 ? 'hidden lg:block' : ''}>
-                <div className="aspect-[4/5] rounded-2xl bg-cream-300" />
-                <div className="mt-4 h-4 rounded bg-cream-300" />
-                <div className="mt-2 h-4 w-2/3 rounded bg-cream-300" />
+                <div className="aspect-[4/5] rounded-2xl bg-cream-100" />
+                <div className="mt-4 h-4 rounded bg-cream-100" />
+                <div className="mt-2 h-4 w-2/3 rounded bg-cream-100" />
               </div>
             ))}
           </div>
@@ -433,7 +452,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
               {PILLARS.map((p) => (
                 <FilterButton key={p.id} active={selectedPillar === p.id} onClick={() => setSelectedPillar(p.id)}>
                   <span className="flex items-center gap-2">
-                    <span className={`h-3 w-3 rounded-full ring-1 ring-cream-50/40 ${p.dot}`} aria-hidden="true" />
+                    <span className={`h-2.5 w-2.5 rounded-full ${p.dot}`} aria-hidden="true" />
                     {p.label}
                   </span>
                 </FilterButton>
@@ -496,12 +515,12 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
                 return (
                   <section key={pillar.id} aria-labelledby={`base-${pillar.id}`} className="gap-4 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)]">
                     {/* Tu video de esta base, al lado de los que ya funcionaron */}
-                    <div className={`flex flex-col gap-6 rounded-2xl p-5 lg:justify-between ${pillar.tone}`}>
+                    <div className="flex flex-col gap-6 rounded-2xl bg-cream-100 p-5">
                       <div>
+                        <span className={`mb-3 block h-1 w-9 rounded-full ${pillar.dot}`} aria-hidden="true" />
                         <h2 id={`base-${pillar.id}`} className="text-[22px] font-bold leading-tight">{pillar.label}</h2>
                         <p className="mt-0.5 text-[15px] opacity-85">{pillar.purpose}</p>
                       </div>
-                      <PillarMark pillar={pillar.id} className="hidden min-h-0 w-full max-w-[190px] flex-1 lg:block" />
                       {adaptation && (
                         <div>
                           <p className="text-sm opacity-85">El tuyo podría empezar así</p>
@@ -509,6 +528,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
                           <p className="mt-3 text-[15px] leading-normal opacity-90">{adaptation.idea}</p>
                         </div>
                       )}
+                      {adaptation && <CopyButton text={adaptation.hook} label="Copiar gancho" className="mt-auto w-full" />}
                     </div>
 
                     {videos.length === 0 ? (
@@ -560,12 +580,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
       )}
 
       {/* Formatos de ejemplo, antes de buscar */}
-      {!hasSearch && (
-        <>
-          <ProductMenu onPick={(query) => runLiveProductSearch(query)} />
-          <FormatPicker onUse={openRemixSheet} />
-        </>
-      )}
+      {!hasSearch && <FormatPicker onUse={openRemixSheet} />}
 
       <AnimatePresence>
         {sheetVideo && (

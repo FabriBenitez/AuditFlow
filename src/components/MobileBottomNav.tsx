@@ -22,7 +22,7 @@ export function MobileBottomNav({ activeTab, setActiveTab }: MobileBottomNavProp
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-plum-900/15 bg-cream-50 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-plum-900/15 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {TABS.filter((tab) => isTabEnabled(tab.id)).map((tab) => {
         const Icon = tab.icon;

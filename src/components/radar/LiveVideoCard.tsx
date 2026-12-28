@@ -4,7 +4,6 @@ import React from 'react';
 import { ExternalLink, Eye, Heart, Play, X } from 'lucide-react';
 import type { LiveTrendingVideo } from '@/lib/liveViralSearch';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
-import { PILLAR_BY_ID } from '@/lib/pillars';
 import { VideoCover } from './VideoCover';
 
 interface LiveVideoCardProps {
@@ -15,7 +14,6 @@ interface LiveVideoCardProps {
 }
 
 export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: LiveVideoCardProps) {
-  const pillar = PILLAR_BY_ID[video.pillar];
   const isOutlier = Boolean(video.outlierRatio && video.outlierRatio >= 4);
 
   return (
@@ -42,7 +40,7 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
       ) : (
         <button type="button" onClick={onTogglePlay} aria-label={`Reproducir: ${video.title}`} className="group relative block aspect-[4/5] w-full overflow-hidden bg-plum-800 text-left">
           <VideoCover src={video.coverUrl} platform={video.platform} />
-          {isOutlier && <span className="sticker absolute left-3 top-3 -rotate-2 bg-apricot-400 tabular-nums">{video.outlierRatio}x sus seguidores</span>}
+          {isOutlier && <span className="tag absolute left-3 top-3 bg-white text-plum-900 tabular-nums">{video.outlierRatio}x sus seguidores</span>}
           <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-plum-950/90 to-transparent" />
           <span className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-cream-50">
             <span className="min-w-0">
@@ -73,10 +71,8 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
           <p className="flex justify-between gap-2 text-sm text-plum-600">
             Potencial para replicar <strong className="tabular-nums text-plum-900">{video.viralScore}/100</strong>
           </p>
-          <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">
-            {Array.from({ length: 10 }, (_, i) => (
-              <span key={i} className={`h-2 flex-1 rounded-[2px] ${i < Math.round(video.viralScore / 10) ? pillar.dot : 'bg-cream-200'}`} />
-            ))}
+          <div className="mt-2 h-1 overflow-hidden rounded-full bg-cream-200" aria-hidden="true">
+            <div className="h-full rounded-full bg-plum-700" style={{ width: `${video.viralScore}%` }} />
           </div>
         </div>
         <div className="flex gap-2">

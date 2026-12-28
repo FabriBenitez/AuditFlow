@@ -4,7 +4,7 @@
 
 @layer base {
   html {
-    background-color: theme('colors.cream.100');
+    background-color: theme('colors.cream.50');
     color: theme('colors.plum.900');
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
@@ -94,7 +94,7 @@
 
   /* Formularios */
   .field {
-    @apply w-full rounded-[10px] border border-plum-900/20 bg-cream-50 px-4 py-3 text-plum-900 placeholder:text-plum-500 transition-colors hover:border-plum-900/40 focus:border-fir-600 focus:outline-none focus:ring-2 focus:ring-fir-600/25;
+    @apply w-full rounded-[10px] border border-plum-900/20 bg-white px-4 py-3 text-plum-900 placeholder:text-plum-500 transition-colors hover:border-plum-900/40 focus:border-fir-600 focus:outline-none focus:ring-2 focus:ring-fir-600/25;
   }
   .label {
     @apply mb-1.5 block text-[15px] font-semibold text-plum-900;
@@ -114,13 +114,13 @@
 
   /* Superficies */
   .panel {
-    @apply rounded-2xl border border-plum-900/10 bg-cream-50;
+    @apply rounded-2xl border border-plum-900/10 bg-white;
   }
   .panel-soft {
-    @apply rounded-xl bg-cream-200/70;
+    @apply rounded-xl bg-cream-100/70;
   }
   .notice {
-    @apply rounded-xl bg-cream-200 px-4 py-3 text-[15px] text-plum-800;
+    @apply rounded-xl bg-cream-100 px-4 py-3 text-[15px] text-plum-800;
   }
   .notice-error {
     @apply rounded-xl bg-brick-100 px-4 py-3 text-[15px] font-medium text-brick-700;
@@ -131,36 +131,15 @@
 
   /* Opciones que se eligen (filtros, tarjetas de formulario) */
   .choice {
-    @apply rounded-[10px] border border-plum-900/20 bg-cream-50 text-left text-plum-900 transition-colors hover:border-plum-900/50;
+    @apply rounded-[10px] border border-plum-900/20 bg-white text-left text-plum-900 transition-colors hover:border-plum-900/50;
   }
   .choice[aria-pressed='true'] {
     @apply border-plum-900 bg-plum-900 text-cream-50;
   }
 
-  /* Etiqueta pegada, un poco torcida */
-  .sticker {
-    @apply inline-block whitespace-nowrap rounded-lg px-2.5 py-1.5 font-display text-[13px] font-bold leading-none text-plum-900 shadow-[0_6px_14px_-6px_rgb(29_18_35/0.6)];
-  }
-
-  /* Borde de película: las perforaciones dejan ver el fondo de la página */
-  .film {
-    height: 24px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='24'%3E%3Crect x='8' y='6' width='16' height='12' rx='3.5' fill='%23EEE2CB'/%3E%3C/svg%3E") repeat-x center / 32px 24px theme('colors.plum.900');
-  }
-  .film-corre {
-    animation: film-corre 700ms linear infinite;
-  }
-
-  /* Resaltador sobre una palabra del título */
-  .marca {
-    @apply rounded-[0.14em] px-[0.12em] text-plum-900;
-    background: linear-gradient(theme('colors.apricot.400'), theme('colors.apricot.400')) no-repeat 0 62% / 100% 80%;
-    animation: marca 520ms 250ms cubic-bezier(0.65, 0, 0.35, 1) both;
-  }
-
   /* Pantallas internas (Estilo, Mi Plan, Guía) */
   .soft-card, .viewfinder-card {
-    @apply relative overflow-hidden rounded-2xl border border-plum-900/10 bg-cream-50;
+    @apply relative overflow-hidden rounded-2xl border border-plum-900/10 bg-white;
   }
 }
 
@@ -195,36 +174,9 @@
   }
 }
 
-@keyframes film-corre {
-  to { background-position-x: calc(50% + 32px); }
-}
-@keyframes marca {
-  from { background-size: 0% 80%; color: theme('colors.cream.100'); }
-}
-
-/* En la ilustración de la portada, el mate del cuadro "¿Aguanta la caída?" cae una vez */
-.mate-cae {
-  animation: mate-cae 900ms 350ms both;
-}
-.mate-yerba {
-  animation: mate-yerba 260ms 820ms ease-out both;
-}
-@keyframes mate-cae {
-  0% { transform: translateY(-300px); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
-  50% { transform: translateY(22px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
-  72% { transform: translateY(-14px); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
-  100% { transform: translateY(0); }
-}
-@keyframes mate-yerba {
-  from { opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .mate-cae, .mate-yerba, .marca, .film-corre {
-    animation: none;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

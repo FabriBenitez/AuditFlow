@@ -36,7 +36,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`${display.variable} ${sans.variable}`}>
-      <body className="min-h-[100dvh] overflow-x-clip bg-cream-100 font-sans text-base text-plum-900 antialiased selection:bg-fir-200">
+      <body className="min-h-[100dvh] overflow-x-clip bg-cream-50 font-sans text-base text-plum-900 antialiased selection:bg-fir-200">
         {children}
         <Analytics />
       </body>

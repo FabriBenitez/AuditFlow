@@ -189,7 +189,7 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
     <div>
       <input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />
       {imagePreview ? (
-        <div className="flex items-center gap-4 rounded-xl border border-plum-900/20 bg-cream-50 p-3">
+        <div className="flex items-center gap-4 rounded-xl border border-plum-900/20 bg-white p-3">
           {/* Vista previa local (data URL) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={imagePreview} alt="Vista previa" className="h-24 w-24 rounded-lg object-cover" />
@@ -202,7 +202,7 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex w-full items-center gap-4 rounded-xl border border-dashed border-plum-900/40 bg-cream-50 p-5 text-left transition-colors hover:border-fir-700 hover:bg-white"
+          className="flex w-full items-center gap-4 rounded-xl border border-dashed border-plum-900/40 bg-white p-5 text-left transition-colors hover:border-fir-700 hover:bg-white"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fir-100 text-fir-700"><Upload className="h-5 w-5" /></span>
           <span>
@@ -434,11 +434,11 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
                   )}
                 </dl>
               </div>
-              <ul className="grid grid-cols-2">
+              <ul className="divide-y divide-cream-100/10 border-y border-cream-100/10 px-6">
                 {PILLARS.map((p) => (
-                  <li key={p.id} className={`px-5 py-4 ${p.tone}`}>
-                    <span className="block font-semibold">{p.label}</span>
-                    <span className="block text-sm opacity-80">{p.purpose}</span>
+                  <li key={p.id} className="flex items-baseline justify-between gap-3 py-3 text-[15px]">
+                    <span className="font-semibold">{p.label}</span>
+                    <span className="text-right text-plum-200">{p.purpose}</span>
                   </li>
                 ))}
               </ul>

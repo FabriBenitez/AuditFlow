@@ -89,7 +89,7 @@ export function VideoInspector() {
             e.preventDefault();
             handleResolve();
           }}
-          className="flex flex-col gap-2 rounded-2xl border border-plum-900/10 bg-cream-50 p-2 focus-within:border-fir-600 focus-within:ring-2 focus-within:ring-fir-600/25 sm:flex-row"
+          className="flex flex-col gap-2 rounded-2xl border border-plum-900/10 bg-white p-2 focus-within:border-fir-600 focus-within:ring-2 focus-within:ring-fir-600/25 sm:flex-row"
         >
           <input
             ref={urlInputRef}
@@ -135,13 +135,13 @@ export function VideoInspector() {
         <section aria-labelledby="que-revisa">
           <h2 id="que-revisa" className="text-2xl font-bold">Qué miramos, segundo a segundo</h2>
           {/* Una línea de tiempo: cada tramo del video y lo que se revisa ahí */}
-          <ol className="mt-5 grid gap-1 sm:grid-cols-[1fr_2fr_1fr]">
+          <ol className="mt-5 grid gap-6 sm:grid-cols-[1fr_2fr_1fr] sm:gap-2">
             {[
-              ['0 a 3 segundos', 'El gancho', 'Qué se ve y qué se dice antes de que la persona siga de largo.', 'bg-apricot-400 text-plum-900 rounded-t-2xl sm:rounded-tr-none sm:rounded-l-2xl'],
-              ['El medio', 'Ritmo, audio y luz', 'Cada cuánto corta, si se entiende sin esfuerzo y cómo está iluminado. Cada punto lleva su puntaje.', 'bg-lilac-300 text-plum-900'],
-              ['El final', 'El llamado', 'Qué le pide a quien miró hasta ahí.', 'bg-yerba-300 text-plum-900 rounded-b-2xl sm:rounded-bl-none sm:rounded-r-2xl']
+              ['0 a 3 segundos', 'El gancho', 'Qué se ve y qué se dice antes de que la persona siga de largo.', 'border-plum-900'],
+              ['El medio', 'Ritmo, audio y luz', 'Cada cuánto corta, si se entiende sin esfuerzo y cómo está iluminado. Cada punto lleva su puntaje.', 'border-plum-400'],
+              ['El final', 'El llamado', 'Qué le pide a quien miró hasta ahí.', 'border-plum-200']
             ].map(([when, title, text, tone]) => (
-              <li key={title} className={`flex flex-col p-6 lg:min-h-[210px] lg:p-7 ${tone}`}>
+              <li key={title} className={`flex flex-col border-t-4 pt-4 sm:pr-6 ${tone}`}>
                 <span className="text-[15px] opacity-85">{when}</span>
                 <h3 className="mt-1 text-[22px] font-bold leading-tight">{title}</h3>
                 <p className="mt-2 max-w-[44ch] text-[15px] opacity-90">{text}</p>
@@ -237,7 +237,7 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
                   <dd className="tabular-nums text-plum-200">{value} de {max}</dd>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-plum-700" aria-hidden="true">
-                  <div className="h-full rounded-full bg-apricot-400" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
+                  <div className="h-full rounded-full bg-cream-100" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
                 </div>
               </div>
             ))}
@@ -252,7 +252,7 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
         </div>
         <p className="mt-2 text-lg">{hookAudit.first3sObservation}</p>
         <p className="mt-1 text-[15px] text-plum-600">Tipo de gancho: {hookAudit.hookType}</p>
-        <div className="mt-4 rounded-xl bg-yerba-200 p-5">
+        <div className="mt-4 rounded-xl bg-cream-100 p-5">
           <h3 className="font-semibold">Cómo superarlo</h3>
           <p className="mt-1">{hookAudit.actionableImprovement}</p>
         </div>
@@ -267,8 +267,8 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
         <h2 className="text-2xl font-bold">Tu versión: {remixBlueprint.angleTitle}</h2>
         <p className="mt-2 max-w-[68ch] text-plum-700">{remixBlueprint.concept}</p>
         <p className="mt-1 text-[15px] text-plum-600">Formato sugerido: {remixBlueprint.suggestedFormat}</p>
-        <div className="mt-5 rounded-2xl bg-apricot-400 p-6">
-          <h3 className="text-[15px] font-semibold">Decí esto en los primeros 3 segundos</h3>
+        <div className="mt-5 rounded-2xl bg-plum-900 p-6 text-cream-50">
+          <h3 className="text-[15px] font-semibold text-plum-200">Decí esto en los primeros 3 segundos</h3>
           <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[28px]">&ldquo;{unquote(remixBlueprint.hookVariation)}&rdquo;</p>
         </div>
         <ol className="mt-4 border-t border-plum-900/15">

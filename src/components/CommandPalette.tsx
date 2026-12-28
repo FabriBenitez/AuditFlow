@@ -61,7 +61,7 @@ function PaletteDialog({ onNavigate, onNewGuide, onClose }: Pick<CommandPaletteP
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]">
       <div className="absolute inset-0 bg-plum-950/60" onClick={onClose} />
-      <div ref={dialogRef} onKeyDown={moveFocus} role="dialog" aria-modal="true" aria-label="Ir a" className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-cream-50 shadow-lift">
+      <div ref={dialogRef} onKeyDown={moveFocus} role="dialog" aria-modal="true" aria-label="Ir a" className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-lift">
         <form
           onSubmit={(e) => {
             e.preventDefault();

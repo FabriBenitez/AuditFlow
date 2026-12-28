@@ -17,7 +17,7 @@ export default function DocumentoPage() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-cream-50 text-plum-950 flex items-center justify-center font-bold text-sm">
+            <div className="w-7 h-7 rounded-lg bg-white text-plum-950 flex items-center justify-center font-bold text-sm">
               AF
             </div>
             <span className="font-extrabold text-sm text-cream-50">AuditFlow</span>

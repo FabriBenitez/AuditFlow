@@ -44,7 +44,7 @@ export function TrackerScreen({ onGoToStudio, onSelectKit }: TrackerScreenProps)
       {/* Bento Grid Header */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Main Metric Card */}
-        <div className="md:col-span-3 bg-cream-50 border border-plum-900/10 p-6 rounded-2xl flex flex-col justify-between group">
+        <div className="md:col-span-3 bg-white border border-plum-900/10 p-6 rounded-2xl flex flex-col justify-between group">
           <div>
             <span className="text-[13px] font-bold tracking-widest text-plum-600 mb-4 block">
               Progreso Semanal
@@ -90,7 +90,7 @@ export function TrackerScreen({ onGoToStudio, onSelectKit }: TrackerScreenProps)
           <div
             key={kit.id}
             onClick={() => onSelectKit(kit)}
-            className="bg-cream-50 border border-plum-900/10 p-5 rounded-2xl hover:border-plum-900/20 transition-colors cursor-pointer flex flex-col h-full group"
+            className="bg-white border border-plum-900/10 p-5 rounded-2xl hover:border-plum-900/20 transition-colors cursor-pointer flex flex-col h-full group"
           >
             <div className="flex items-start justify-between mb-6">
               <span className="text-[13px] font-bold px-2 py-1 rounded bg-cream-100 text-plum-600 border border-plum-900/15">

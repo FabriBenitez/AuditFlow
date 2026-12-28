@@ -5,8 +5,8 @@ import type { Config } from "tailwindcss";
  *  - plum:  Ciruela Eclipse #2B1C33 (títulos, menú, botones principales)
  *  - cream: Crema Clásica #EEE2CB (fondos)
  *  - fir:   Verde Abeto #1B4532 (enlaces, estados positivos y Educación)
- * Acentos, siempre con texto ciruela encima:
- *  - apricot: Damasco #EFA262 (acción principal sobre ciruela, resaltados y Entretenimiento)
+ * Acentos, solo como señal y nunca como fondo grande:
+ *  - apricot: Damasco #EFA262 (acción principal sobre ciruela y Entretenimiento)
  *  - lilac:   Lila #C7AAEA (Narración)
  *  - yerba:   Yerba clara #CBD970 (Ventas)
  */

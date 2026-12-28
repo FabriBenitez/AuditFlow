@@ -10,7 +10,6 @@ export interface ScriptBeat {
   body: React.ReactNode;
 }
 
-const COLORS = ['bg-apricot-400', 'bg-lilac-300', 'bg-yerba-300', 'bg-fir-300'];
 /** Lo que se reserva para un último paso sin tiempo escrito. */
 const OPEN_ENDING_SECONDS = 4;
 
@@ -75,14 +74,14 @@ export function ScriptTimeline({ beats, className = '' }: { beats: ScriptBeat[];
                 <div
                   key={s.start}
                   style={{ flexGrow: s.end - s.start }}
-                  className={`flex basis-0 items-center justify-center font-display font-bold text-plum-900 transition-opacity ${COLORS[i % COLORS.length]} ${
-                    isRunning && i !== current ? 'opacity-45' : ''
+                  className={`flex basis-0 items-center justify-center font-display font-bold transition-colors ${
+                    i === current ? 'bg-plum-900 text-cream-50' : 'bg-plum-100 text-plum-700'
                   }`}
                 >
                   {i + 1}
                 </div>
               ))}
-              {isRunning && <div className="absolute inset-y-0 w-[3px] bg-plum-900" style={{ left: `${(elapsed / total) * 100}%` }} />}
+              {isRunning && <div className="absolute inset-y-0 w-[3px] bg-apricot-400" style={{ left: `${(elapsed / total) * 100}%` }} />}
             </div>
             <div className="relative mt-1 h-5 text-[13px] tabular-nums text-plum-600">
               {segments.map((s, i) => (
@@ -99,9 +98,9 @@ export function ScriptTimeline({ beats, className = '' }: { beats: ScriptBeat[];
           <li
             key={i}
             aria-current={i === current ? 'step' : undefined}
-            className={`flex gap-4 border-b border-plum-900/15 py-4 transition-colors ${i === current ? 'bg-apricot-100 shadow-[0_0_0_8px_theme(colors.apricot.100)]' : ''}`}
+            className={`flex gap-4 border-b border-plum-900/15 py-4 transition-colors ${i === current ? 'bg-cream-100 shadow-[0_0_0_8px_theme(colors.cream.100)]' : ''}`}
           >
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-display text-[15px] font-bold tabular-nums text-plum-900 ${COLORS[i % COLORS.length]}`}>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-plum-100 text-sm font-semibold tabular-nums text-plum-800">
               {i + 1}
             </span>
             <div className="min-w-0 flex-1">

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { FourPillarsPlan, PillarVideoItem, ContentPillarType } from '@/types';
-import { PILLARS, PILLAR_BY_ID } from '@/lib/pillars';
+import { PILLARS } from '@/lib/pillars';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { PageBand } from '@/components/ui/PageBand';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
@@ -117,13 +117,13 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setActivePillar(p.id)}
-                className={`btn-press flex min-w-0 flex-col rounded-2xl p-4 text-left lg:min-h-[128px] lg:p-5 ${
-                  isActive ? p.tone : 'border border-plum-900/15 bg-cream-50 hover:border-plum-900/50'
+                className={`btn-press flex min-w-0 flex-col rounded-2xl border p-4 text-left lg:min-h-[128px] lg:p-5 ${
+                  isActive ? 'border-plum-900 bg-white shadow-[inset_0_0_0_1px_theme(colors.plum.900)]' : 'border-plum-900/15 bg-white hover:border-plum-900/50'
                 }`}
               >
                 <span className="flex w-full items-center justify-between gap-2 text-[17px] font-bold leading-tight lg:text-xl">
                   <span className="min-w-0 break-words">{p.label}</span>
-                  {!isActive && <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${p.dot}`} aria-hidden="true" />}
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.dot}`} aria-hidden="true" />
                 </span>
                 <span className="mt-1 text-sm opacity-80 lg:hidden">{p.purpose}</span>
                 <span className="mt-2 line-clamp-2 hidden text-[15px] leading-snug opacity-85 lg:block">{plan[p.id].title}</span>
@@ -139,20 +139,20 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
               <CopyButton key={item.id} text={script} label="Copiar guion" primary className="self-start" />
             </div>
 
-            <section className={`mt-6 rounded-2xl p-6 lg:p-8 ${PILLAR_BY_ID[activePillar].tone}`}>
-              <h3 className="text-[15px] font-semibold">Decí esto en los primeros 3 segundos</h3>
+            <section className="mt-6 rounded-2xl bg-plum-900 p-6 text-cream-50 lg:p-8">
+              <h3 className="text-[15px] font-semibold text-plum-200">Decí esto en los primeros 3 segundos</h3>
               <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[32px]">&ldquo;{unquote(hook.spokenText)}&rdquo;</p>
-              <dl className="mt-6 grid gap-4 border-t border-black/20 pt-5 text-[15px] sm:grid-cols-3">
+              <dl className="mt-6 grid gap-4 border-t border-cream-50/20 pt-5 text-[15px] sm:grid-cols-3">
                 <div>
-                  <dt className="opacity-80">Qué hacés</dt>
+                  <dt className="text-plum-300">Qué hacés</dt>
                   <dd className="mt-0.5">{hook.visualAction}</dd>
                 </div>
                 <div>
-                  <dt className="opacity-80">Texto en pantalla</dt>
+                  <dt className="text-plum-300">Texto en pantalla</dt>
                   <dd className="mt-0.5 font-semibold">{hook.onScreenText}</dd>
                 </div>
                 <div>
-                  <dt className="opacity-80">Por qué engancha</dt>
+                  <dt className="text-plum-300">Por qué engancha</dt>
                   <dd className="mt-0.5">{hook.psychologicalTrigger}</dd>
                 </div>
               </dl>

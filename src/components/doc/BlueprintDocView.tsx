@@ -67,7 +67,7 @@ export function BlueprintDocView() {
               </a>
               <button
                 onClick={handleCopy}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-bold bg-cream-50 hover:bg-cream-100 border border-plum-900/15 text-plum-800 transition-all btn-press shadow-sm"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-bold bg-white hover:bg-cream-100 border border-plum-900/15 text-plum-800 transition-all btn-press shadow-sm"
               >
                 {copied ? <Check className="w-4 h-4 text-fir-600" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Copiado' : 'Copiar Texto'}

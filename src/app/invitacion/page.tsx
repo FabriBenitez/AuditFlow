@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
 
 export default function InvitacionPage() {
   const [code, setCode] = useState('');
@@ -49,7 +48,6 @@ export default function InvitacionPage() {
 
       <section className="flex items-center justify-center px-6 py-10">
         <form onSubmit={submit} className="w-full max-w-sm">
-          <Image src="/mascot/carpi-hero.jpg" alt="" width={112} height={112} priority className="mb-5 rounded-2xl" />
           <h2 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Entrá con tu código</h2>
           <p className="mt-1 text-plum-600">Pegala está en beta. Usá el código que te pasamos.</p>
           <label htmlFor="codigo" className="label mt-6">Código de invitación</label>

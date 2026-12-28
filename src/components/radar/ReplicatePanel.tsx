@@ -68,7 +68,7 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
         animate={{ transform: 'translate(0, 0)' }}
         exit={{ transform: hidden, transition: { duration: 0.18, ease: [0.32, 0.72, 0, 1] } }}
         transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
-        className="relative flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-cream-50 sm:max-h-none sm:w-[520px] sm:rounded-none"
+        className="relative flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-white sm:max-h-none sm:w-[520px] sm:rounded-none"
       >
         <header className="flex items-start justify-between gap-4 border-b border-plum-900/10 px-5 py-4 sm:px-8 sm:py-6">
           <div className="min-w-0">
@@ -99,8 +99,8 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
 
           {script && (
             <>
-              <section className="rounded-xl bg-apricot-400 p-5">
-                <h3 className="text-[15px] font-semibold">Decí esto en los primeros 3 segundos</h3>
+              <section className="rounded-xl bg-plum-900 p-5 text-cream-50">
+                <h3 className="text-[15px] font-semibold text-plum-200">Decí esto en los primeros 3 segundos</h3>
                 <p className="mt-2 font-display text-[22px] font-semibold leading-snug">{script.hook}</p>
               </section>
 

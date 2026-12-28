@@ -11,7 +11,6 @@ export function PageBand({ title, lead, children }: { title: string; lead?: stri
         </div>
         {children}
       </div>
-      <div className="film" aria-hidden="true" />
     </section>
   );
 }
