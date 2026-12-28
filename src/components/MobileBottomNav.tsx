@@ -1,70 +1,49 @@
 'use client';
 
 import React from 'react';
+import { CheckSquare, ClipboardCheck, Compass, LayoutGrid, Search } from 'lucide-react';
+import { NavLink } from '@/components/NavLink';
 import { AppTab, isTabEnabled } from '@/lib/features';
-import { Video, BarChart3, CheckSquare, Compass, Flame } from 'lucide-react';
-import { motion } from 'motion/react';
 
 interface MobileBottomNavProps {
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
 }
 
-export function MobileBottomNav({ activeTab, setActiveTab }: MobileBottomNavProps) {
-  const tabs = [
-    { id: 'radar' as const, label: 'Radar', icon: Flame, activeColor: 'bg-[#FF5A5F]', shadowColor: 'shadow-[0_3px_0_#D93B40]' },
-    { id: 'studio' as const, label: '4 Pilares', icon: Video, activeColor: 'bg-[#6C47FF]', shadowColor: 'shadow-[0_3px_0_#5230DB]' },
-    { id: 'audit' as const, label: 'Auditar', icon: BarChart3, activeColor: 'bg-[#2D9CDB]', shadowColor: 'shadow-[0_3px_0_#1D77AD]' },
-    { id: 'profile' as const, label: 'Estilo', icon: Compass, activeColor: 'bg-[#FFB800]', shadowColor: 'shadow-[0_3px_0_#D69800]' },
-    { id: 'tracker' as const, label: 'Mi Plan', icon: CheckSquare, activeColor: 'bg-[#00C48C]', shadowColor: 'shadow-[0_3px_0_#00996D]' },
-  ].filter((tab) => isTabEnabled(tab.id));
+const TABS: { id: AppTab; label: string; icon: typeof Search }[] = [
+  { id: 'radar', label: 'Buscar', icon: Search },
+  { id: 'studio', label: 'Plan', icon: LayoutGrid },
+  { id: 'audit', label: 'Auditoría', icon: ClipboardCheck },
+  { id: 'profile', label: 'Estilo', icon: Compass },
+  { id: 'tracker', label: 'Mi plan', icon: CheckSquare },
+];
 
+export function MobileBottomNav({ activeTab, setActiveTab }: MobileBottomNavProps) {
   return (
-    <div className="md:hidden fixed bottom-3 inset-x-3 z-40 pointer-events-none">
-      <nav
-        aria-label="Navegación principal móvil"
-        className="max-w-md mx-auto bg-white/95 backdrop-blur-2xl border-2 border-[#EFE6DA] rounded-[24px] p-1.5 shadow-[0_14px_34px_-8px_rgba(24,24,38,0.22)] flex items-center justify-between gap-1 pointer-events-auto"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className="relative flex-1 flex flex-col items-center justify-center py-2 px-1 z-10 btn-press"
-              style={{ WebkitTapHighlightColor: 'transparent' }}
-            >
-              {isActive && (
-                <motion.div
-                  layoutId="mobile-nav-pill"
-                  className={`absolute inset-0 ${tab.activeColor} ${tab.shadowColor} rounded-2xl`}
-                  transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-                />
-              )}
-              <motion.div
-                animate={isActive ? { scale: [1, 1.2, 1], y: -1 } : { scale: 1, y: 0 }}
-                transition={{ duration: 0.28 }}
-                className="relative z-10"
-              >
-                <Icon
-                  className={`w-4 h-4 transition-colors duration-200 ${
-                    isActive ? 'text-white stroke-[2.5]' : 'text-[#6B6B80]'
-                  }`}
-                />
-              </motion.div>
-              <span
-                className={`text-[10px] mt-0.5 relative z-10 tracking-tight transition-colors duration-200 ${
-                  isActive ? 'text-white font-extrabold' : 'text-[#6B6B80] font-semibold'
-                }`}
-              >
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-    </div>
+    <nav
+      aria-label="Navegación principal"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-plum-900/15 bg-cream-50 pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {TABS.filter((tab) => isTabEnabled(tab.id)).map((tab) => {
+        const Icon = tab.icon;
+        const isActive = activeTab === tab.id;
+        return (
+          <NavLink
+            key={tab.id}
+            tab={tab.id}
+            onNavigate={setActiveTab}
+            aria-current={isActive ? 'page' : undefined}
+            className={`flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold ${
+              isActive ? 'text-plum-900' : 'text-plum-500'
+            }`}
+          >
+            <span className={`rounded-full px-4 py-1 ${isActive ? 'bg-plum-900 text-cream-50' : ''}`}>
+              <Icon className="h-[18px] w-[18px]" />
+            </span>
+            {tab.label}
+          </NavLink>
+        );
+      })}
+    </nav>
   );
 }

@@ -129,14 +129,14 @@ export function ArchetypeScreen({
     <div className="space-y-8 animate-in fade-in duration-300">
       {/* Hero Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-mono tracking-wider shadow-sm">
-          <Clapperboard className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-plum-900 text-cream-50 text-sm shadow-sm">
+          <Clapperboard className="w-3.5 h-3.5 text-fir-300" />
           <span>SISTEMA DE IDENTIDAD DE VOZ</span>
         </div>
-        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+        <h2 className="text-2xl sm:text-3xl font-bold text-plum-900 tracking-tight">
           Elige el Arquetipo de tu Marca
         </h2>
-        <p className="text-sm text-slate-600 leading-relaxed">
+        <p className="text-sm text-plum-700 leading-relaxed">
           Los guiones genéricos fracasan porque suenan a plantilla. Al definir tu arquetipo, el Director de Rodaje de AuditFlow calibrará el tono, el lenguaje corporal y la psicología de cada video que generes.
         </p>
       </div>
@@ -151,34 +151,34 @@ export function ArchetypeScreen({
               onClick={() => handleSelect(arch.id)}
               className={`p-5 rounded-2xl cursor-pointer transition-all duration-200 border flex flex-col justify-between btn-press ${
                 isSelected 
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-lg scale-[1.01]' 
-                  : 'bg-white hover:bg-slate-50 border-slate-200/80 text-slate-800 shadow-sm'
+                  ? 'bg-plum-900 text-cream-50 border-plum-900 shadow-lg scale-[1.01]' 
+                  : 'bg-cream-50 hover:bg-cream-100 border-plum-900/15 text-plum-900 shadow-sm'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full ${
-                    isSelected ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-100 text-slate-600'
+                  <span className={`text-[13px] font-bold px-2 py-0.5 rounded-full ${
+                    isSelected ? 'bg-fir-600/20 text-fir-300 border border-fir-600/30' : 'bg-cream-200 text-plum-700'
                   }`}>
                     {arch.badge}
                   </span>
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center border transition-colors ${
-                    isSelected ? 'bg-emerald-500 border-emerald-500 text-slate-900' : 'border-slate-300'
+                    isSelected ? 'bg-fir-600 border-fir-600 text-plum-900' : 'border-plum-900/15'
                   }`}>
                     {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   </div>
                 </div>
 
-                <h3 className={`text-base font-bold tracking-tight mb-1 ${isSelected ? 'text-white' : 'text-slate-900'}`}>
+                <h3 className={`text-base font-bold tracking-tight mb-1 ${isSelected ? 'text-cream-50' : 'text-plum-900'}`}>
                   {arch.title}
                 </h3>
-                <p className={`text-xs leading-relaxed line-clamp-3 mb-4 ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                <p className={`text-sm leading-relaxed line-clamp-3 mb-4 ${isSelected ? 'text-plum-300' : 'text-plum-600'}`}>
                   {arch.subtitle}
                 </p>
               </div>
 
-              <div className={`pt-3 border-t text-[11px] font-medium flex items-center justify-between ${
-                isSelected ? 'border-slate-800 text-emerald-400' : 'border-slate-100 text-slate-600'
+              <div className={`pt-3 border-t text-[13px] font-medium flex items-center justify-between ${
+                isSelected ? 'border-plum-900 text-fir-300' : 'border-plum-900/15 text-plum-700'
               }`}>
                 <span>{isSelected ? 'Arquetipo Activo' : 'Seleccionar'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -189,45 +189,45 @@ export function ArchetypeScreen({
       </div>
 
       {/* Detalle Profundo del Arquetipo Seleccionado */}
-      <div className="soft-card p-6 sm:p-8 space-y-6 bg-gradient-to-br from-white to-slate-50 border-slate-200/80">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+      <div className="soft-card p-6 sm:p-8 space-y-6 bg-gradient-to-br from-cream-50 to-cream-100 border-plum-900/15">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-plum-900/15">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-xl font-bold text-slate-900 tracking-tight">
+              <h3 className="text-xl font-bold text-plum-900 tracking-tight">
                 {activeDef.title}
               </h3>
-              <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
+              <span className="text-sm bg-fir-100 text-fir-800 font-bold px-2 py-0.5 rounded-full">
                 Configuración Activa
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-plum-600">
               {activeDef.subtitle}
             </p>
           </div>
           <div className="text-right">
-            <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">Recomendado para</span>
-            <span className="text-xs font-semibold text-slate-700">{activeDef.bestFor}</span>
+            <span className="text-[13px] text-plum-600 font-bold block">Recomendado para</span>
+            <span className="text-sm font-semibold text-plum-800">{activeDef.bestFor}</span>
           </div>
         </div>
 
         {/* Filosofía y Tono */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-4 rounded-xl bg-white border border-slate-100 shadow-sm space-y-2">
-            <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
-              <Compass className="w-3.5 h-3.5 text-watermelon-500" />
+          <div className="p-4 rounded-xl bg-cream-50 border border-plum-900/15 shadow-sm space-y-2">
+            <h4 className="text-sm font-bold text-plum-900 flex items-center gap-1.5">
+              <Compass className="w-3.5 h-3.5 text-plum-700" />
               Filosofía Central
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-sm text-plum-700 leading-relaxed">
               {activeDef.corePhilosophy}
             </p>
           </div>
 
-          <div className="p-4 rounded-xl bg-white border border-slate-100 shadow-sm space-y-2">
-            <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
-              <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
+          <div className="p-4 rounded-xl bg-cream-50 border border-plum-900/15 shadow-sm space-y-2">
+            <h4 className="text-sm font-bold text-plum-900 flex items-center gap-1.5">
+              <Lightbulb className="w-3.5 h-3.5 text-plum-700" />
               Voz y Lenguaje Escénico
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed font-mono text-[11px]">
+            <p className="text-sm text-plum-700 leading-relaxed text-[13px]">
               {activeDef.voiceStyle}
             </p>
           </div>
@@ -235,14 +235,14 @@ export function ArchetypeScreen({
 
         {/* Formatos Clave */}
         <div className="space-y-3">
-          <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
-            <Clapperboard className="w-3.5 h-3.5 text-indigo-500" />
+          <h4 className="text-sm font-bold text-plum-900 flex items-center gap-1.5">
+            <Clapperboard className="w-3.5 h-3.5 text-fir-600" />
             Formatos que domina este arquetipo
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {activeDef.signatureFormats.map((fmt, idx) => (
-              <div key={idx} className="p-3 bg-white rounded-xl border border-slate-100 text-xs font-medium text-slate-700 flex items-start gap-2 shadow-sm">
-                <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] font-bold shrink-0">
+              <div key={idx} className="p-3 bg-cream-50 rounded-xl border border-plum-900/15 text-sm font-medium text-plum-800 flex items-start gap-2 shadow-sm">
+                <span className="w-5 h-5 rounded-full bg-cream-200 text-plum-700 flex items-center justify-center text-[13px] font-bold shrink-0">
                   {idx + 1}
                 </span>
                 <span>{fmt}</span>
@@ -253,24 +253,24 @@ export function ArchetypeScreen({
 
         {/* Cuentas de Referencia para Estudiar (Benchmark) */}
         <div className="space-y-3 pt-2">
-          <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 uppercase tracking-wider">
-            <Users className="w-3.5 h-3.5 text-emerald-500" />
+          <h4 className="text-sm font-bold text-plum-900 flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-fir-600" />
             Cuentas de Referencia Real para Estudiar (Benchmark)
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {activeDef.referenceAccounts.map((ref, i) => (
-              <div key={i} className="p-4 bg-white rounded-xl border border-slate-100 shadow-sm space-y-2">
+              <div key={i} className="p-4 bg-cream-50 rounded-xl border border-plum-900/15 shadow-sm space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-slate-900 font-mono">{ref.handle}</span>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded border">
+                  <span className="font-bold text-sm text-plum-900">{ref.handle}</span>
+                  <span className="text-[13px] font-bold text-plum-600 bg-cream-100 px-1.5 py-0.5 rounded border">
                     {ref.platform}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
+                <p className="text-[13px] text-plum-600 leading-tight">
                   {ref.whyStudyThem}
                 </p>
-                <div className="text-[10px] text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                  <strong className="text-slate-900">Firma visual:</strong> {ref.signatureMove}
+                <div className="text-[13px] text-plum-800 bg-cream-100 p-2 rounded-lg border border-plum-900/15">
+                  <strong className="text-plum-900">Firma visual:</strong> {ref.signatureMove}
                 </div>
               </div>
             ))}

@@ -1,6 +1,6 @@
 # Pegala (AuditFlow)
 
-App para emprendedores: escribís tu producto o servicio (o subís una foto) y te muestra videos reales de TikTok e Instagram Reels para las 4 bases de contenido (**Educación, Entretenimiento, Narración y Ventas**), adaptados a tu cuenta. También audita tu perfil de Instagram o TikTok.
+App para emprendedores: escribís tu producto o servicio (o subís una foto) y te muestra videos reales de TikTok e Instagram Reels para las 4 bases de contenido (**Educación, Entretenimiento, Narración y Ventas**), adaptados a tu cuenta. También audita tu perfil de Instagram o TikTok: diagnóstico, competencia, videos de referencia y 3 cambios concretos.
 
 Stack: Next.js 14 (App Router), TypeScript, Tailwind. IA con Gemini; datos de redes con ScrapeCreators (y Apify de respaldo).
 
@@ -50,6 +50,7 @@ Las búsquedas tardan varios segundos porque consultan 8 fuentes en paralelo; la
 - `src/lib/liveViralSearch.ts`: búsqueda por las 4 bases y orden según el tamaño de la cuenta del cliente.
 - `src/lib/socialScraper.ts`: perfiles reales (ScrapeCreators, Apify de respaldo).
 - `src/lib/gemini.ts`: todo lo que usa IA.
+- `src/lib/strategyAudit/`: auditoría de perfil. `rules.ts` tiene el filtro de relevancia y el control que marca `NO_VERIFICADO`.
 - `src/middleware.ts`: código de invitación y tope de uso.
 - `src/lib/features.ts`: qué pantallas se muestran.
 - `docs/`: documentos de estrategia (ya no se sirven públicamente).

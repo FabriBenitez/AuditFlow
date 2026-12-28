@@ -280,120 +280,12 @@ export interface ShootingKit {
   fourPillarsPlan?: FourPillarsPlan;
 }
 
-export interface SocialAccountAudit {
-  platform: 'instagram' | 'tiktok';
-  username: string;
-  fullName: string;
-  bio: string;
-  suggestedBio?: string;
-  statusLabel?: string;
-  /** Solo presente si se obtuvo en vivo; si falta, la UI muestra "Sin dato". */
-  followersCount?: number;
-  followingCount?: number;
-  postsCount?: number;
-  likesCount?: number;
-  avatarUrl?: string;
-  isLiveVerified?: boolean;
-  /** undefined = no se pudo verificar. */
-  hasLinkInBio?: boolean;
-  linkUrl?: string;
-  lastPostDaysAgo?: number;
-  reelsRatioPercentage?: number;
-  healthStatus: 'good' | 'warning' | 'critical';
-  recommendations: string[];
-}
-
-export interface ProfileUnderstanding {
-  valuePropositionReview: string;
-  bioDiagnosis: {
-    negativeElements: string[];
-    positiveElements: string[];
-    transformationHook: string;
-  };
-  brandTone: 'authoritative' | 'empathetic' | 'transactional' | 'educational';
-  brandToneDescription: string;
-}
-
-export interface ConcreteImprovements {
-  bioOptions: {
-    authority: string;
-    directBenefit: string;
-    minimalist: string;
-  };
-  conversionRoute: {
-    recommendedCta: string;
-    linkStructure: string[];
-  };
-  highlightStories: {
-    title: string;
-    description: string;
-    coverColor?: string;
-  }[];
-}
-
-export interface ActionPlanDeliverable {
-  weeklyStoriesRoutine: {
-    day: string;
-    dayType: string;
-    description: string;
-  }[];
-  viralReelsIdeas: {
-    category: 'Educativo' | 'Rompiendo un mito/dolor' | 'Storytelling / Detrás de escena';
-    hook0to3s: string;
-    developmentPacing: string;
-    cta: string;
-  }[];
-}
-
-export interface CQSScoreBreakdown {
-  hookRetentionScore: number; // 30% - Retención del gancho inicial (0-3s)
-  valuePropScore: number;     // 25% - Propuesta de valor en los primeros 5s
-  pacingVisualScore: number;  // 20% - Pacing de cortes (1.2s-1.8s)
-  audioQualityScore: number;  // 15% - Calidad y balance de audio
-  ctaSafeZonesScore: number;  // 10% - CTA y Safe Zones
-}
-
 export type BusinessArchetype = 
   | 'ecommerce_physical'
   | 'personal_brand_creator'
   | 'local_gastro_retail'
   | 'b2b_services_high_ticket'
   | 'saas_tech_digital';
-
-export interface ArchetypeProfile {
-  id: BusinessArchetype;
-  label: string;
-  badge: string;
-  description: string;
-  operationalRules: string[];
-}
-
-export interface ForensicDiagnosis {
-  clinicalPattern: string;
-  symptom: string;
-  rootCause: string;
-  prescribedAction: string;
-}
-
-export interface AuditReport {
-  overallScore: number;
-  scoreSummary?: string;
-  detectedArchetype?: ArchetypeProfile;
-  forensicDiagnosis?: ForensicDiagnosis;
-  instagram?: SocialAccountAudit;
-  tiktok?: SocialAccountAudit;
-  cqsBreakdown?: CQSScoreBreakdown;
-  weeklyPriorities: {
-    id: number;
-    title: string;
-    description: string;
-    category: 'profile' | 'content' | 'consistency';
-    completed: boolean;
-  }[];
-  profileUnderstanding?: ProfileUnderstanding;
-  concreteImprovements?: ConcreteImprovements;
-  actionPlan?: ActionPlanDeliverable;
-}
 
 // ==========================================
 // 6. INGESTA Y REPRODUCCIÓN DE VIDEOS (TIKTOK & INSTAGRAM REELS)

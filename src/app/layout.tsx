@@ -1,32 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { Familjen_Grotesk, Figtree } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 
-const bricolage = Bricolage_Grotesque({
+const display = Familjen_Grotesk({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const sans = Figtree({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Pegala | Radar Viral & Estudio Creativo para Redes",
-  description: "Encontrá videos tendencia reales en TikTok e Instagram para tu producto y replicá su gancho paso a paso desde el celular.",
+  title: "Pegala | Videos virales para tu producto o servicio",
+  description:
+    "Encontrá videos reales de TikTok e Instagram para tu producto o servicio, armá tu plan de contenido y auditá tu perfil.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#FFFBF5",
+  themeColor: "#2B1C33",
 };
 
 export default function RootLayout({
@@ -35,8 +35,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${bricolage.variable} ${jakarta.variable}`}>
-      <body className="bg-[#FFFBF5] text-[#181826] font-sans antialiased selection:bg-[#6C47FF]/20 selection:text-[#6C47FF] pb-28 md:pb-12 min-h-screen overflow-x-hidden">
+    <html lang="es" className={`${display.variable} ${sans.variable}`}>
+      <body className="min-h-[100dvh] overflow-x-clip bg-cream-100 font-sans text-base text-plum-900 antialiased selection:bg-fir-200">
         {children}
         <Analytics />
       </body>

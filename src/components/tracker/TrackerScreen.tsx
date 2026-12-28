@@ -44,23 +44,23 @@ export function TrackerScreen({ onGoToStudio, onSelectKit }: TrackerScreenProps)
       {/* Bento Grid Header */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Main Metric Card */}
-        <div className="md:col-span-3 bg-white border border-black/5 p-6 rounded-2xl flex flex-col justify-between group">
+        <div className="md:col-span-3 bg-cream-50 border border-plum-900/10 p-6 rounded-2xl flex flex-col justify-between group">
           <div>
-            <span className="text-[10px] font-bold tracking-widest text-slate-400 uppercase mb-4 block">
+            <span className="text-[13px] font-bold tracking-widest text-plum-600 mb-4 block">
               Progreso Semanal
             </span>
-            <h2 className="text-4xl font-black text-slate-900 tracking-tighter mb-1">
-              {publishedCount} <span className="text-slate-300">/ {targetWeekly}</span>
+            <h2 className="text-4xl font-bold text-plum-900 tracking-tighter mb-1">
+              {publishedCount} <span className="text-plum-300">/ {targetWeekly}</span>
             </h2>
-            <p className="text-sm text-slate-500 font-medium">
+            <p className="text-sm text-plum-600 font-medium">
               Videos publicados esta semana.
             </p>
           </div>
 
           <div className="mt-8">
-            <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-cream-200 rounded-full h-1.5 overflow-hidden">
               <motion.div
-                className="bg-watermelon-500 h-full"
+                className="bg-plum-700 h-full"
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPercent}%` }}
                 transition={{ duration: 1, ease: "easeOut" }}
@@ -72,14 +72,14 @@ export function TrackerScreen({ onGoToStudio, onSelectKit }: TrackerScreenProps)
         {/* Action Card */}
         <div 
           onClick={onGoToStudio}
-          className="bg-turquoise-500 p-6 rounded-2xl flex flex-col items-start justify-between cursor-pointer hover:bg-turquoise-600 transition-colors btn-press min-h-[160px] text-white shadow-sm"
+          className="bg-fir-600 p-6 rounded-2xl flex flex-col items-start justify-between cursor-pointer hover:bg-fir-700 transition-colors btn-press min-h-[160px] text-cream-50 shadow-sm"
         >
-          <div className="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-cream-50/20 text-cream-50 flex items-center justify-center">
             <Plus className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-bold text-white tracking-tight">Nueva Guía</h3>
-            <p className="text-xs text-turquoise-100 mt-0.5 font-medium">Crear rodaje</p>
+            <h3 className="font-bold text-cream-50 tracking-tight">Nueva Guía</h3>
+            <p className="text-sm text-fir-100 mt-0.5 font-medium">Crear rodaje</p>
           </div>
         </div>
       </div>
@@ -90,21 +90,21 @@ export function TrackerScreen({ onGoToStudio, onSelectKit }: TrackerScreenProps)
           <div
             key={kit.id}
             onClick={() => onSelectKit(kit)}
-            className="bg-white border border-black/5 p-5 rounded-2xl hover:border-black/10 transition-colors cursor-pointer flex flex-col h-full group"
+            className="bg-cream-50 border border-plum-900/10 p-5 rounded-2xl hover:border-plum-900/20 transition-colors cursor-pointer flex flex-col h-full group"
           >
             <div className="flex items-start justify-between mb-6">
-              <span className="text-[10px] font-bold tracking-wider px-2 py-1 rounded bg-slate-50 text-slate-500 uppercase border border-slate-100">
+              <span className="text-[13px] font-bold px-2 py-1 rounded bg-cream-100 text-plum-600 border border-plum-900/15">
                 {kit.productType === 'physical' ? 'Físico' : 'Digital'}
               </span>
-              <span className="text-[10px] text-slate-400 font-mono">
+              <span className="text-[13px] text-plum-600">
                 {new Date(kit.createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}
               </span>
             </div>
 
-            <h4 className="text-base font-bold text-slate-900 tracking-tight leading-tight mb-2 line-clamp-2">
+            <h4 className="text-base font-bold text-plum-900 tracking-tight leading-tight mb-2 line-clamp-2">
               {kit.productName}
             </h4>
-            <p className="text-sm text-slate-500 line-clamp-2 mb-6 flex-1">
+            <p className="text-sm text-plum-600 line-clamp-2 mb-6 flex-1">
               "{kit.hooks[0]?.onScreenText}"
             </p>
 
@@ -112,30 +112,30 @@ export function TrackerScreen({ onGoToStudio, onSelectKit }: TrackerScreenProps)
               <div className="flex gap-1.5" onClick={e => e.stopPropagation()}>
                 <button
                   onClick={(e) => handleStatusChange(kit.id, 'to_film', e)}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all border ${
-                    kit.status === 'to_film' ? 'bg-orange-50 text-orange-600 border-orange-200' : 'bg-transparent text-slate-400 border-transparent hover:bg-slate-50'
+                  className={`px-2.5 py-1 rounded-md text-[13px] font-bold transition-all border ${
+                    kit.status === 'to_film' ? 'bg-cream-200 text-plum-700 border-cream-300' : 'bg-transparent text-plum-600 border-transparent hover:bg-cream-100'
                   }`}
                 >
                   Idea
                 </button>
                 <button
                   onClick={(e) => handleStatusChange(kit.id, 'filmed', e)}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all border ${
-                    kit.status === 'filmed' ? 'bg-mustard-50 text-mustard-600 border-mustard-300' : 'bg-transparent text-slate-400 border-transparent hover:bg-slate-50'
+                  className={`px-2.5 py-1 rounded-md text-[13px] font-bold transition-all border ${
+                    kit.status === 'filmed' ? 'bg-cream-200 text-plum-700 border-cream-400' : 'bg-transparent text-plum-600 border-transparent hover:bg-cream-100'
                   }`}
                 >
                   Grabado
                 </button>
                 <button
                   onClick={(e) => handleStatusChange(kit.id, 'published', e)}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all border ${
-                    kit.status === 'published' ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-transparent text-slate-400 border-transparent hover:bg-slate-50'
+                  className={`px-2.5 py-1 rounded-md text-[13px] font-bold transition-all border ${
+                    kit.status === 'published' ? 'bg-fir-50 text-fir-700 border-fir-200' : 'bg-transparent text-plum-600 border-transparent hover:bg-cream-100'
                   }`}
                 >
                   Push
                 </button>
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-slate-900 transition-colors -rotate-45" />
+              <ArrowRight className="w-4 h-4 text-plum-300 group-hover:text-plum-900 transition-colors -rotate-45" />
             </div>
           </div>
         ))}

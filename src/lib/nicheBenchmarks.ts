@@ -92,7 +92,7 @@ export const NICHE_DATABASE: Record<BusinessNicheId, NicheDefinition> = {
 
   servicios_profesionales: {
     id: 'servicios_profesionales',
-    label: 'Abogados, Contadores & BB2B',
+    label: 'Abogados, Contadores & B2B',
     emoji: '⚖️',
     keywords: ['abogado', 'abogada', 'legal', 'derecho', 'juicio', 'contrato', 'contador', 'contadora', 'impuestos', 'afip', 'factura', 'b2b', 'agencia', 'consultora', 'consultoría', 'pymes'],
     benchmarks: {

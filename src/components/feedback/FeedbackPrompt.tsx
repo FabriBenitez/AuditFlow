@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { track } from '@vercel/analytics';
 
 interface FeedbackPromptProps {
@@ -27,10 +28,10 @@ export function FeedbackPrompt({ feature, context }: FeedbackPromptProps) {
 
   if (answer) {
     return (
-      <div className="p-3 rounded-2xl bg-white border-2 border-[#EFE6DA] text-xs font-bold text-[#4B4B60] flex flex-wrap items-center gap-2">
-        <span>¡Gracias por contarnos!</span>
+      <div className="flex flex-wrap items-center gap-2 text-[15px] text-plum-700" role="status">
+        <span>Gracias por contarnos.</span>
         {FEEDBACK_URL && (
-          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="underline text-[#6C47FF]">
+          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="link">
             Dejanos un comentario
           </a>
         )}
@@ -39,13 +40,13 @@ export function FeedbackPrompt({ feature, context }: FeedbackPromptProps) {
   }
 
   return (
-    <div className="p-3 rounded-2xl bg-white border-2 border-[#EFE6DA] text-xs font-bold text-[#4B4B60] flex items-center gap-2">
-      <span>¿Te sirvió?</span>
-      <button type="button" onClick={() => send('yes')} className="px-3 py-1.5 rounded-xl bg-[#E6FAF3] text-[#008C63] btn-press">
-        👍 Sí
+    <div className="flex flex-wrap items-center gap-2 text-[15px]">
+      <span className="mr-1 font-semibold">¿Te sirvió?</span>
+      <button type="button" onClick={() => send('yes')} className="btn-outline btn-press px-4">
+        <ThumbsUp className="h-4 w-4" /> Sí
       </button>
-      <button type="button" onClick={() => send('no')} className="px-3 py-1.5 rounded-xl bg-[#FFF0F0] text-[#C8282D] btn-press">
-        👎 No
+      <button type="button" onClick={() => send('no')} className="btn-outline btn-press px-4">
+        <ThumbsDown className="h-4 w-4" /> No
       </button>
     </div>
   );
