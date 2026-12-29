@@ -1,18 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Familjen_Grotesk, Figtree } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 
-const display = Familjen_Grotesk({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+// Fuentes propias (licencia OFL): la compilación no depende de Google Fonts.
+const display = localFont({
+  src: "./fonts/familjen-grotesk.woff2",
+  weight: "400 700",
   variable: "--font-display",
   display: "swap",
 });
 
-const sans = Figtree({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const sans = localFont({
+  src: "./fonts/figtree.woff2",
+  weight: "300 900",
   variable: "--font-sans",
   display: "swap",
 });
