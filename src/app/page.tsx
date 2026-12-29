@@ -140,7 +140,7 @@ export default function HomePage() {
           {openedTabs.filter((tab) => tab === activeTab || KEPT_TABS.includes(tab)).map((tab) => (
             <div key={tab} data-tab={tab} hidden={tab !== activeTab}>
               {tab === 'radar' && (
-                <ViralRadarFeed isActive={activeTab === 'radar'} />
+                <ViralRadarFeed isActive={activeTab === 'radar'} onNavigate={setActiveTab} />
               )}
 
               {tab === 'studio' && (
@@ -153,7 +153,7 @@ export default function HomePage() {
                     />
                   )}
                   {!isPlanOpen && currentKit && (
-                    <div className="wrap pt-8">
+                    <div className="wrap pt-24 md:pt-32">
                       <ShootingKitView
                         kit={currentKit}
                         onSaveToTracker={trackerEnabled ? () => setActiveTab('tracker') : undefined}
@@ -180,13 +180,13 @@ export default function HomePage() {
               )}
 
               {tab === 'profile' && (
-                <div className="wrap pt-8">
+                <div className="wrap pt-24 md:pt-32">
                   <ArchetypeScreen onSelectArchetype={() => {}} />
                 </div>
               )}
 
               {tab === 'tracker' && (
-                <div className="wrap pt-8">
+                <div className="wrap pt-24 md:pt-32">
                   <TrackerScreen
                     onGoToStudio={() => {
                       setCurrentKit(null);
@@ -199,7 +199,7 @@ export default function HomePage() {
               )}
 
               {tab === 'doc' && (
-                <div className="wrap pt-8">
+                <div className="wrap pt-24 md:pt-32">
                   <BlueprintDocView />
                 </div>
               )}

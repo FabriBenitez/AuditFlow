@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { FourPillarsPlan, PillarVideoItem, ContentPillarType } from '@/types';
 import { PILLARS } from '@/lib/pillars';
+import { TRADE_PHOTOS, unsplash } from '@/lib/photos';
+import { Photo } from '@/components/ui/Photo';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { PageBand } from '@/components/ui/PageBand';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
@@ -117,16 +119,15 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setActivePillar(p.id)}
-                className={`btn-press flex min-w-0 flex-col rounded-2xl border p-4 text-left lg:min-h-[128px] lg:p-5 ${
-                  isActive ? 'border-plum-900 bg-white shadow-[inset_0_0_0_1px_theme(colors.plum.900)]' : 'border-plum-900/15 bg-white hover:border-plum-900/50'
-                }`}
+                className={`btn-press group relative aspect-[4/3] min-w-0 overflow-hidden rounded-3xl bg-plum-700 text-left text-white ring-plum-900 ring-offset-[3px] ring-offset-cream-50 lg:aspect-[16/11] ${isActive ? 'ring-[3px]' : ''}`}
               >
-                <span className="flex w-full items-center justify-between gap-2 text-[17px] font-bold leading-tight lg:text-xl">
-                  <span className="min-w-0 break-words">{p.label}</span>
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.dot}`} aria-hidden="true" />
+                <Photo src={plan[p.id].referenceVideo?.coverUrl || unsplash(TRADE_PHOTOS[p.id], 500)} className="transition-transform duration-500 ease-out group-hover:scale-105" />
+                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-plum-950/95 via-plum-950/45 to-plum-950/10" />
+                <span className="absolute inset-x-0 bottom-0 p-4 lg:p-5">
+                  <span className={`mb-2.5 block h-1.5 w-8 rounded-full ${p.dot} ${p.id === 'education' ? 'ring-1 ring-fir-300' : ''}`} aria-hidden="true" />
+                  <span className="block break-words font-display text-[17px] font-bold leading-tight lg:text-[22px]">{p.label}</span>
+                  <span className="mt-1 line-clamp-2 hidden text-[15px] leading-snug text-cream-100 lg:block">{plan[p.id].title}</span>
                 </span>
-                <span className="mt-1 text-sm opacity-80 lg:hidden">{p.purpose}</span>
-                <span className="mt-2 line-clamp-2 hidden text-[15px] leading-snug opacity-85 lg:block">{plan[p.id].title}</span>
               </button>
             );
           })}
@@ -139,7 +140,7 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
               <CopyButton key={item.id} text={script} label="Copiar guion" primary className="self-start" />
             </div>
 
-            <section className="mt-6 rounded-2xl bg-plum-900 p-6 text-cream-50 lg:p-8">
+            <section className="mt-6 rounded-[28px] bg-plum-900 p-6 text-cream-50 lg:p-8">
               <h3 className="text-[15px] font-semibold text-plum-200">Decí esto en los primeros 3 segundos</h3>
               <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[32px]">&ldquo;{unquote(hook.spokenText)}&rdquo;</p>
               <dl className="mt-6 grid gap-4 border-t border-cream-50/20 pt-5 text-[15px] sm:grid-cols-3">

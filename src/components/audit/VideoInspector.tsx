@@ -4,6 +4,8 @@ import React, { useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useSessionState } from '@/lib/hooks/useSessionState';
 import { ResolvedVideo, VideoCreativeAudit } from '@/types';
+import { Photo } from '@/components/ui/Photo';
+import { unsplash } from '@/lib/photos';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
 import { VideoPlayer } from '@/components/ui/VideoPlayer';
 
@@ -83,13 +85,13 @@ export function VideoInspector() {
 
   return (
     <div className="space-y-8">
-      <div>
+      <div className="relative mx-auto -mt-20 max-w-[760px] lg:-mt-24">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleResolve();
           }}
-          className="flex flex-col gap-2 rounded-2xl border border-plum-900/10 bg-white p-2 focus-within:border-fir-600 focus-within:ring-2 focus-within:ring-fir-600/25 sm:flex-row"
+          className="flex flex-col gap-2 rounded-[28px] border border-plum-900/10 bg-white p-2.5 shadow-lift focus-within:border-fir-600 focus-within:ring-2 focus-within:ring-fir-600/25 sm:flex-row"
         >
           <input
             ref={urlInputRef}
@@ -108,11 +110,11 @@ export function VideoInspector() {
             aria-label="Link del video"
             className="h-12 w-full min-w-0 shrink-0 bg-transparent sm:w-auto sm:flex-1 sm:shrink px-4 text-[17px] placeholder:text-plum-500 focus:outline-none"
           />
-          <button type="submit" disabled={isResolving} className="btn-primary btn-press h-12 shrink-0">
+          <button type="submit" disabled={isResolving} className="btn-accent h-12 shrink-0 px-6">
             {isResolving ? 'Cargando…' : 'Cargar video'}
           </button>
         </form>
-        <div className="mt-2 flex flex-wrap items-center gap-x-5">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5">
           <span className="text-plum-600">Probá con un ejemplo</span>
           {DEMO_PRESETS.map((p) => (
             <button
@@ -132,23 +134,29 @@ export function VideoInspector() {
       </div>
 
       {!resolvedVideo && (
-        <section aria-labelledby="que-revisa">
-          <h2 id="que-revisa" className="text-2xl font-bold">Qué miramos, segundo a segundo</h2>
+        <section aria-labelledby="que-revisa" className="pt-6 lg:pt-10">
+          <h2 id="que-revisa" className="mx-auto max-w-[18ch] text-center text-[34px] font-bold leading-[1.05] tracking-[-0.03em] lg:text-[48px]">
+            Qué miramos, segundo a segundo
+          </h2>
           {/* Una línea de tiempo: cada tramo del video y lo que se revisa ahí */}
-          <ol className="mt-5 grid gap-6 sm:grid-cols-[1fr_2fr_1fr] sm:gap-2">
+          <ol className="mt-8 grid gap-2 lg:mt-12 lg:h-[380px] lg:grid-cols-[1fr_1.6fr_1fr]">
             {[
-              ['0 a 3 segundos', 'El gancho', 'Qué se ve y qué se dice antes de que la persona siga de largo.', 'border-plum-900'],
-              ['El medio', 'Ritmo, audio y luz', 'Cada cuánto corta, si se entiende sin esfuerzo y cómo está iluminado. Cada punto lleva su puntaje.', 'border-plum-400'],
-              ['El final', 'El llamado', 'Qué le pide a quien miró hasta ahí.', 'border-plum-200']
-            ].map(([when, title, text, tone]) => (
-              <li key={title} className={`flex flex-col border-t-4 pt-4 sm:pr-6 ${tone}`}>
-                <span className="text-[15px] opacity-85">{when}</span>
-                <h3 className="mt-1 text-[22px] font-bold leading-tight">{title}</h3>
-                <p className="mt-2 max-w-[44ch] text-[15px] opacity-90">{text}</p>
+              ['0 a 3 segundos', 'El gancho', 'Qué se ve y qué se dice antes de que la persona siga de largo.', '1674812709452-2f186c2e435b', 'lg:rounded-l-[32px] max-lg:rounded-t-[28px]'],
+              ['El medio', 'Ritmo, audio y luz', 'Cada cuánto corta, si se entiende sin esfuerzo y cómo está iluminado. Cada punto lleva su puntaje.', '1773146916231-e6aeae932080', ''],
+              ['El final', 'El llamado', 'Qué le pide a quien miró hasta ahí.', '1786026632846-6d411011130f', 'lg:rounded-r-[32px] max-lg:rounded-b-[28px]']
+            ].map(([when, title, text, photo, corners]) => (
+              <li key={title} className={`relative flex min-h-[230px] flex-col justify-between overflow-hidden bg-plum-700 p-5 text-white lg:p-7 ${corners}`}>
+                <Photo src={unsplash(photo, 900)} />
+                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-plum-950/95 via-plum-950/50 to-plum-950/10" />
+                <span className="tag relative self-start bg-white text-plum-900">{when}</span>
+                <div className="relative">
+                  <h3 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{title}</h3>
+                  <p className="mt-1.5 max-w-[44ch] text-cream-100">{text}</p>
+                </div>
               </li>
             ))}
           </ol>
-          <p className="mt-5 max-w-[62ch] text-lg">Después te armamos tu versión: un guion paso a paso para grabarlo con lo que vendés.</p>
+          <p className="mx-auto mt-7 max-w-[52ch] text-center text-lg text-plum-700">Después te armamos tu versión: un guion paso a paso para grabarlo con lo que vendés.</p>
         </section>
       )}
 
@@ -192,7 +200,7 @@ export function VideoInspector() {
 
           <div className="min-w-0">
             {!audit ? (
-              <div className="rounded-2xl bg-plum-900 p-6 text-cream-100 sm:p-10">
+              <div className="rounded-[28px] bg-plum-900 p-6 text-cream-100 sm:p-10">
                 <h2 className="text-[30px] font-bold leading-tight tracking-[-0.02em]">El {PLATFORM_NAME[resolvedVideo.platform]} ya está cargado</h2>
                 <p className="mt-2 max-w-[52ch] text-plum-200 lg:text-lg">
                   La auditoría revisa el gancho, el ritmo, el audio y la luz, y te arma una versión para tu negocio.
@@ -217,7 +225,7 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
 
   return (
     <div className="space-y-10">
-      <section className="overflow-hidden rounded-2xl bg-plum-900 text-cream-100">
+      <section className="overflow-hidden rounded-[28px] bg-plum-900 text-cream-100">
         <div className="grid gap-8 p-6 sm:p-8 md:grid-cols-[190px_minmax(0,1fr)]">
           <div>
             <h2 className="font-sans text-[15px] font-semibold text-plum-200">Calidad del video</h2>
@@ -267,7 +275,7 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
         <h2 className="text-2xl font-bold">Tu versión: {remixBlueprint.angleTitle}</h2>
         <p className="mt-2 max-w-[68ch] text-plum-700">{remixBlueprint.concept}</p>
         <p className="mt-1 text-[15px] text-plum-600">Formato sugerido: {remixBlueprint.suggestedFormat}</p>
-        <div className="mt-5 rounded-2xl bg-plum-900 p-6 text-cream-50">
+        <div className="mt-5 rounded-[28px] bg-plum-900 p-6 text-cream-50">
           <h3 className="text-[15px] font-semibold text-plum-200">Decí esto en los primeros 3 segundos</h3>
           <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[28px]">&ldquo;{unquote(remixBlueprint.hookVariation)}&rdquo;</p>
         </div>

@@ -39,6 +39,7 @@ export function AuditScreen() {
   return (
     <div>
       <PageBand
+        overlap={activeAuditMode === 'video'}
         title={activeAuditMode === 'video' ? 'Auditá un video' : 'Auditá tu perfil'}
         lead={
           activeAuditMode === 'video'

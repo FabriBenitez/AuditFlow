@@ -2,24 +2,29 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Camera, ExternalLink, Search, X } from 'lucide-react';
+import { ArrowRight, Camera, ExternalLink, Search, X } from 'lucide-react';
 import { PILLARS } from '@/lib/pillars';
 import { useSessionState } from '@/lib/hooks/useSessionState';
 import { ContentPillarType, ViralTrendCategory } from '@/types';
 import type { LiveTrendingVideo, LiveViralSearchResponse } from '@/lib/liveViralSearch';
 import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
+import { PlumStage } from '@/components/ui/PageBand';
+import { Photo } from '@/components/ui/Photo';
+import { unsplash } from '@/lib/photos';
+import type { AppTab } from '@/lib/features';
 import { CopyButton } from '@/components/ui/CopyButton';
-import { FormatGallery } from './FormatGallery';
-import { HeroGallery } from './HeroGallery';
+import { HeroStage } from './HeroStage';
+import { HowItWorks } from './HowItWorks';
+import { IdeaStage } from './IdeaStage';
 import { LiveVideoCard } from './LiveVideoCard';
 import { ReplicatePanel, ReplicateScript, ReplicateTarget } from './ReplicatePanel';
 
 const QUICK_PRODUCT_IDEAS = [
-  { label: 'Mate térmico', query: 'Mate térmico Stanley' },
-  { label: 'Velas de soja', query: 'Velas de soja artesanales' },
-  { label: 'Skincare', query: 'Skincare coreano' },
-  { label: 'Café', query: 'Café de especialidad' },
-  { label: 'Zapatillas', query: 'Zapatillas urbanas' }
+  { label: 'Velas de soja', query: 'Velas de soja artesanales', photo: '1603905179139-db12ab535ca9' },
+  { label: 'Skincare', query: 'Skincare coreano', photo: '1556228720-195a672e8a03' },
+  { label: 'Café', query: 'Café de especialidad', photo: '1495474472287-4d71bcdd2085' },
+  { label: 'Zapatillas', query: 'Zapatillas urbanas', photo: '1542291026-7eec264c27ff' },
+  { label: 'Hamburguesas', query: 'Hamburguesería artesanal', photo: '1550547660-d9450f859349' }
 ];
 
 const LOADING_STEPS = [
@@ -37,7 +42,7 @@ const TREND_CATEGORY_FILTERS: { id: ViralTrendCategory; label: string }[] = [
 
 function FilterButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className="choice btn-press min-h-[44px] shrink-0 px-4 text-[15px] font-semibold">
+    <button type="button" aria-pressed={active} onClick={onClick} className="choice btn-press min-h-[44px] shrink-0 rounded-full px-4 text-[15px] font-semibold">
       {children}
     </button>
   );
@@ -73,7 +78,7 @@ function resizeImageToDataUrl(file: File, maxSide = 1024): Promise<string> {
   });
 }
 
-export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
+export function ViralRadarFeed({ isActive, onNavigate }: { isActive: boolean; onNavigate: (tab: AppTab) => void }) {
   // Buscador en vivo
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -251,137 +256,128 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
   const hasSearch = isSearching || Boolean(liveResult);
   const visiblePillars = PILLARS.filter((p) => selectedPillar === 'all' || p.id === selectedPillar);
 
+  const composer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        runLiveProductSearch();
+      }}
+      className="w-full rounded-[28px] bg-white p-2.5 text-left text-plum-900 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] focus-within:ring-[3px] focus-within:ring-apricot-400"
+    >
+      <div className="flex items-center">
+        <Search className="ml-3.5 h-5 w-5 shrink-0 text-plum-500" aria-hidden="true" />
+        <input
+          ref={queryInputRef}
+          type="text"
+          name="producto"
+          autoComplete="off"
+          enterKeyHint="search"
+          aria-invalid={Boolean(searchError)}
+          aria-describedby={searchError ? 'busqueda-error' : undefined}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="¿Qué vendés?"
+          aria-label="Tu producto o servicio"
+          className="h-14 w-full min-w-0 bg-transparent px-3 text-[19px] font-medium placeholder:font-normal placeholder:text-plum-500 focus:outline-none"
+        />
+      </div>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => handlePhotoSelected(e.target.files?.[0])}
+      />
+      <div className="mt-1 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={isSearching}
+          onClick={() => photoInputRef.current?.click()}
+          className="btn btn-press bg-cream-100 px-4 hover:bg-cream-200"
+          aria-label="Buscar con una foto del producto"
+        >
+          {photoDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoDataUrl} alt="" className="h-6 w-6 rounded object-cover" />
+          ) : (
+            <Camera className="h-5 w-5" />
+          )}
+          Foto
+        </button>
+        <div className="flex h-11 min-w-0 flex-1 items-center rounded-full bg-cream-100" title="Con tu cuenta, adaptamos los videos a tu perfil">
+          <select
+            value={clientPlatform}
+            onChange={(e) => setClientPlatform(e.target.value as 'instagram' | 'tiktok')}
+            aria-label="Red de tu cuenta"
+            className="select-pill h-11 shrink-0 rounded-full bg-transparent pl-4 pr-8 text-[15px] font-semibold"
+          >
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+          </select>
+          <input
+            type="text"
+            value={clientHandle}
+            onChange={(e) => setClientHandle(e.target.value)}
+            placeholder="@tunegocio"
+            aria-label="Tu cuenta de Instagram o TikTok, opcional"
+            autoCapitalize="none"
+            autoCorrect="off"
+            className="h-11 w-full min-w-0 rounded-r-full bg-transparent pr-4 text-[15px] placeholder:text-plum-600"
+            name="cuenta"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="search"
+          />
+        </div>
+        <button type="submit" disabled={isSearching} className="btn-accent px-6 max-sm:min-h-[52px] max-sm:w-full">
+          {isSearching ? 'Buscando…' : 'Buscar'}
+          {!isSearching && <ArrowRight className="h-[18px] w-[18px]" />}
+        </button>
+      </div>
+    </form>
+  );
+  const errorNote = searchError && <p id="busqueda-error" role="alert" className="notice-error mt-4 w-full text-left">{searchError}</p>;
+
   return (
     <div>
-      {/* Buscador */}
-      <section className="on-plum bg-plum-900 text-cream-100">
-        <div className={`wrap grid items-center gap-10 ${hasSearch ? 'py-7 lg:py-9' : 'pb-12 pt-8 lg:grid-cols-2 lg:gap-14 lg:pb-10 lg:pt-12'}`}>
-          <div className="min-w-0">
-            {hasSearch ? (
-              <h1 className="break-words text-[30px] font-bold leading-[1.1] tracking-[-0.02em] lg:text-[40px]">
-                {isSearching ? 'Buscando videos' : `Videos para ${liveResult?.query}`}
-              </h1>
-            ) : (
-              <>
-                <h1 className="text-[38px] font-bold leading-[1.04] tracking-[-0.03em] lg:text-[46px] xl:text-[58px]">
-                  Encontrá el video que va a vender lo tuyo
-                </h1>
-                <p className="mt-4 max-w-[52ch] text-plum-200 lg:text-lg">
-                  Escribí qué vendés o subí una foto. Te mostramos videos reales que ya funcionaron, listos para adaptar.
-                </p>
-              </>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                runLiveProductSearch();
-              }}
-              className={`mt-6 ${hasSearch ? 'grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : 'space-y-3'}`}
-            >
-              <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 text-plum-900 focus-within:ring-[3px] focus-within:ring-apricot-400 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-center">
-                  <Search className="ml-3 h-5 w-5 shrink-0 text-plum-500" aria-hidden="true" />
-                  <input
-                    ref={queryInputRef}
-                    type="text"
-                    name="producto"
-                    autoComplete="off"
-                    enterKeyHint="search"
-                    aria-invalid={Boolean(searchError)}
-                    aria-describedby={searchError ? 'busqueda-error' : undefined}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Velas de soja, clases de yoga…"
-                    aria-label="Tu producto o servicio"
-                    className="h-12 w-full min-w-0 bg-transparent px-3 text-[17px] font-medium placeholder:font-normal placeholder:text-plum-500 focus:outline-none"
-                  />
-                </div>
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handlePhotoSelected(e.target.files?.[0])}
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={isSearching}
-                    onClick={() => photoInputRef.current?.click()}
-                    className="btn-outline btn-press h-12 flex-1 px-4 sm:flex-none"
-                    aria-label="Buscar con una foto del producto"
-                  >
-                    {photoDataUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photoDataUrl} alt="" className="h-6 w-6 rounded object-cover" />
-                    ) : (
-                      <Camera className="h-5 w-5" />
-                    )}
-                    Foto
-                  </button>
-                  <button type="submit" disabled={isSearching} className="btn-accent h-12 flex-1 px-6 sm:flex-none">
-                    {isSearching ? 'Buscando…' : 'Buscar'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-stretch rounded-2xl bg-plum-800">
-                <select
-                  value={clientPlatform}
-                  onChange={(e) => setClientPlatform(e.target.value as 'instagram' | 'tiktok')}
-                  aria-label="Red de tu cuenta"
-                  className="select-plain min-h-[52px] rounded-l-2xl bg-plum-700 pl-4 pr-9 font-semibold text-cream-100"
-                >
-                  <option value="instagram">Instagram</option>
-                  <option value="tiktok">TikTok</option>
-                </select>
-                <input
-                  type="text"
-                  value={clientHandle}
-                  onChange={(e) => setClientHandle(e.target.value)}
-                  placeholder="@tunegocio (opcional)"
-                  aria-label="Tu cuenta de Instagram o TikTok, opcional"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  className="w-full min-w-0 rounded-r-2xl bg-transparent px-4 text-cream-50 placeholder:text-plum-300"
-                  name="cuenta"
-                  autoComplete="off"
-                  spellCheck={false}
-                  enterKeyHint="search"
-                />
-              </div>
-            </form>
-
-            {!hasSearch && (
-              <>
-                <p className="mt-2 text-sm text-plum-300">Con tu cuenta, adaptamos los videos a tu perfil.</p>
-                <div className="mt-6 flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-[15px] text-plum-300">Probá con</span>
-                  {QUICK_PRODUCT_IDEAS.map((idea) => (
-                    <button
-                      key={idea.query}
-                      type="button"
-                      onClick={() => runLiveProductSearch(idea.query)}
-                      className="btn-press min-h-[44px] rounded-[10px] border border-plum-600 px-3 text-[15px] font-medium text-cream-100 hover:border-plum-400 hover:bg-plum-800"
-                    >
-                      {idea.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {searchError && <p id="busqueda-error" role="alert" className="notice-error mt-4">{searchError}</p>}
+      {hasSearch ? (
+        <PlumStage>
+          <div className="mx-auto flex max-w-[760px] flex-col items-center px-4 pb-8 pt-20 text-center sm:px-6 md:pb-10 md:pt-32">
+            <h1 className="mb-6 max-w-full break-words text-[32px] font-bold leading-[1.05] tracking-[-0.03em] lg:text-[48px]">
+              {isSearching ? 'Buscando videos' : `Videos para ${liveResult?.query}`}
+            </h1>
+            {composer}
+            {errorNote}
           </div>
-
-          {!hasSearch && (
-            <div className="min-w-0">
-              <HeroGallery />
-            </div>
-          )}
-        </div>
-      </section>
+        </PlumStage>
+      ) : (
+        <HeroStage>
+          <h1 className="text-[44px] font-bold leading-[0.98] tracking-[-0.04em] sm:text-[60px] xl:text-[72px]">
+            Encontrá el video que <span className="text-apricot-300 sm:block">va a vender lo tuyo</span>
+          </h1>
+          <p className="mb-7 mt-5 max-w-[46ch] text-plum-200 lg:text-lg">
+            Escribí qué vendés o subí una foto. Te mostramos videos reales que ya funcionaron, listos para adaptar.
+          </p>
+          {composer}
+          {errorNote}
+          <p className="mt-3 text-[15px] text-plum-200">Tu cuenta es opcional: con ella adaptamos los videos a tu perfil.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2" role="group" aria-label="Probá con un ejemplo">
+            {QUICK_PRODUCT_IDEAS.map((idea) => (
+              <button
+                key={idea.query}
+                type="button"
+                onClick={() => runLiveProductSearch(idea.query)}
+                className="btn-press flex min-h-[44px] items-center gap-2 rounded-full border border-cream-100/20 bg-plum-950/40 py-1 pl-1.5 pr-4 text-[15px] font-medium text-cream-100 hover:border-cream-100/50 hover:bg-plum-800"
+              >
+                <span className="relative h-8 w-8 overflow-hidden rounded-full bg-plum-700">
+                  <Photo src={unsplash(idea.photo, 80)} eager />
+                </span>
+                {idea.label}
+              </button>
+            ))}
+          </div>
+        </HeroStage>
+      )}
 
       {isSearching && (
         <section className="wrap pt-8" aria-live="polite">
@@ -515,7 +511,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
                 return (
                   <section key={pillar.id} aria-labelledby={`base-${pillar.id}`} className="gap-4 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)]">
                     {/* Tu video de esta base, al lado de los que ya funcionaron */}
-                    <div className="flex flex-col gap-6 rounded-2xl bg-cream-100 p-5">
+                    <div className="flex flex-col gap-6 rounded-3xl bg-cream-100 p-5">
                       <div>
                         <span className={`mb-3 block h-1 w-9 rounded-full ${pillar.dot}`} aria-hidden="true" />
                         <h2 id={`base-${pillar.id}`} className="text-[22px] font-bold leading-tight">{pillar.label}</h2>
@@ -580,7 +576,12 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
       )}
 
       {/* Ideas de ejemplo, antes de buscar */}
-      {!hasSearch && <FormatGallery onUse={openRemixSheet} />}
+      {!hasSearch && (
+        <>
+          <HowItWorks onNavigate={onNavigate} />
+          <IdeaStage onUse={openRemixSheet} />
+        </>
+      )}
 
       <AnimatePresence>
         {sheetVideo && (

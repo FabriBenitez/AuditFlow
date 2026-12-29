@@ -1,18 +1,37 @@
 import React from 'react';
 
-/** Franja ciruela que abre cada pantalla y continúa el menú superior. */
-export function PageBand({ title, lead, children, below }: { title: string; lead?: string; children?: React.ReactNode; below?: React.ReactNode }) {
+/** Franja ciruela que abre cada pantalla, con esquinas redondeadas y el menú flotando encima. */
+export function PlumStage({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <section className="on-plum bg-plum-900 text-cream-100">
-      <div className={`wrap flex flex-col gap-6 pt-7 lg:flex-row lg:items-end lg:justify-between lg:pt-10 ${below ? 'pb-6' : 'pb-8 lg:pb-10'}`}>
+    <section className={`on-plum relative overflow-hidden bg-plum-900 text-cream-100 max-md:rounded-b-[28px] md:mx-2 md:mt-2 md:rounded-[32px] ${className}`}>
+      <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_70%_at_50%_0%,theme(colors.plum.700),transparent)]" />
+      <div className="relative">{children}</div>
+    </section>
+  );
+}
+
+export function PageBand({
+  title,
+  lead,
+  children,
+  overlap = false,
+}: {
+  title: string;
+  lead?: string;
+  children?: React.ReactNode;
+  /** Deja lugar para una tarjeta que se monta sobre el borde inferior. */
+  overlap?: boolean;
+}) {
+  return (
+    <PlumStage>
+      <div className={`wrap flex flex-col items-center gap-6 pt-20 text-center md:pt-32 ${overlap ? 'pb-28 lg:pb-32' : 'pb-9 lg:pb-12'}`}>
         <div>
-          <h1 className="text-[32px] font-bold leading-[1.08] tracking-[-0.02em] lg:text-[42px]">{title}</h1>
-          {lead && <p className="mt-2 max-w-[60ch] text-plum-200 lg:text-lg">{lead}</p>}
+          <h1 className="mx-auto max-w-[20ch] break-words text-[36px] font-bold leading-[1.03] tracking-[-0.03em] lg:text-[56px]">{title}</h1>
+          {lead && <p className="mx-auto mt-4 max-w-[56ch] text-plum-200 lg:text-lg">{lead}</p>}
         </div>
         {children}
       </div>
-      {below && <div className="wrap pb-8 lg:pb-10">{below}</div>}
-    </section>
+    </PlumStage>
   );
 }
 
@@ -24,22 +43,23 @@ export function BandTabs<T extends string>({
   onChange,
 }: {
   label: string;
-  tabs: { id: T; label: string }[];
+  tabs: { id: T; label: string; icon?: React.ComponentType<{ className?: string }> }[];
   value: T;
   onChange: (id: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="no-scrollbar -mx-4 flex shrink-0 gap-1 overflow-x-auto px-4 sm:mx-0 sm:rounded-xl sm:bg-plum-950 sm:p-1">
+    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 rounded-[28px] bg-plum-950/70 p-1.5 max-sm:w-full max-sm:flex-col sm:rounded-full">
       {tabs.map((t) => (
         <button
           key={t.id}
           type="button"
           aria-pressed={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`min-h-[44px] shrink-0 rounded-lg px-4 text-[15px] font-semibold transition-colors ${
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors ${
             value === t.id ? 'bg-cream-100 text-plum-900' : 'text-plum-200 hover:bg-plum-800 hover:text-cream-50'
           }`}
         >
+          {t.icon && <t.icon className="h-[18px] w-[18px]" />}
           {t.label}
         </button>
       ))}
