@@ -6,6 +6,8 @@ import { useSessionState } from '@/lib/hooks/useSessionState';
 import { ResolvedVideo, VideoCreativeAudit } from '@/types';
 import { Photo } from '@/components/ui/Photo';
 import { unsplash } from '@/lib/photos';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { ScriptTimeline } from '@/components/ui/ScriptTimeline';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
 import { VideoPlayer } from '@/components/ui/VideoPlayer';
 
@@ -52,6 +54,9 @@ export function VideoInspector() {
       if (!res.ok) throw new Error(data.error || 'No se pudo cargar el video.');
 
       setResolvedVideo(data);
+      setIsResolving(false);
+      // Un solo paso para quien lo usa: cargado el video, se audita.
+      await handleAuditVideo(data);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al procesar el enlace.');
     } finally {
@@ -60,8 +65,8 @@ export function VideoInspector() {
   };
 
   // Request AI Audit
-  const handleAuditVideo = async () => {
-    if (!resolvedVideo) return;
+  const handleAuditVideo = async (video = resolvedVideo) => {
+    if (!video) return;
     setIsAuditing(true);
     setError(null);
 
@@ -69,7 +74,7 @@ export function VideoInspector() {
       const res = await fetch('/api/video/audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ video: resolvedVideo })
+        body: JSON.stringify({ video })
       });
 
       const data = await res.json();
@@ -81,6 +86,14 @@ export function VideoInspector() {
     } finally {
       setIsAuditing(false);
     }
+  };
+
+  const startOver = () => {
+    setResolvedVideo(null);
+    setAudit(null);
+    setVideoUrl('');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    urlInputRef.current?.focus();
   };
 
   return (
@@ -110,8 +123,8 @@ export function VideoInspector() {
             aria-label="Link del video"
             className="h-12 w-full min-w-0 shrink-0 bg-transparent sm:w-auto sm:flex-1 sm:shrink px-4 text-[17px] placeholder:text-plum-500 focus:outline-none"
           />
-          <button type="submit" disabled={isResolving} className="btn-accent h-12 shrink-0 px-6">
-            {isResolving ? 'Cargando…' : 'Cargar video'}
+          <button type="submit" disabled={isResolving || isAuditing} className="btn-accent h-12 shrink-0 px-6">
+            {isResolving ? 'Cargando…' : isAuditing ? 'Auditando…' : 'Auditar video'}
           </button>
         </form>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5">
@@ -120,6 +133,7 @@ export function VideoInspector() {
             <button
               key={p.url}
               type="button"
+              disabled={isResolving || isAuditing}
               onClick={() => {
                 setVideoUrl(p.url);
                 handleResolve(p.url);
@@ -200,17 +214,21 @@ export function VideoInspector() {
 
           <div className="min-w-0">
             {!audit ? (
-              <div className="rounded-[28px] bg-plum-900 p-6 text-cream-100 sm:p-10">
-                <h2 className="text-[30px] font-bold leading-tight tracking-[-0.02em]">El {PLATFORM_NAME[resolvedVideo.platform]} ya está cargado</h2>
+              <div role="status" className="rounded-[28px] bg-plum-900 p-6 text-cream-100 sm:p-10">
+                <h2 className="text-[30px] font-bold leading-tight tracking-[-0.02em]">{isAuditing ? 'Estamos mirando el video' : `El ${PLATFORM_NAME[resolvedVideo.platform]} ya está cargado`}</h2>
                 <p className="mt-2 max-w-[52ch] text-plum-200 lg:text-lg">
-                  La auditoría revisa el gancho, el ritmo, el audio y la luz, y te arma una versión para tu negocio.
+                  {isAuditing ? 'Revisamos' : 'La auditoría revisa'} el gancho, el ritmo, el audio y la luz, y te {isAuditing ? 'armamos' : 'arma'} una versión para tu negocio.
                 </p>
-                <button type="button" onClick={handleAuditVideo} disabled={isAuditing} className="btn-accent mt-6">
-                  {isAuditing ? 'Auditando…' : 'Auditar este video'}
-                </button>
+                {isAuditing ? (
+                  <div className="mt-7 h-1.5 overflow-hidden rounded-full bg-plum-700" aria-hidden="true">
+                    <div className="h-full w-1/3 animate-pulse rounded-full bg-apricot-400" />
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => handleAuditVideo()} className="btn-accent mt-6">Auditar este video</button>
+                )}
               </div>
             ) : (
-              <AuditResult audit={audit} isAuditing={isAuditing} onRepeat={handleAuditVideo} />
+              <AuditResult audit={audit} isAuditing={isAuditing} onRepeat={() => handleAuditVideo()} onNew={startOver} />
             )}
           </div>
         </div>
@@ -219,8 +237,13 @@ export function VideoInspector() {
   );
 }
 
-function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudit; isAuditing: boolean; onRepeat: () => void }) {
+function AuditResult({ audit, isAuditing, onRepeat, onNew }: { audit: VideoCreativeAudit; isAuditing: boolean; onRepeat: () => void; onNew: () => void }) {
   const { cqsBreakdown, hookAudit, remixBlueprint } = audit;
+  const script = [
+    remixBlueprint.angleTitle,
+    `GANCHO (0-3s):\n"${unquote(remixBlueprint.hookVariation)}"`,
+    remixBlueprint.stepByStepScript.map((step, i) => `${i + 1}. ${step}`).join('\n'),
+  ].join('\n\n');
   const verdict = audit.cqsScore >= 80 ? 'Retiene muy bien' : audit.cqsScore >= 65 ? 'Retiene a medias' : 'Se abandona rápido';
 
   return (
@@ -279,19 +302,20 @@ function AuditResult({ audit, isAuditing, onRepeat }: { audit: VideoCreativeAudi
           <h3 className="text-[15px] font-semibold text-plum-200">Decí esto en los primeros 3 segundos</h3>
           <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[28px]">&ldquo;{unquote(remixBlueprint.hookVariation)}&rdquo;</p>
         </div>
-        <ol className="mt-4 border-t border-plum-900/15">
-          {remixBlueprint.stepByStepScript.map((step, i) => (
-            <li key={i} className="flex gap-4 border-b border-plum-900/15 py-4">
-              <span className="w-5 shrink-0 font-bold tabular-nums text-fir-700">{i + 1}</span>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
+        <ScriptTimeline beats={remixBlueprint.stepByStepScript.map((step) => ({ label: '', body: step }))} className="mt-4" />
       </section>
 
-      <button type="button" onClick={onRepeat} disabled={isAuditing} className="btn-outline btn-press">
-        {isAuditing ? 'Auditando…' : 'Volver a auditar'}
-      </button>
+      <section className="rounded-[28px] bg-cream-100 p-6 sm:p-8">
+        <h2 className="text-2xl font-bold">Ya tenés tu versión para grabar</h2>
+        <p className="mt-1 text-plum-700">Copiala y llevala al celular.</p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <CopyButton text={script} label="Copiar guion" primary />
+          <button type="button" onClick={onNew} className="btn-outline btn-press">Auditar otro video</button>
+          <button type="button" onClick={onRepeat} disabled={isAuditing} className="link min-h-[44px] px-2">
+            {isAuditing ? 'Auditando…' : 'Volver a auditar este'}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

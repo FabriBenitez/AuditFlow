@@ -82,6 +82,8 @@ export interface PillarVideoItem {
 }
 
 export interface FourPillarsPlan {
+  /** Lo que se buscaba al pedirlo: define el orden de la semana. */
+  goal?: VideoGoal;
   id: string;
   entityName: string;
   entityType: ProductType;

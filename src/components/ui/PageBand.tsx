@@ -43,24 +43,31 @@ export function BandTabs<T extends string>({
   onChange,
 }: {
   label: string;
-  tabs: { id: T; label: string; icon?: React.ComponentType<{ className?: string }> }[];
+  tabs: { id: T; label: string; /** Para celular */ short?: string; icon?: React.ComponentType<{ className?: string }> }[];
   value: T;
   onChange: (id: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 rounded-[28px] bg-plum-950/70 p-1.5 max-sm:w-full max-sm:flex-col sm:rounded-full">
+    <div role="group" aria-label={label} className="inline-flex max-w-full gap-1 rounded-full bg-plum-950/70 p-1.5 max-sm:w-full">
       {tabs.map((t) => (
         <button
           key={t.id}
           type="button"
           aria-pressed={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors ${
+          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-full px-3 text-[15px] max-sm:min-w-0 max-sm:flex-1 sm:px-5 font-semibold transition-colors ${
             value === t.id ? 'bg-cream-100 text-plum-900' : 'text-plum-200 hover:bg-plum-800 hover:text-cream-50'
           }`}
         >
-          {t.icon && <t.icon className="h-[18px] w-[18px]" />}
-          {t.label}
+          {t.icon && <t.icon className="h-[18px] w-[18px] shrink-0 max-sm:hidden" />}
+          {t.short ? (
+            <>
+              <span className="max-sm:hidden">{t.label}</span>
+              <span className="sm:hidden">{t.short}</span>
+            </>
+          ) : (
+            t.label
+          )}
         </button>
       ))}
     </div>

@@ -101,7 +101,7 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
             <label htmlFor="replicar-producto" className="label">Tu producto o servicio</label>
             <div className="flex gap-2">
               <input id="replicar-producto" name="producto" autoComplete="off" type="text" value={productName} onChange={(e) => onProductNameChange(e.target.value)} className="field min-w-0 flex-1" />
-              <button type="submit" className="btn-outline btn-press shrink-0">Adaptar</button>
+              <button type="submit" className="btn-outline btn-press shrink-0">Actualizar</button>
             </div>
           </form>
 

@@ -96,6 +96,17 @@ export function StrategyAuditReportView({ report }: { report: StrategyAuditRepor
           </ul>
         )}
 
+        {report.nextChanges[0] && (
+          <section className="rounded-[28px] bg-plum-900 p-6 text-cream-50 lg:p-8">
+            <h2 className="font-sans text-[15px] font-semibold text-plum-200">Empezá por acá</h2>
+            <p className="mt-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] lg:text-[32px]">{report.nextChanges[0].title}</p>
+            <p className="mt-2 max-w-[60ch] text-lg text-plum-100"><Checked>{report.nextChanges[0].action}</Checked></p>
+            {report.nextChanges.length > 1 && (
+              <a href="#auditoria-5" className="btn-cream btn-press mt-5">Ver los {report.nextChanges.length} cambios</a>
+            )}
+          </section>
+        )}
+
         <Section number={1}>
           <div className="max-w-[70ch] space-y-3 text-lg leading-relaxed">
             {report.executiveSummary.map((line, i) => (

@@ -113,7 +113,7 @@ export default function HomePage() {
       }
 
       const plan: FourPillarsPlan = await res.json();
-      setCurrentPillarsPlan(plan);
+      setCurrentPillarsPlan({ ...plan, goal: input.goal });
       setIsPlanOpen(true);
     } catch (err: unknown) {
       console.error('Error al generar Plan 4 Pilares con Gemini:', err);
@@ -133,7 +133,7 @@ export default function HomePage() {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <a href="#contenido" className="btn-cream fixed left-4 top-2 z-50 -translate-y-20 focus:translate-y-0">Ir al contenido</a>
-      <Header activeTab={activeTab} setActiveTab={setActiveTab} onOpenActions={() => setIsCmdKOpen(true)} />
+      <Header activeTab={activeTab} setActiveTab={setActiveTab} />
 
       <main id="contenido" tabIndex={-1} className="flex-1 pb-28 outline-none md:pb-20">
         <div ref={panelsRef}>

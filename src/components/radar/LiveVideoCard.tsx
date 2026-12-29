@@ -1,19 +1,21 @@
 'use client';
 
 import React from 'react';
-import { ExternalLink, Eye, Heart, Play, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, Eye, Heart, Play, X } from 'lucide-react';
 import type { LiveTrendingVideo } from '@/lib/liveViralSearch';
 import { PLATFORM_NAME, PlatformIcon } from '@/components/ui/PlatformIcon';
 import { VideoCover } from './VideoCover';
 
 interface LiveVideoCardProps {
   video: LiveTrendingVideo;
+  /** El primero de cada base: el mejor ubicado para esta cuenta. */
+  isRecommended: boolean;
   isPlaying: boolean;
   onTogglePlay: () => void;
   onReplicate: () => void;
 }
 
-export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: LiveVideoCardProps) {
+export function LiveVideoCard({ video, isRecommended, isPlaying, onTogglePlay, onReplicate }: LiveVideoCardProps) {
   const isOutlier = Boolean(video.outlierRatio && video.outlierRatio >= 4);
 
   return (
@@ -40,7 +42,14 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
       ) : (
         <button type="button" onClick={onTogglePlay} aria-label={`Reproducir: ${video.title}`} className="group relative block aspect-[4/5] w-full overflow-hidden bg-plum-800 text-left">
           <VideoCover src={video.coverUrl} platform={video.platform} />
-          {isOutlier && <span className="tag absolute left-3 top-3 bg-white text-plum-900 tabular-nums">{video.outlierRatio}x sus seguidores</span>}
+          <span className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+            {isRecommended && <span className="tag bg-apricot-400 text-plum-900">Empezá por este</span>}
+            {video.matchesClientSize ? (
+              <span className="tag bg-white text-plum-900">Cuenta como la tuya</span>
+            ) : (
+              isOutlier && <span className="tag bg-white tabular-nums text-plum-900">{video.outlierRatio}x sus seguidores</span>
+            )}
+          </span>
           <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-plum-950/90 to-transparent" />
           <span className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-cream-50">
             <span className="min-w-0">
@@ -64,19 +73,19 @@ export function LiveVideoCard({ video, isPlaying, onTogglePlay, onReplicate }: L
       )}
 
       <div className="flex flex-1 flex-col gap-3 p-4">
-        {video.matchesClientSize && <span className="tag self-start bg-fir-100 text-fir-800">Cuenta como la tuya</span>}
-        <h3 className="line-clamp-2 break-words text-[17px] font-semibold leading-snug">{video.title}</h3>
-        <p className="line-clamp-3 text-[15px] leading-normal text-plum-600">{video.whyItWorked}</p>
-        <div className="mt-auto">
-          <p className="flex justify-between gap-2 text-sm text-plum-600">
+        <h3 className="line-clamp-2 min-h-[2.75em] break-words text-[17px] font-semibold leading-snug">{video.title}</h3>
+        <details className="group mt-auto text-[15px]">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 font-semibold text-plum-700 hover:text-plum-900 [&::-webkit-details-marker]:hidden">
+            Por qué funcionó
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <p className="leading-normal text-plum-700">{video.whyItWorked}</p>
+          <p className="mb-2 mt-3 flex justify-between gap-2 text-sm text-plum-600">
             Potencial para replicar <strong className="tabular-nums text-plum-900">{video.viralScore}/100</strong>
           </p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-cream-200" aria-hidden="true">
-            <div className="h-full rounded-full bg-plum-700" style={{ width: `${video.viralScore}%` }} />
-          </div>
-        </div>
+        </details>
         <div className="flex gap-2">
-          <button type="button" onClick={onReplicate} className="btn-primary btn-press flex-1 px-3">Replicar</button>
+          <button type="button" onClick={onReplicate} className={`${isRecommended ? 'btn-primary' : 'btn-outline'} btn-press flex-1 px-3`}>Adaptar</button>
           <a
             href={video.originalUrl}
             target="_blank"

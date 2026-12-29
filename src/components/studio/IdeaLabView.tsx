@@ -97,7 +97,6 @@ export function IdeaLabView() {
       <form onSubmit={handleSubmit} className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
         <div>
           <label htmlFor="idea" className="block font-display text-2xl font-bold">Contanos tu idea como te salga</label>
-          <p className="mt-1 text-plum-600">Sin preocuparte por el orden. La convertimos en un guion con planos y luz.</p>
           <textarea
             ref={ideaRef}
             id="idea"
@@ -129,7 +128,7 @@ export function IdeaLabView() {
             ))}
           </div>
           {error && <p id="idea-error" role="alert" className="notice-error mt-4">{error}</p>}
-          <button type="submit" disabled={isLoading} className="btn-primary btn-press mt-5 w-full sm:w-auto">
+          <button type="submit" disabled={isLoading} className="btn-accent mt-5 w-full sm:w-auto">
             {isLoading ? 'Armando el guion…' : 'Convertir en guion'}
           </button>
         </div>

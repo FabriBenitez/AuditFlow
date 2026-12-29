@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { FourPillarsPlan, PillarVideoItem, ContentPillarType } from '@/types';
-import { PILLARS } from '@/lib/pillars';
+import { PILLAR_BY_ID } from '@/lib/pillars';
+import { readRecorded, saveRecorded } from '@/lib/remembered';
+import { weekFor } from '@/lib/weekPlan';
+import { DayMark } from './WeekBoard';
 import { TRADE_PHOTOS, unsplash } from '@/lib/photos';
 import { Photo } from '@/components/ui/Photo';
 import { CopyButton } from '@/components/ui/CopyButton';
@@ -66,7 +69,30 @@ interface FourPillarsViewProps {
 }
 
 export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillarsViewProps) {
-  const [activePillar, setActivePillar] = useState<ContentPillarType>('education');
+  const [activePillar, setActivePillar] = useState<ContentPillarType>(() => weekFor(plan.goal ?? 'sales')[0].pillar);
+  const week = weekFor(plan.goal ?? 'sales');
+  const [recorded, setRecorded] = useState<string[]>([]);
+  useEffect(() => {
+    setRecorded(readRecorded(plan.id));
+    setActivePillar(weekFor(plan.goal ?? 'sales')[0].pillar);
+  }, [plan.id, plan.goal]);
+  const isRecorded = recorded.includes(activePillar);
+  const isWeekDone = week.every(({ pillar }) => recorded.includes(pillar));
+  // El que sigue en la semana y todavía no se grabó.
+  const activeIndex = week.findIndex(({ pillar }) => pillar === activePillar);
+  const next = [...week.slice(activeIndex + 1), ...week.slice(0, activeIndex)].find(({ pillar }) => !recorded.includes(pillar));
+  const weekRef = useRef<HTMLDivElement>(null);
+
+  const toggleRecorded = () => {
+    const updated = isRecorded ? recorded.filter((p) => p !== activePillar) : [...recorded, activePillar];
+    setRecorded(updated);
+    saveRecorded(plan.id, updated);
+  };
+  const openNext = (pillar: ContentPillarType) => {
+    setActivePillar(pillar);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    weekRef.current?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+  };
   const item = plan[activePillar];
   const hook = item.hook0to3s;
 
@@ -110,16 +136,21 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
       </PageBand>
 
       <div className="wrap pt-6 lg:pt-8">
-        <div role="group" aria-label="Los 4 videos del plan" className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
-          {PILLARS.map((p) => {
+        <p className="mb-5 text-lg text-plum-700" aria-live="polite">
+          <strong className="text-plum-900">{recorded.length} de 4 grabados.</strong> {isWeekDone ? 'Semana completa.' : 'Los días son una sugerencia.'}
+        </p>
+        <div ref={weekRef} role="group" aria-label="Los 4 videos del plan" className="grid scroll-mt-32 grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4 lg:gap-x-4">
+          {week.map(({ day, pillar }, i) => {
+            const p = PILLAR_BY_ID[pillar];
             const isActive = activePillar === p.id;
             return (
+              <div key={p.id} className="min-w-0">
+              <DayMark day={day} isLast={i === 3} done={recorded.includes(p.id)} className="mb-3" />
               <button
-                key={p.id}
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setActivePillar(p.id)}
-                className={`btn-press group relative aspect-[4/3] min-w-0 overflow-hidden rounded-3xl bg-plum-700 text-left text-white ring-plum-900 ring-offset-[3px] ring-offset-cream-50 lg:aspect-[16/11] ${isActive ? 'ring-[3px]' : ''}`}
+                className={`btn-press group relative block aspect-[4/3] w-full min-w-0 overflow-hidden rounded-3xl bg-plum-700 text-left text-white ring-plum-900 ring-offset-[3px] ring-offset-cream-50 lg:aspect-[16/11] ${isActive ? 'ring-[3px]' : ''}`}
               >
                 <Photo src={plan[p.id].referenceVideo?.coverUrl || unsplash(TRADE_PHOTOS[p.id], 500)} className="transition-transform duration-500 ease-out group-hover:scale-105" />
                 <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-plum-950/95 via-plum-950/45 to-plum-950/10" />
@@ -129,6 +160,7 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
                   <span className="mt-1 line-clamp-2 hidden text-[15px] leading-snug text-cream-100 lg:block">{plan[p.id].title}</span>
                 </span>
               </button>
+              </div>
             );
           })}
         </div>
@@ -181,6 +213,36 @@ export function FourPillarsView({ plan, onNewPlan, onSaveToTracker }: FourPillar
               </dl>
               <div className="notice mt-6">
                 <strong>No empieces saludando.</strong> Evitá &ldquo;Hola a todos, hoy les vengo a hablar de…&rdquo; y las cortinas con logo. Arrancá directo con el gancho, con el celular ya en movimiento, y cortá cada 2 segundos.
+              </div>
+            </section>
+
+            {/* Cierre de cada video: lo hecho y lo que sigue */}
+            <section className="mt-10 rounded-[28px] bg-cream-100 p-6 sm:p-8">
+              <h3 className="text-2xl font-bold">
+                {isWeekDone ? 'Semana completa: grabaste los 4 videos' : isRecorded ? 'Uno menos' : '¿Ya lo grabaste?'}
+              </h3>
+              <p className="mt-1 text-plum-700">
+                {isWeekDone
+                  ? 'Publicalos en el orden que ves arriba.'
+                  : isRecorded && next
+                    ? `Sigue ${PILLAR_BY_ID[next.pillar].label}, para el ${next.day.toLowerCase()}.`
+                    : 'Marcalo y seguí con el próximo de la semana.'}
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {!isRecorded && (
+                  <button type="button" onClick={toggleRecorded} className="btn-accent">
+                    <Check className="h-4 w-4" aria-hidden="true" /> Marcar como grabado
+                  </button>
+                )}
+                {isRecorded && next && (
+                  <button type="button" onClick={() => openNext(next.pillar)} className="btn-accent">
+                    Ver el próximo <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+                {isWeekDone && onNewPlan && (
+                  <button type="button" onClick={onNewPlan} className="btn-accent">Planificar otra semana</button>
+                )}
+                {isRecorded && <button type="button" onClick={toggleRecorded} className="link min-h-[44px] px-2">Todavía no lo grabé</button>}
               </div>
             </section>
           </article>

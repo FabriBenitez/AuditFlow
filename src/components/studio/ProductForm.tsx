@@ -14,15 +14,16 @@ import { detectNicheFromText, NICHE_DATABASE, BusinessNicheId } from '@/lib/nich
 import { IdeaLabView } from './IdeaLabView';
 import { MicroClipsVaultView } from './MicroClipsVaultView';
 import { CREATOR_ARCHETYPES } from '../profile/ArchetypeScreen';
+import { readSearches } from '@/lib/remembered';
 import { WeekBoard } from './WeekBoard';
 import { BandTabs, PageBand } from '@/components/ui/PageBand';
 
 type StudioMode = 'pillars' | 'idea_lab' | 'micro_clips';
 
-const MODES: { id: StudioMode; label: string; icon: LucideIcon; title: string; lead: string }[] = [
-  { id: 'pillars', label: 'Planificar la semana', icon: CalendarDays, title: 'Una semana, cuatro videos', lead: 'Contanos qué vendés y recibís cuatro guiones listos para grabar con tu celular.' },
-  { id: 'idea_lab', label: 'Desarrollar una idea', icon: Lightbulb, title: 'De una idea suelta a un guion', lead: 'Escribila como te salga. La ordenamos en un guion con planos y luz.' },
-  { id: 'micro_clips', label: 'Grabar algo rápido', icon: Zap, title: 'Plantillas para grabar hoy', lead: 'Videos cortos con los pasos resueltos. Elegí uno y seguilo.' }
+const MODES: { id: StudioMode; label: string; short: string; icon: LucideIcon; title: string; lead: string }[] = [
+  { id: 'pillars', label: 'Planificar la semana', short: 'La semana', icon: CalendarDays, title: 'Una semana, cuatro videos', lead: 'Contanos qué vendés y recibís cuatro guiones listos para grabar con tu celular.' },
+  { id: 'idea_lab', label: 'Desarrollar una idea', short: 'Una idea', icon: Lightbulb, title: 'De una idea suelta a un guion', lead: 'Escribila como te salga. La ordenamos en un guion con planos y luz.' },
+  { id: 'micro_clips', label: 'Grabar algo rápido', short: 'Algo rápido', icon: Zap, title: 'Plantillas para grabar hoy', lead: 'Videos cortos con los pasos resueltos. Elegí uno y seguilo.' }
 ];
 
 const GOALS: { id: VideoGoal; label: string; desc: string; icon: LucideIcon }[] = [
@@ -88,6 +89,21 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
   const [painPointSolved, setPainPointSolved] = useState('');
   const [transformationPromise, setTransformationPromise] = useState('');
   const [deliveryFormat, setDeliveryFormat] = useState('Llamada 1 a 1');
+
+  // Si ya buscó videos, arrancamos con ese producto en vez de volver a preguntarlo.
+  const prefilledRef = useRef('');
+  useEffect(() => {
+    if (!isActive) return;
+    const last = readSearches()[0];
+    if (!last || last === prefilledRef.current) return;
+    if (name && name !== prefilledRef.current) return;
+    prefilledRef.current = last;
+    setName(last);
+    if (detectNicheFromText(last) === 'servicios_profesionales') setOfferType('service');
+    // Solo al entrar a la pantalla: borrar el campo no lo vuelve a llenar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive]);
+  const isPrefilled = Boolean(name) && name === prefilledRef.current;
 
   const [openExtras, setOpenExtras] = useState<Extra[]>([]);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -438,12 +454,26 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
                   />
                   {showNameError && <p id="plan-nombre-error" className="field-error">Escribí el nombre de lo que vendés para armar el plan.</p>}
                   {name.trim() && (
-                    <span className="hint">Rubro detectado: <strong className="font-semibold text-plum-900">{detectedNicheDef.label}</strong></span>
+                    <span className="hint">{isPrefilled && 'Lo tomamos de tu última búsqueda. '}Rubro detectado: <strong className="font-semibold text-plum-900">{detectedNicheDef.label}</strong></span>
                   )}
                 </div>
               </div>
 
-              <div role="group" aria-label="Sumar datos, opcional" className="mt-4 flex flex-wrap gap-2">
+              {!name.trim() && (
+              <p className="flex flex-wrap items-center gap-x-4 mt-1 text-[15px]">
+                <span className="text-plum-600">Probá con</span>
+                {([
+                  ['Velas', handleUseSampleCandles],
+                  ['Abogados', handleUseSampleLawyer],
+                  ['Zapatillas', handleUseSampleSneakers],
+                  ['Café', handleUseSampleCoffee]
+                ] as const).map(([label, fill]) => (
+                  <button key={label} type="button" onClick={fill} className="link min-h-[44px]">{label}</button>
+                ))}
+              </p>
+              )}
+
+              <div role="group" aria-label="Sumar datos, opcional" className="mt-3 flex flex-wrap gap-2">
                 {extras.map((e) => (
                   <button
                     key={e.id}
@@ -473,17 +503,7 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
             )}
 
             <div className="mt-8 flex flex-col-reverse gap-4 border-t border-plum-900/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <p className="flex flex-wrap items-center gap-x-4 text-[15px]">
-                <span className="text-plum-600">Probá con</span>
-                {([
-                  ['Velas', handleUseSampleCandles],
-                  ['Abogados', handleUseSampleLawyer],
-                  ['Zapatillas', handleUseSampleSneakers],
-                  ['Café', handleUseSampleCoffee]
-                ] as const).map(([label, fill]) => (
-                  <button key={label} type="button" onClick={fill} className="link min-h-[44px]">{label}</button>
-                ))}
-              </p>
+              <p className="text-[15px] text-plum-600">Con esas dos respuestas alcanza. El resto es opcional.</p>
               <button type="submit" disabled={isLoading} className="btn-accent min-h-[56px] shrink-0 px-8 text-[17px]">
                 {isLoading ? 'Armando tu plan…' : 'Crear mi plan'}
                 {!isLoading && <ArrowRight className="h-5 w-5" />}
@@ -504,9 +524,9 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
                 <h2 id="tu-semana" className="text-[34px] font-bold leading-[1.05] tracking-[-0.03em] lg:text-[48px]">Así queda tu semana</h2>
                 <p className="mt-2 max-w-[52ch] text-plum-600 lg:text-lg">Un orden sugerido, que cambia según lo que querés lograr. Fotos de ejemplo.</p>
               </div>
-              <ul aria-label="Cada guion trae" className="flex flex-wrap gap-2">
+              <ul aria-label="Cada guion trae" className="flex flex-wrap gap-x-6 gap-y-3">
                 {INCLUDES.map(({ icon: Icon, label }) => (
-                  <li key={label} className="flex h-10 items-center gap-2 rounded-full bg-cream-100 px-4 text-[15px] font-medium">
+                  <li key={label} className="flex items-center gap-2 text-[15px] font-medium text-plum-700">
                     <Icon className="h-[18px] w-[18px] text-fir-700" strokeWidth={2} aria-hidden="true" />
                     {label}
                   </li>
