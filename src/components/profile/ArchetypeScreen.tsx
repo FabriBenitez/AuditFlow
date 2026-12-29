@@ -152,7 +152,7 @@ export function ArchetypeScreen({
               className={`p-5 rounded-2xl cursor-pointer transition-all duration-200 border flex flex-col justify-between btn-press ${
                 isSelected 
                   ? 'bg-plum-900 text-cream-50 border-plum-900 shadow-lg scale-[1.01]' 
-                  : 'bg-cream-50 hover:bg-cream-100 border-plum-900/15 text-plum-900 shadow-sm'
+                  : 'bg-white hover:bg-cream-100 border-plum-900/15 text-plum-900 shadow-sm'
               }`}
             >
               <div>
@@ -212,7 +212,7 @@ export function ArchetypeScreen({
 
         {/* Filosofía y Tono */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="p-4 rounded-xl bg-cream-50 border border-plum-900/15 shadow-sm space-y-2">
+          <div className="p-4 rounded-xl bg-white border border-plum-900/15 shadow-sm space-y-2">
             <h4 className="text-sm font-bold text-plum-900 flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5 text-plum-700" />
               Filosofía Central
@@ -222,7 +222,7 @@ export function ArchetypeScreen({
             </p>
           </div>
 
-          <div className="p-4 rounded-xl bg-cream-50 border border-plum-900/15 shadow-sm space-y-2">
+          <div className="p-4 rounded-xl bg-white border border-plum-900/15 shadow-sm space-y-2">
             <h4 className="text-sm font-bold text-plum-900 flex items-center gap-1.5">
               <Lightbulb className="w-3.5 h-3.5 text-plum-700" />
               Voz y Lenguaje Escénico
@@ -241,7 +241,7 @@ export function ArchetypeScreen({
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {activeDef.signatureFormats.map((fmt, idx) => (
-              <div key={idx} className="p-3 bg-cream-50 rounded-xl border border-plum-900/15 text-sm font-medium text-plum-800 flex items-start gap-2 shadow-sm">
+              <div key={idx} className="p-3 bg-white rounded-xl border border-plum-900/15 text-sm font-medium text-plum-800 flex items-start gap-2 shadow-sm">
                 <span className="w-5 h-5 rounded-full bg-cream-200 text-plum-700 flex items-center justify-center text-[13px] font-bold shrink-0">
                   {idx + 1}
                 </span>
@@ -259,7 +259,7 @@ export function ArchetypeScreen({
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {activeDef.referenceAccounts.map((ref, i) => (
-              <div key={i} className="p-4 bg-cream-50 rounded-xl border border-plum-900/15 shadow-sm space-y-2">
+              <div key={i} className="p-4 bg-white rounded-xl border border-plum-900/15 shadow-sm space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm text-plum-900">{ref.handle}</span>
                   <span className="text-[13px] font-bold text-plum-600 bg-cream-100 px-1.5 py-0.5 rounded border">

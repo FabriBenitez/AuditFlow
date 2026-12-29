@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
+import { readAccount } from '@/lib/remembered';
 import { StrategyAuditInput } from '@/types/strategyAudit';
 
 const REGIONS = [
@@ -57,6 +58,16 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
   const [language, setLanguage] = useState('es');
   const [competitors, setCompetitors] = useState('');
   const [exclusions, setExclusions] = useState('');
+
+  // Arranca con lo que ya sabemos: la cuenta usada al buscar y el país del navegador.
+  useEffect(() => {
+    const account = readAccount();
+    if (account?.platform === 'instagram') setIgUsername(account.handle);
+    if (account?.platform === 'tiktok') setTtUsername(account.handle);
+    const country = navigator.language.split('-')[1]?.toUpperCase();
+    if (country && REGIONS.some(([code]) => code === country)) setRegion(country);
+  }, []);
+  const nameOf = (options: string[][], code: string) => options.find(([c]) => c === code)?.[1];
 
   const igInputRef = useRef<HTMLInputElement>(null);
   const [showMissing, setShowMissing] = useState(false);
@@ -137,7 +148,7 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
           <span>
             <span className="block font-semibold">Afinar la auditoría (opcional)</span>
-            <span className="block text-[15px] text-plum-600">Nicho, país, competidores y temas que no querés ver</span>
+            <span className="block text-[15px] text-plum-600">{[region && nameOf(REGIONS, region), nameOf(LANGUAGES, language)?.toLowerCase()].filter(Boolean).join(', ')}. Podés cambiarlo y sumar nicho, competidores o temas que no querés ver.</span>
           </span>
           <ChevronDown className="h-5 w-5 shrink-0 transition-transform duration-200 group-open:rotate-180" />
         </summary>
@@ -192,7 +203,7 @@ export function StrategyAuditForm({ isLoading, error, onSubmit }: StrategyAuditF
 
       {error && <p role="alert" className="notice-error">{error}</p>}
 
-      <button type="submit" disabled={isLoading} className="btn-primary btn-press w-full sm:w-auto">
+      <button type="submit" disabled={isLoading} className="btn-accent w-full sm:w-auto">
         {isLoading ? 'Auditando, puede tardar hasta un minuto…' : 'Auditar mi perfil'}
         {!isLoading && <ArrowRight className="h-4 w-4" />}
       </button>

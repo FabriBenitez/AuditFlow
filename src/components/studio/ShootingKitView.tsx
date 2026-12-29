@@ -99,7 +99,7 @@ export function ShootingKitView({ kit, onSaveToTracker, onNewProduct }: Shooting
           className={`flex items-center gap-1.5 px-4 py-2 rounded-full font-bold text-sm transition-all btn-press ${
             isSaved
               ? 'bg-fir-600 text-cream-50 shadow-md'
-              : 'bg-cream-50 text-plum-900 shadow-sm border border-plum-900/10 hover:border-plum-900/20'
+              : 'bg-white text-plum-900 shadow-sm border border-plum-900/10 hover:border-plum-900/20'
           }`}
         >
           {isSaved ? <Check className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
@@ -223,7 +223,7 @@ export function ShootingKitView({ kit, onSaveToTracker, onNewProduct }: Shooting
 
                     <button
                       onClick={() => handleCopy(`${hook.onScreenText}\n${hook.spokenHook}`, hook.id)}
-                      className="w-full py-2.5 rounded-full bg-cream-50 border border-plum-900/15 hover:border-cream-400 text-plum-900 text-sm font-bold transition-all flex items-center justify-center gap-1.5 btn-press shadow-sm mt-2"
+                      className="w-full py-2.5 rounded-full bg-white border border-plum-900/15 hover:border-cream-400 text-plum-900 text-sm font-bold transition-all flex items-center justify-center gap-1.5 btn-press shadow-sm mt-2"
                     >
                       {copiedId === hook.id ? (
                         <><Check className="w-3.5 h-3.5 text-fir-600" /><span className="text-fir-700">¡Copiado!</span></>
@@ -237,7 +237,7 @@ export function ShootingKitView({ kit, onSaveToTracker, onNewProduct }: Shooting
                         <span className="text-[13px] font-bold text-plum-600 block mb-2 flex items-center gap-1">
                           <PlaySquare className="w-3.5 h-3.5" /> Ejemplo de Gancho
                         </span>
-                        <div className="w-full max-w-[200px] mx-auto rounded-lg overflow-hidden bg-cream-50 relative aspect-[9/16] shadow-sm border border-plum-900/15">
+                        <div className="w-full max-w-[200px] mx-auto rounded-lg overflow-hidden bg-white relative aspect-[9/16] shadow-sm border border-plum-900/15">
                           <iframe 
                             src={`https://www.tiktok.com/embed/v2/${hook.videoId}`}
                             className="w-full h-full absolute inset-0"
@@ -298,7 +298,7 @@ export function ShootingKitView({ kit, onSaveToTracker, onNewProduct }: Shooting
             {currentStep === 3 && (
               <div className="space-y-5 flex-1">
                 <div className="bg-cream-100 border border-plum-900/15 rounded-xl p-4 flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-cream-50 shadow-sm flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center shrink-0">
                     <SunMedium className="w-4 h-4 text-plum-700" />
                   </div>
                   <div>
@@ -308,7 +308,7 @@ export function ShootingKitView({ kit, onSaveToTracker, onNewProduct }: Shooting
                 </div>
 
                 <div className="bg-cream-100 border border-plum-900/15 rounded-xl p-4 flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-cream-50 shadow-sm flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center shrink-0">
                     <Layers className="w-4 h-4 text-fir-600" />
                   </div>
                   <div>
@@ -390,7 +390,7 @@ export function ShootingKitView({ kit, onSaveToTracker, onNewProduct }: Shooting
         <button
           onClick={prevStep}
           disabled={currentStep === 0}
-          className="flex-1 py-3.5 rounded-full bg-cream-50 border border-plum-900/15 text-plum-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-all btn-press shadow-sm"
+          className="flex-1 py-3.5 rounded-full bg-white border border-plum-900/15 text-plum-900 text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-all btn-press shadow-sm"
         >
           Anterior
         </button>

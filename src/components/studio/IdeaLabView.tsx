@@ -97,7 +97,6 @@ export function IdeaLabView() {
       <form onSubmit={handleSubmit} className="grid items-start gap-8 lg:grid-cols-2 lg:gap-12">
         <div>
           <label htmlFor="idea" className="block font-display text-2xl font-bold">Contanos tu idea como te salga</label>
-          <p className="mt-1 text-plum-600">Sin preocuparte por el orden. La convertimos en un guion con planos y luz.</p>
           <textarea
             ref={ideaRef}
             id="idea"
@@ -129,7 +128,7 @@ export function IdeaLabView() {
             ))}
           </div>
           {error && <p id="idea-error" role="alert" className="notice-error mt-4">{error}</p>}
-          <button type="submit" disabled={isLoading} className="btn-primary btn-press mt-5 w-full sm:w-auto">
+          <button type="submit" disabled={isLoading} className="btn-accent mt-5 w-full sm:w-auto">
             {isLoading ? 'Armando el guion…' : 'Convertir en guion'}
           </button>
         </div>
@@ -142,16 +141,16 @@ export function IdeaLabView() {
             <CopyButton key={refinedKit.id} text={scriptText} label="Copiar guion" primary className="self-start" />
           </div>
 
-          <section className="mt-6 rounded-2xl bg-apricot-400 p-6 lg:p-8">
-            <h3 className="text-[15px] font-semibold">Decí esto en los primeros 3 segundos</h3>
+          <section className="mt-6 rounded-2xl bg-plum-900 p-6 text-cream-50 lg:p-8">
+            <h3 className="text-[15px] font-semibold text-plum-200">Decí esto en los primeros 3 segundos</h3>
             <p className="mt-2 font-display text-[24px] font-semibold leading-[1.2] lg:text-[32px]">&ldquo;{refinedKit.hook0to3s.spokenText}&rdquo;</p>
-            <dl className="mt-6 grid gap-4 border-t border-plum-900/25 pt-5 text-[15px] sm:grid-cols-2">
+            <dl className="mt-6 grid gap-4 border-t border-cream-50/20 pt-5 text-[15px] sm:grid-cols-2">
               <div>
-                <dt className="text-plum-700">Qué hacés</dt>
+                <dt className="text-plum-300">Qué hacés</dt>
                 <dd>{refinedKit.hook0to3s.visualAction}</dd>
               </div>
               <div>
-                <dt className="text-plum-700">Texto en pantalla</dt>
+                <dt className="text-plum-300">Texto en pantalla</dt>
                 <dd className="font-semibold">{refinedKit.hook0to3s.onScreenText}</dd>
               </div>
             </dl>

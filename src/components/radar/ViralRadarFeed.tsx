@@ -1,20 +1,32 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import NextImage from 'next/image';
 import { AnimatePresence } from 'motion/react';
-import { Camera, ExternalLink, Search, X } from 'lucide-react';
+import { ArrowRight, Camera, Check, ExternalLink, History, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { PILLARS } from '@/lib/pillars';
 import { useSessionState } from '@/lib/hooks/useSessionState';
 import { ContentPillarType, ViralTrendCategory } from '@/types';
 import type { LiveTrendingVideo, LiveViralSearchResponse } from '@/lib/liveViralSearch';
 import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
-import { FormatPicker } from './FormatPicker';
-import { HeroIllustration } from './HeroIllustration';
+import { PlumStage } from '@/components/ui/PageBand';
+import { Photo } from '@/components/ui/Photo';
+import { unsplash } from '@/lib/photos';
+import { readAccount, readSearches, saveAccount, saveSearch } from '@/lib/remembered';
+import type { AppTab } from '@/lib/features';
+import { CopyButton } from '@/components/ui/CopyButton';
+import { HeroStage } from './HeroStage';
+import { HowItWorks } from './HowItWorks';
+import { IdeaStage } from './IdeaStage';
 import { LiveVideoCard } from './LiveVideoCard';
-import { PillarMark } from '@/components/ui/PillarMark';
-import { ProductMenu } from './ProductMenu';
 import { ReplicatePanel, ReplicateScript, ReplicateTarget } from './ReplicatePanel';
+
+const QUICK_PRODUCT_IDEAS = [
+  { label: 'Velas de soja', query: 'Velas de soja artesanales', photo: '1603905179139-db12ab535ca9' },
+  { label: 'Skincare', query: 'Skincare coreano', photo: '1556228720-195a672e8a03' },
+  { label: 'Café', query: 'Café de especialidad', photo: '1495474472287-4d71bcdd2085' },
+  { label: 'Zapatillas', query: 'Zapatillas urbanas', photo: '1542291026-7eec264c27ff' },
+  { label: 'Hamburguesas', query: 'Hamburguesería artesanal', photo: '1550547660-d9450f859349' }
+];
 
 const LOADING_STEPS = [
   'Buscando videos en TikTok…',
@@ -31,7 +43,7 @@ const TREND_CATEGORY_FILTERS: { id: ViralTrendCategory; label: string }[] = [
 
 function FilterButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} className="choice btn-press min-h-[44px] shrink-0 px-4 text-[15px] font-semibold">
+    <button type="button" aria-pressed={active} onClick={onClick} className="choice btn-press min-h-[44px] shrink-0 rounded-full px-4 text-[15px] font-semibold">
       {children}
     </button>
   );
@@ -67,7 +79,7 @@ function resizeImageToDataUrl(file: File, maxSide = 1024): Promise<string> {
   });
 }
 
-export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
+export function ViralRadarFeed({ isActive, onNavigate }: { isActive: boolean; onNavigate: (tab: AppTab) => void }) {
   // Buscador en vivo
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -79,17 +91,17 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
   const [clientHandle, setClientHandle] = useState('');
   const [clientPlatform, setClientPlatform] = useState<'instagram' | 'tiktok'>('instagram');
 
+  const [showAccount, setShowAccount] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
+
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('auditflow_client_account');
-      if (saved) {
-        const parsed = JSON.parse(saved) as { handle?: string; platform?: 'instagram' | 'tiktok' };
-        if (parsed.handle) setClientHandle(parsed.handle);
-        if (parsed.platform === 'tiktok' || parsed.platform === 'instagram') setClientPlatform(parsed.platform);
-      }
-    } catch {
-      // localStorage no disponible: se sigue sin cuenta guardada
+    const account = readAccount();
+    if (account) {
+      setClientHandle(account.handle);
+      setClientPlatform(account.platform);
     }
+    setRecentSearches(readSearches());
   }, []);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const queryInputRef = useRef<HTMLInputElement>(null);
@@ -166,14 +178,9 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
 
       const result = data as LiveViralSearchResponse;
       setLiveResult(result);
-      try {
-        localStorage.setItem(
-          'auditflow_client_account',
-          JSON.stringify({ handle: clientHandle.trim(), platform: clientPlatform })
-        );
-      } catch {
-        // sin localStorage: no se recuerda la cuenta
-      }
+      saveAccount({ handle: clientHandle.trim(), platform: clientPlatform });
+      if (result.query) setRecentSearches(saveSearch(result.query));
+      setShowAccount(false);
       setUserProductName(q || result.identifiedFromPhoto?.productName || result.query);
       if (!q && result.query) setSearchQuery(result.query);
       setSelectedPlatform('all');
@@ -215,6 +222,8 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
     return true;
   });
 
+  const activeFilters = Number(selectedPlatform !== 'all') + Number(selectedCategory !== 'all');
+
   const togglePlayInline = (videoId: string) => {
     setPlayingVideoId((prev) => (prev === videoId ? null : videoId));
   };
@@ -245,140 +254,162 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
   const hasSearch = isSearching || Boolean(liveResult);
   const visiblePillars = PILLARS.filter((p) => selectedPillar === 'all' || p.id === selectedPillar);
 
+  const composer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        runLiveProductSearch();
+      }}
+      className="w-full rounded-[28px] bg-white p-2.5 text-left text-plum-900 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] focus-within:ring-[3px] focus-within:ring-apricot-400"
+    >
+      <div className="flex items-center">
+        <Search className="ml-3.5 h-5 w-5 shrink-0 text-plum-500" aria-hidden="true" />
+        <input
+          ref={queryInputRef}
+          type="text"
+          name="producto"
+          autoComplete="off"
+          enterKeyHint="search"
+          aria-invalid={Boolean(searchError)}
+          aria-describedby={searchError ? 'busqueda-error' : undefined}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="¿Qué vendés?"
+          aria-label="Tu producto o servicio"
+          className="h-14 w-full min-w-0 bg-transparent px-3 text-[19px] font-medium placeholder:font-normal placeholder:text-plum-500 focus:outline-none"
+        />
+      </div>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => handlePhotoSelected(e.target.files?.[0])}
+      />
+      <div className="mt-1 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={isSearching}
+          onClick={() => photoInputRef.current?.click()}
+          className="btn btn-press bg-cream-100 px-4 hover:bg-cream-200"
+          aria-label="Buscar con una foto del producto"
+        >
+          {photoDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photoDataUrl} alt="" className="h-6 w-6 rounded object-cover" />
+          ) : (
+            <Camera className="h-5 w-5" />
+          )}
+          Foto
+        </button>
+        {showAccount ? (
+          <div className="min-w-0 flex-1 max-sm:basis-full">
+          <div className="flex h-11 items-center rounded-full bg-cream-100 focus-within:ring-2 focus-within:ring-plum-900">
+            <select
+              value={clientPlatform}
+              onChange={(e) => setClientPlatform(e.target.value as 'instagram' | 'tiktok')}
+              aria-label="Red de tu cuenta"
+              className="select-pill h-11 shrink-0 rounded-full bg-transparent pl-4 pr-8 text-[15px] font-semibold"
+            >
+              <option value="instagram">Instagram</option>
+              <option value="tiktok">TikTok</option>
+            </select>
+            <input
+              autoFocus
+              type="text"
+              value={clientHandle}
+              onChange={(e) => setClientHandle(e.target.value)}
+              placeholder="@tunegocio"
+              aria-label="Tu cuenta de Instagram o TikTok, opcional"
+              aria-describedby="cuenta-ayuda"
+              autoCapitalize="none"
+              autoCorrect="off"
+              className="h-11 w-full min-w-0 rounded-r-full bg-transparent pr-4 text-[15px] placeholder:text-plum-600 focus:outline-none focus-visible:outline-none"
+              name="cuenta"
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+            />
+          </div>
+            <p id="cuenta-ayuda" className="px-4 pb-1 pt-1.5 text-[15px] text-plum-600">Opcional. Con tu cuenta adaptamos los videos a tu perfil.</p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={false}
+            onClick={() => setShowAccount(true)}
+            className="btn btn-press min-w-0 bg-cream-100 px-4 hover:bg-cream-200 max-sm:flex-1"
+          >
+            {clientHandle.trim() ? <Check className="h-5 w-5 shrink-0 text-fir-700" /> : <Plus className="h-5 w-5 shrink-0" />}
+            <span className="truncate">{clientHandle.trim() ? `@${clientHandle.trim().replace(/^@/, '')}` : 'Tu cuenta'}</span>
+          </button>
+        )}
+        <button type="submit" disabled={isSearching} className="btn-accent ml-auto px-6 max-sm:min-h-[52px] max-sm:w-full">
+          {isSearching ? 'Buscando…' : 'Buscar'}
+          {!isSearching && <ArrowRight className="h-[18px] w-[18px]" />}
+        </button>
+      </div>
+    </form>
+  );
+  const errorNote = searchError && <p id="busqueda-error" role="alert" className="notice-error mt-4 w-full text-left">{searchError}</p>;
+
   return (
     <div>
-      {/* Buscador */}
-      <section className="on-plum bg-plum-900 text-cream-100">
-        <div className={`wrap grid items-center gap-10 ${hasSearch ? 'py-7 lg:py-9' : 'pb-12 pt-8 lg:grid-cols-2 lg:gap-14 lg:pb-10 lg:pt-12'}`}>
-          <div className="min-w-0">
-            {hasSearch ? (
-              <h1 className="break-words text-[30px] font-bold leading-[1.1] tracking-[-0.02em] lg:text-[40px]">
-                {isSearching ? 'Buscando videos' : `Videos para ${liveResult?.query}`}
-              </h1>
-            ) : (
-              <>
-                <h1 className="text-[38px] font-bold leading-[1.04] tracking-[-0.03em] lg:text-[46px] xl:text-[58px]">
-                  Encontrá el video que va a <span className="marca">vender</span> lo tuyo
-                </h1>
-                <p className="mt-4 max-w-[52ch] text-plum-200 lg:text-lg">
-                  Escribí qué vendés o subí una foto. Te mostramos videos reales que ya funcionaron, listos para adaptar.
-                </p>
-              </>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                runLiveProductSearch();
-              }}
-              className={`mt-6 ${hasSearch ? 'grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : 'space-y-3'}`}
-            >
-              <div className="flex flex-col gap-2 rounded-2xl bg-cream-50 p-2 text-plum-900 focus-within:ring-[3px] focus-within:ring-apricot-400 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-center">
-                  <Search className="ml-3 h-5 w-5 shrink-0 text-plum-500" aria-hidden="true" />
-                  <input
-                    ref={queryInputRef}
-                    type="text"
-                    name="producto"
-                    autoComplete="off"
-                    enterKeyHint="search"
-                    aria-invalid={Boolean(searchError)}
-                    aria-describedby={searchError ? 'busqueda-error' : undefined}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Velas de soja, clases de yoga…"
-                    aria-label="Tu producto o servicio"
-                    className="h-12 w-full min-w-0 bg-transparent px-3 text-[17px] font-medium placeholder:font-normal placeholder:text-plum-500 focus:outline-none"
-                  />
-                </div>
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handlePhotoSelected(e.target.files?.[0])}
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={isSearching}
-                    onClick={() => photoInputRef.current?.click()}
-                    className="btn-outline btn-press h-12 flex-1 px-4 sm:flex-none"
-                    aria-label="Buscar con una foto del producto"
-                  >
-                    {photoDataUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photoDataUrl} alt="" className="h-6 w-6 rounded object-cover" />
-                    ) : (
-                      <Camera className="h-5 w-5" />
-                    )}
-                    Foto
-                  </button>
-                  <button type="submit" disabled={isSearching} className="btn-accent h-12 flex-1 px-6 sm:flex-none">
-                    {isSearching ? 'Buscando…' : 'Buscar'}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-stretch rounded-2xl bg-plum-800">
-                <select
-                  value={clientPlatform}
-                  onChange={(e) => setClientPlatform(e.target.value as 'instagram' | 'tiktok')}
-                  aria-label="Red de tu cuenta"
-                  className="select-plain min-h-[52px] rounded-l-2xl bg-plum-700 pl-4 pr-9 font-semibold text-cream-100"
-                >
-                  <option value="instagram">Instagram</option>
-                  <option value="tiktok">TikTok</option>
-                </select>
-                <input
-                  type="text"
-                  value={clientHandle}
-                  onChange={(e) => setClientHandle(e.target.value)}
-                  placeholder="@tunegocio (opcional)"
-                  aria-label="Tu cuenta de Instagram o TikTok, opcional"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  className="w-full min-w-0 rounded-r-2xl bg-transparent px-4 text-cream-50 placeholder:text-plum-300"
-                  name="cuenta"
-                  autoComplete="off"
-                  spellCheck={false}
-                  enterKeyHint="search"
-                />
-              </div>
-            </form>
-
-            {!hasSearch && (
-              <p className="mt-2 text-sm text-plum-300">Con tu cuenta, adaptamos los videos a tu perfil.</p>
-            )}
-
-            {searchError && <p id="busqueda-error" role="alert" className="notice-error mt-4">{searchError}</p>}
+      {hasSearch ? (
+        <PlumStage>
+          <div className="mx-auto flex max-w-[760px] flex-col items-center px-4 pb-8 pt-20 text-center sm:px-6 md:pb-10 md:pt-32">
+            <h1 className="mb-6 max-w-full break-words text-[32px] font-bold leading-[1.05] tracking-[-0.03em] lg:text-[48px]">
+              {isSearching ? 'Buscando videos' : `Videos para ${liveResult?.query}`}
+            </h1>
+            {composer}
+            {errorNote}
           </div>
-
-          {!hasSearch && (
-            <div className="mx-auto w-full max-w-[620px]">
-              <HeroIllustration />
-            </div>
-          )}
-        </div>
-        <div className={`film ${isSearching ? 'film-corre' : ''}`} aria-hidden="true" />
-      </section>
+        </PlumStage>
+      ) : (
+        <HeroStage>
+          <h1 className="text-[44px] font-bold leading-[0.98] tracking-[-0.04em] sm:text-[60px] xl:text-[72px]">
+            Encontrá el video que <span className="text-apricot-300 sm:block">va a vender lo tuyo</span>
+          </h1>
+          <p className="mb-7 mt-5 max-w-[46ch] text-plum-200 lg:text-lg">
+            Escribí qué vendés o subí una foto. Te mostramos videos reales que ya funcionaron, listos para adaptar.
+          </p>
+          {composer}
+          {errorNote}
+          {/* Lo que ya se buscó pesa más que un ejemplo */}
+          <p id="atajos" className="mt-6 text-[15px] font-medium text-plum-200">{recentSearches.length > 0 ? 'Tus últimas búsquedas' : 'O probá con un ejemplo'}</p>
+          <div className="mt-2.5 flex flex-wrap justify-center gap-2" role="group" aria-labelledby="atajos">
+            {(recentSearches.length > 0 ? recentSearches.map((query) => ({ label: query, query, photo: null })) : QUICK_PRODUCT_IDEAS).map((idea) => (
+              <button
+                key={idea.query}
+                type="button"
+                onClick={() => runLiveProductSearch(idea.query)}
+                className="btn-press flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-cream-100/20 bg-plum-950/40 py-1 pl-1.5 pr-4 text-[15px] font-medium text-cream-100 hover:border-cream-100/50 hover:bg-plum-800"
+              >
+                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-plum-700">
+                  {idea.photo ? <Photo src={unsplash(idea.photo, 80)} eager /> : <History className="h-4 w-4" />}
+                </span>
+                <span className="truncate">{idea.label}</span>
+              </button>
+            ))}
+          </div>
+        </HeroStage>
+      )}
 
       {isSearching && (
         <section className="wrap pt-8" aria-live="polite">
           <div className="flex items-center gap-5">
-            <NextImage src="/mascot/carpi-hero.jpg" alt="" width={96} height={96} className="rounded-2xl" />
             <div>
               <p className="font-display text-2xl font-bold">{LOADING_STEPS[loadingStepIdx]}</p>
               <p className="mt-1 text-plum-600">Consultamos varias redes a la vez. Puede tardar unos segundos.</p>
             </div>
           </div>
           <div className="mt-8 grid animate-pulse grid-cols-2 gap-4 lg:grid-cols-5" aria-hidden="true">
-            <div className="col-span-2 h-40 rounded-2xl bg-cream-300 lg:col-span-1 lg:h-auto" />
+            <div className="col-span-2 h-40 rounded-2xl bg-cream-100 lg:col-span-1 lg:h-auto" />
             {PILLARS.map((p, i) => (
               <div key={p.id} className={i > 1 ? 'hidden lg:block' : ''}>
-                <div className="aspect-[4/5] rounded-2xl bg-cream-300" />
-                <div className="mt-4 h-4 rounded bg-cream-300" />
-                <div className="mt-2 h-4 w-2/3 rounded bg-cream-300" />
+                <div className="aspect-[4/5] rounded-2xl bg-cream-100" />
+                <div className="mt-4 h-4 rounded bg-cream-100" />
+                <div className="mt-2 h-4 w-2/3 rounded bg-cream-100" />
               </div>
             ))}
           </div>
@@ -425,21 +456,39 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
               No pudimos leer la cuenta @{liveResult.clientProfile.handle}, así que los videos no están adaptados a tu perfil. Revisá el usuario o la red.
             </p>
           )}
+          {!liveResult.clientProfile && (
+            <p className="notice flex flex-wrap items-center justify-between gap-x-4">
+              Sumá tu cuenta y te proponemos cómo empezar cada video según tu perfil.
+              <button type="button" onClick={() => setShowAccount(true)} className="link min-h-[44px]">Sumar mi cuenta</button>
+            </p>
+          )}
           {liveResult.adaptationError && <p className="notice-error">{liveResult.adaptationError}</p>}
 
-          <div className="flex flex-col gap-3 border-y border-plum-900/15 py-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div role="group" aria-label="Base de contenido" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               <FilterButton active={selectedPillar === 'all'} onClick={() => setSelectedPillar('all')}>Las 4 bases</FilterButton>
               {PILLARS.map((p) => (
                 <FilterButton key={p.id} active={selectedPillar === p.id} onClick={() => setSelectedPillar(p.id)}>
                   <span className="flex items-center gap-2">
-                    <span className={`h-3 w-3 rounded-full ring-1 ring-cream-50/40 ${p.dot}`} aria-hidden="true" />
+                    <span className={`h-2.5 w-2.5 rounded-full ${p.dot}`} aria-hidden="true" />
                     {p.label}
                   </span>
                 </FilterButton>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex">
+            <button
+              type="button"
+              aria-expanded={showFilters}
+              aria-controls="mas-filtros"
+              onClick={() => setShowFilters((open) => !open)}
+              className="btn-outline btn-press shrink-0 self-start px-4 xl:self-auto"
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              Filtros{activeFilters > 0 && ` (${activeFilters})`}
+            </button>
+          </div>
+          {showFilters && (
+            <div id="mas-filtros" className="grid grid-cols-2 gap-2 sm:flex">
               <select
                 aria-label="Red"
                 value={selectedPlatform}
@@ -463,7 +512,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
                 ))}
               </select>
             </div>
-          </div>
+          )}
 
           {selectedCategory === 'breakout_gem' && (
             <p className="notice">
@@ -494,14 +543,14 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
                 // Si hay más videos de los que entran, el último asoma para que se note que la fila sigue.
                 const cardWidth = videos.length > 4 ? 'xl:w-[calc((100%-4rem)/4.4)]' : 'xl:w-[calc((100%-3rem)/4)]';
                 return (
-                  <section key={pillar.id} aria-labelledby={`base-${pillar.id}`} className="gap-4 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)]">
+                  <section key={pillar.id} aria-labelledby={`base-${pillar.id}`} className="gap-4 overflow-hidden rounded-[32px] bg-cream-100 p-4 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)]">
                     {/* Tu video de esta base, al lado de los que ya funcionaron */}
-                    <div className={`flex flex-col gap-6 rounded-2xl p-5 lg:justify-between ${pillar.tone}`}>
+                    <div className="flex flex-col gap-6 p-2 lg:py-3">
                       <div>
+                        <span className={`mb-3 block h-1 w-9 rounded-full ${pillar.dot}`} aria-hidden="true" />
                         <h2 id={`base-${pillar.id}`} className="text-[22px] font-bold leading-tight">{pillar.label}</h2>
                         <p className="mt-0.5 text-[15px] opacity-85">{pillar.purpose}</p>
                       </div>
-                      <PillarMark pillar={pillar.id} className="hidden min-h-0 w-full max-w-[190px] flex-1 lg:block" />
                       {adaptation && (
                         <div>
                           <p className="text-sm opacity-85">El tuyo podría empezar así</p>
@@ -509,6 +558,7 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
                           <p className="mt-3 text-[15px] leading-normal opacity-90">{adaptation.idea}</p>
                         </div>
                       )}
+                      {adaptation && <CopyButton text={adaptation.hook} label="Copiar gancho" className="mt-auto w-full" />}
                     </div>
 
                     {videos.length === 0 ? (
@@ -516,11 +566,12 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
                         No hay videos de {pillar.label} con estos filtros.
                       </p>
                     ) : (
-                      <div className="shelf -mx-4 mt-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:mt-0 lg:scroll-px-0 lg:px-0">
-                        {videos.map((video) => (
+                      <div className="shelf -mx-4 mt-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 lg:mx-0 lg:mt-0 lg:scroll-px-0 lg:px-0">
+                        {videos.map((video, i) => (
                           <div key={video.id} className={`flex w-[72vw] max-w-[270px] shrink-0 snap-start lg:w-[204px] xl:max-w-none ${cardWidth}`}>
                             <LiveVideoCard
                               video={video}
+                              isRecommended={i === 0}
                               isPlaying={playingVideoId === video.id}
                               onTogglePlay={() => togglePlayInline(video.id)}
                               onReplicate={() =>
@@ -559,11 +610,11 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
         </div>
       )}
 
-      {/* Formatos de ejemplo, antes de buscar */}
+      {/* Ideas de ejemplo, antes de buscar */}
       {!hasSearch && (
         <>
-          <ProductMenu onPick={(query) => runLiveProductSearch(query)} />
-          <FormatPicker onUse={openRemixSheet} />
+          <HowItWorks onNavigate={onNavigate} />
+          <IdeaStage onUse={openRemixSheet} />
         </>
       )}
 

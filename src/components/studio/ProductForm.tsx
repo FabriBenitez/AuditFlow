@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowRight, Upload } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CalendarDays, Check, Lightbulb, MessageCircle, Music, ShoppingBag, Sun, Upload, Users, Video, Zap, Plus, type LucideIcon } from 'lucide-react';
 import { 
   ProductInput, 
   ProductType, 
@@ -14,33 +14,39 @@ import { detectNicheFromText, NICHE_DATABASE, BusinessNicheId } from '@/lib/nich
 import { IdeaLabView } from './IdeaLabView';
 import { MicroClipsVaultView } from './MicroClipsVaultView';
 import { CREATOR_ARCHETYPES } from '../profile/ArchetypeScreen';
-import { PILLARS } from '@/lib/pillars';
+import { readSearches } from '@/lib/remembered';
+import { WeekBoard } from './WeekBoard';
 import { BandTabs, PageBand } from '@/components/ui/PageBand';
 
-const GOALS: { id: VideoGoal; label: string; desc: string }[] = [
-  { id: 'sales', label: 'Vender', desc: 'Pedidos y consultas' },
-  { id: 'viral', label: 'Llegar a más gente', desc: 'Seguidores nuevos' },
-  { id: 'authority', label: 'Dar confianza', desc: 'Que te vean como referente' }
+type StudioMode = 'pillars' | 'idea_lab' | 'micro_clips';
+
+const MODES: { id: StudioMode; label: string; short: string; icon: LucideIcon; title: string; lead: string }[] = [
+  { id: 'pillars', label: 'Planificar la semana', short: 'La semana', icon: CalendarDays, title: 'Una semana, cuatro videos', lead: 'Contanos qué vendés y recibís cuatro guiones listos para grabar con tu celular.' },
+  { id: 'idea_lab', label: 'Desarrollar una idea', short: 'Una idea', icon: Lightbulb, title: 'De una idea suelta a un guion', lead: 'Escribila como te salga. La ordenamos en un guion con planos y luz.' },
+  { id: 'micro_clips', label: 'Grabar algo rápido', short: 'Algo rápido', icon: Zap, title: 'Plantillas para grabar hoy', lead: 'Videos cortos con los pasos resueltos. Elegí uno y seguilo.' }
 ];
+
+const GOALS: { id: VideoGoal; label: string; desc: string; icon: LucideIcon }[] = [
+  { id: 'sales', label: 'Vender más', desc: 'Pedidos y consultas', icon: ShoppingBag },
+  { id: 'viral', label: 'Llegar a más gente', desc: 'Seguidores nuevos', icon: Users },
+  { id: 'authority', label: 'Dar confianza', desc: 'Que te vean como referente', icon: BadgeCheck }
+];
+
+const INCLUDES: { icon: LucideIcon; label: string }[] = [
+  { icon: MessageCircle, label: 'Qué decir' },
+  { icon: Video, label: 'Qué mostrar' },
+  { icon: Sun, label: 'Luz y planos' },
+  { icon: Music, label: 'Ritmo y música' }
+];
+
+/** Datos opcionales que se suman de a uno. */
+type Extra = 'photo' | 'description' | 'service' | 'account' | 'video';
 
 const INPUT_METHODS: { id: DigitalServiceInputMethod; label: string }[] = [
   { id: 'express_quiz', label: '3 preguntas' },
   { id: 'url', label: 'Tu página web' },
   { id: 'screenshot', label: 'Una captura' }
 ];
-
-/** Sección del formulario: título a la izquierda, campos a la derecha. */
-function FormSection({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section className="grid gap-4 border-t border-plum-900/15 py-7 xl:grid-cols-[210px_minmax(0,1fr)] xl:gap-8">
-      <div>
-        <h2 className="text-xl font-bold leading-tight">{title}</h2>
-        {hint && <p className="mt-1 text-[15px] text-plum-600">{hint}</p>}
-      </div>
-      <div className="min-w-0 space-y-5">{children}</div>
-    </section>
-  );
-}
 
 interface ProductFormProps {
   onSubmitPillars: (data: ProductInput) => void;
@@ -52,8 +58,7 @@ interface ProductFormProps {
 }
 
 export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive, onOpenLastPlan, onNavigateToArchetypes }: ProductFormProps) {
-  // Studio Modes: 'pillars' | 'idea_lab' | 'micro_clips'
-  const [studioSubTab, setStudioSubTab] = useState<'pillars' | 'idea_lab' | 'micro_clips'>('pillars');
+  const [studioSubTab, setStudioSubTab] = useState<StudioMode>('pillars');
 
   // Active Archetype from storage
   const [activeArchetype, setActiveArchetype] = useState<CreatorArchetypeId>('creator_founder');
@@ -85,6 +90,22 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
   const [transformationPromise, setTransformationPromise] = useState('');
   const [deliveryFormat, setDeliveryFormat] = useState('Llamada 1 a 1');
 
+  // Si ya buscó videos, arrancamos con ese producto en vez de volver a preguntarlo.
+  const prefilledRef = useRef('');
+  useEffect(() => {
+    if (!isActive) return;
+    const last = readSearches()[0];
+    if (!last || last === prefilledRef.current) return;
+    if (name && name !== prefilledRef.current) return;
+    prefilledRef.current = last;
+    setName(last);
+    if (detectNicheFromText(last) === 'servicios_profesionales') setOfferType('service');
+    // Solo al entrar a la pantalla: borrar el campo no lo vuelve a llenar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive]);
+  const isPrefilled = Boolean(name) && name === prefilledRef.current;
+
+  const [openExtras, setOpenExtras] = useState<Extra[]>([]);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [nameMissing, setNameMissing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -189,7 +210,7 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
     <div>
       <input type="file" ref={fileInputRef} onChange={handleImageChange} accept="image/*" className="hidden" />
       {imagePreview ? (
-        <div className="flex items-center gap-4 rounded-xl border border-plum-900/20 bg-cream-50 p-3">
+        <div className="flex items-center gap-4 rounded-xl border border-plum-900/20 bg-white p-3">
           {/* Vista previa local (data URL) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={imagePreview} alt="Vista previa" className="h-24 w-24 rounded-lg object-cover" />
@@ -202,7 +223,7 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex w-full items-center gap-4 rounded-xl border border-dashed border-plum-900/40 bg-cream-50 p-5 text-left transition-colors hover:border-fir-700 hover:bg-white"
+          className="flex w-full items-center gap-4 rounded-xl border border-dashed border-plum-900/40 bg-white p-5 text-left transition-colors hover:border-fir-700 hover:bg-white"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fir-100 text-fir-700"><Upload className="h-5 w-5" /></span>
           <span>
@@ -214,101 +235,17 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
     </div>
   );
 
-  return (
-    <div>
-      <PageBand title="Plan de contenido" lead="Un video para cada base, con guion, planos y luz para grabarlo con tu celular.">
-        <BandTabs
-          label="Herramienta"
-          value={studioSubTab}
-          onChange={setStudioSubTab}
-          tabs={[
-            { id: 'pillars', label: 'Plan de 4 videos' },
-            { id: 'idea_lab', label: 'Tengo una idea' },
-            { id: 'micro_clips', label: 'Plantillas cortas' }
-          ]}
-        />
-      </PageBand>
+  const mode = MODES.find((m) => m.id === studioSubTab) ?? MODES[0];
 
-      <div className="wrap pt-8 lg:pt-10">
-        {studioSubTab === 'idea_lab' && <IdeaLabView />}
-        {studioSubTab === 'micro_clips' && <MicroClipsVaultView productName={name || undefined} />}
-
-        {studioSubTab === 'pillars' && (
-          <form onSubmit={handleSubmit} noValidate className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
-            <div>
-              {onOpenLastPlan && (
-                <p className="notice mb-5 flex flex-wrap items-center justify-between gap-x-4">
-                  Tu último plan sigue guardado.
-                  <button type="button" onClick={onOpenLastPlan} className="link min-h-[44px]">Volver a verlo</button>
-                </p>
-              )}
-              <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-1">
-                <span className="text-plum-600">Completar con un ejemplo</span>
-                {([
-                  ['Velas', handleUseSampleCandles],
-                  ['Abogados', handleUseSampleLawyer],
-                  ['Zapatillas', handleUseSampleSneakers],
-                  ['Café', handleUseSampleCoffee]
-                ] as const).map(([label, fill]) => (
-                  <button key={label} type="button" onClick={fill} className="link min-h-[44px]">{label}</button>
-                ))}
-              </div>
-
-              <FormSection title="Qué vendés">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {([
-                    ['physical', 'Producto físico', 'Ropa, comida, cosmética, accesorios'],
-                    ['service', 'Servicio o digital', 'Software, asesorías, cursos, agencias']
-                  ] as const).map(([id, label, desc]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={id === 'physical' ? isPhysical : !isPhysical}
-                      onClick={() => setOfferType(id)}
-                      className="choice btn-press p-4"
-                    >
-                      <span className="block font-semibold">{label}</span>
-                      <span className="mt-0.5 block text-[15px] opacity-80">{desc}</span>
-                    </button>
-                  ))}
-                </div>
-                <div>
-                  <label htmlFor="plan-nombre" className="label">Nombre de tu {isPhysical ? 'producto' : 'servicio o marca'}</label>
-                  <input
-                    ref={nameInputRef}
-                    id="plan-nombre"
-                    name="nombre"
-                    type="text"
-                    autoComplete="off"
-                    aria-required="true"
-                    aria-invalid={showNameError}
-                    aria-describedby={showNameError ? 'plan-nombre-error' : undefined}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={isPhysical ? 'Velas de soja aromáticas' : 'Estudio jurídico para pymes'}
-                    className="field"
-                  />
-                  {showNameError && <p id="plan-nombre-error" className="field-error">Escribí el nombre de lo que vendés para armar el plan.</p>}
-                </div>
-                <div>
-                  <label htmlFor="plan-detalles" className="label">Detalles (opcional)</label>
-                  <textarea
-                    id="plan-detalles" name="detalles"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Materiales, precio, beneficios o lo que lo hace único"
-                    rows={3}
-                    className="field"
-                  />
-                </div>
-              </FormSection>
-
-              {isPhysical ? (
-                <FormSection title="Foto" hint="La usamos para proponerte ángulos y luz.">
-                  {imageField('Subí una foto de tu producto', 'PNG, JPG o WebP')}
-                </FormSection>
-              ) : (
-                <FormSection title="Sobre tu servicio">
+  const extras: { id: Extra; label: string; filled: boolean; field: React.ReactNode }[] = [
+    ...(isPhysical
+      ? [{ id: 'photo' as const, label: 'Foto', filled: Boolean(imagePreview), field: imageField('Subí una foto de tu producto', 'La usamos para proponerte ángulos y luz') }]
+      : [{
+          id: 'service' as const,
+          label: 'A quién ayudás',
+          filled: Boolean(targetAudience || painPointSolved || transformationPromise || websiteUrl || imagePreview),
+          field: (
+            <div className="space-y-5">
                   <div>
                     <label htmlFor="plan-categoria" className="label">Categoría</label>
                     <select
@@ -366,21 +303,32 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
                       </div>
                     </>
                   )}
-                </FormSection>
-              )}
-
-              <FormSection title="Objetivo de la semana">
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {GOALS.map((g) => (
-                    <button key={g.id} type="button" aria-pressed={goal === g.id} onClick={() => setGoal(g.id)} className="choice btn-press flex flex-col p-4">
-                      <span className="block font-semibold">{g.label}</span>
-                      <span className="mt-0.5 block text-[15px] opacity-80">{g.desc}</span>
-                    </button>
-                  ))}
+            </div>
+          )
+        }]),
+    {
+      id: 'description',
+      label: 'Qué lo hace especial',
+      filled: Boolean(description),
+      field: (
+                <div>
+                  <label htmlFor="plan-detalles" className="label">Qué lo hace especial</label>
+                  <textarea
+                    id="plan-detalles" name="detalles"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Materiales, precio, beneficios o lo que lo hace único"
+                    rows={3}
+                    className="field"
+                  />
                 </div>
-              </FormSection>
-
-              <FormSection title="Referencias" hint="Opcional. Una cuenta o un video que te guste.">
+      )
+    },
+    {
+      id: 'account',
+      label: 'Una cuenta que te guste',
+      filled: Boolean(competitorProfile),
+      field: (
                 <div>
                   <label htmlFor="plan-cuenta" className="label">Cuenta de referencia</label>
                   <input
@@ -396,6 +344,13 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
                   />
                   <span className="hint">Adaptamos el tono y los ganchos al estilo de esa cuenta.</span>
                 </div>
+      )
+    },
+    {
+      id: 'video',
+      label: 'Un video que te guste',
+      filled: Boolean(referenceVideoUrl),
+      field: (
                 <div>
                   <label htmlFor="plan-video" className="label">Video de referencia</label>
                   <input
@@ -408,56 +363,180 @@ export function ProductForm({ onSubmitPillars, isLoading, errorMessage, isActive
                   />
                   <span className="hint">Lo vas a ver al lado del guion.</span>
                 </div>
-              </FormSection>
+      )
+    }
+  ];
+
+  const toggleExtra = (id: Extra) =>
+    setOpenExtras((open) => (open.includes(id) ? open.filter((e) => e !== id) : [...open, id]));
+
+  return (
+    <div>
+      <PageBand title={mode.title} lead={mode.lead} overlap={studioSubTab === 'pillars'}>
+        <BandTabs label="Qué necesitás hoy" value={studioSubTab} onChange={setStudioSubTab} tabs={MODES} />
+      </PageBand>
+
+      {studioSubTab !== 'pillars' && (
+        <div className="wrap pt-8 lg:pt-12">
+          {studioSubTab === 'idea_lab' ? <IdeaLabView /> : <MicroClipsVaultView productName={name || undefined} />}
+        </div>
+      )}
+
+      {studioSubTab === 'pillars' && (
+        <div className="wrap">
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="relative mx-auto -mt-20 max-w-[920px] rounded-[32px] bg-white p-5 shadow-[0_30px_70px_-30px_rgb(43_28_51/0.45)] sm:p-8 lg:p-10"
+          >
+              {onOpenLastPlan && (
+                <p className="notice flex flex-wrap items-center justify-between gap-x-4">
+                  Tu último plan sigue guardado.
+                  <button type="button" onClick={onOpenLastPlan} className="link min-h-[44px]">Volver a verlo</button>
+                </p>
+              )}
+            <fieldset>
+              <legend className="font-display text-[24px] font-bold tracking-[-0.02em]">¿Qué querés lograr?</legend>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                {GOALS.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    aria-pressed={goal === g.id}
+                    onClick={() => setGoal(g.id)}
+                    className="btn-press group flex items-center gap-3.5 rounded-3xl border border-plum-900/15 p-3 text-left hover:border-plum-900/50 aria-pressed:border-plum-900 aria-pressed:bg-plum-900 aria-pressed:text-cream-50"
+                  >
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-cream-100 text-plum-900 group-aria-pressed:bg-apricot-400">
+                      <g.icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold leading-tight">{g.label}</span>
+                      <span className="mt-0.5 block text-sm leading-snug opacity-80">{g.desc}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-9">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[24px] font-bold tracking-[-0.02em]">¿Qué vendés?</h2>
+                <div role="group" aria-label="Tipo de oferta" className="flex rounded-full bg-cream-100 p-1">
+                  {([['physical', 'Producto'], ['service', 'Servicio o digital']] as const).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={id === 'physical' ? isPhysical : !isPhysical}
+                      onClick={() => setOfferType(id)}
+                      className="min-h-[44px] rounded-full px-4 text-[15px] font-semibold text-plum-700 transition-colors aria-pressed:bg-white aria-pressed:text-plum-900 aria-pressed:shadow-sm"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4">
+                <div>
+                  <label htmlFor="plan-nombre" className="sr-only">Nombre de tu {isPhysical ? 'producto' : 'servicio o marca'}</label>
+                  <input
+                    ref={nameInputRef}
+                    id="plan-nombre"
+                    name="nombre"
+                    type="text"
+                    autoComplete="off"
+                    aria-required="true"
+                    aria-invalid={showNameError}
+                    aria-describedby={showNameError ? 'plan-nombre-error' : undefined}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={isPhysical ? 'Velas de soja aromáticas' : 'Estudio jurídico para pymes'}
+                    className="field h-[60px] px-5 text-[19px] font-medium placeholder:font-normal"
+                  />
+                  {showNameError && <p id="plan-nombre-error" className="field-error">Escribí el nombre de lo que vendés para armar el plan.</p>}
+                  {name.trim() && (
+                    <span className="hint">{isPrefilled && 'Lo tomamos de tu última búsqueda. '}Rubro detectado: <strong className="font-semibold text-plum-900">{detectedNicheDef.label}</strong></span>
+                  )}
+                </div>
+              </div>
+
+              {!name.trim() && (
+              <p className="flex flex-wrap items-center gap-x-4 mt-1 text-[15px]">
+                <span className="text-plum-600">Probá con</span>
+                {([
+                  ['Velas', handleUseSampleCandles],
+                  ['Abogados', handleUseSampleLawyer],
+                  ['Zapatillas', handleUseSampleSneakers],
+                  ['Café', handleUseSampleCoffee]
+                ] as const).map(([label, fill]) => (
+                  <button key={label} type="button" onClick={fill} className="link min-h-[44px]">{label}</button>
+                ))}
+              </p>
+              )}
+
+              <div role="group" aria-label="Sumar datos, opcional" className="mt-3 flex flex-wrap gap-2">
+                {extras.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    aria-expanded={openExtras.includes(e.id)}
+                    onClick={() => toggleExtra(e.id)}
+                    className={`btn-press flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-[15px] font-medium ${
+                      e.filled
+                        ? 'border-fir-700/30 bg-fir-50 text-fir-800'
+                        : 'border-dashed border-plum-900/35 text-plum-700 hover:border-plum-900 hover:text-plum-900 aria-expanded:border-solid aria-expanded:border-plum-900'
+                    }`}
+                  >
+                    {e.filled ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+                    {e.label}
+                    {e.filled && <span className="sr-only">, cargado</span>}
+                  </button>
+                ))}
+              </div>
+
+              {extras.filter((e) => openExtras.includes(e.id)).map((e) => (
+                <div key={e.id} className="mt-5">{e.field}</div>
+              ))}
             </div>
 
-            <aside className="on-plum overflow-hidden rounded-2xl bg-plum-900 text-cream-100 lg:sticky lg:top-24">
-              <div className="p-6">
-                <h2 className="break-words text-2xl font-bold leading-tight">{name.trim() || 'Tu plan'}</h2>
-                <dl className="mt-4 space-y-3 text-[15px]">
-                  <div>
-                    <dt className="text-plum-300">Rubro</dt>
-                    <dd className="font-semibold">{name.trim() ? detectedNicheDef.label : 'Lo detectamos con el nombre'}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-plum-300">Objetivo</dt>
-                    <dd className="font-semibold">{GOALS.find((g) => g.id === goal)?.label}</dd>
-                  </div>
-                  {onNavigateToArchetypes && (
-                    <div>
-                      <dt className="text-plum-300">Estilo</dt>
-                      <dd className="font-semibold">
-                        {archetypeDef.title}
-                        <button type="button" onClick={onNavigateToArchetypes} className="ml-2 min-h-[44px] underline underline-offset-4">Cambiar</button>
-                      </dd>
-                    </div>
-                  )}
-                </dl>
+            {errorMessage && !isLoading && (
+              <p role="alert" className="notice-error mt-6">{errorMessage} Tus datos siguen acá: probá de nuevo.</p>
+            )}
+
+            <div className="mt-8 flex flex-col-reverse gap-4 border-t border-plum-900/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[15px] text-plum-600">Con esas dos respuestas alcanza. El resto es opcional.</p>
+              <button type="submit" disabled={isLoading} className="btn-accent min-h-[56px] shrink-0 px-8 text-[17px]">
+                {isLoading ? 'Armando tu plan…' : 'Crear mi plan'}
+                {!isLoading && <ArrowRight className="h-5 w-5" />}
+              </button>
+            </div>
+            {isLoading && <p className="mt-3 text-[15px] text-plum-600 sm:text-right" role="status">Puede tardar hasta un minuto.</p>}
+            {onNavigateToArchetypes && (
+              <p className="mt-3 text-[15px] text-plum-600">
+                Estilo: {archetypeDef.title}
+                <button type="button" onClick={onNavigateToArchetypes} className="link ml-2 min-h-[44px]">Cambiar</button>
+              </p>
+            )}
+          </form>
+
+          <section className="pt-14 lg:pt-20" aria-labelledby="tu-semana">
+            <div className="mb-7 flex flex-col gap-5 lg:mb-9 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <h2 id="tu-semana" className="text-[34px] font-bold leading-[1.05] tracking-[-0.03em] lg:text-[48px]">Así queda tu semana</h2>
+                <p className="mt-2 max-w-[52ch] text-plum-600 lg:text-lg">Un orden sugerido, que cambia según lo que querés lograr. Fotos de ejemplo.</p>
               </div>
-              <ul className="grid grid-cols-2">
-                {PILLARS.map((p) => (
-                  <li key={p.id} className={`px-5 py-4 ${p.tone}`}>
-                    <span className="block font-semibold">{p.label}</span>
-                    <span className="block text-sm opacity-80">{p.purpose}</span>
+              <ul aria-label="Cada guion trae" className="flex flex-wrap gap-x-6 gap-y-3">
+                {INCLUDES.map(({ icon: Icon, label }) => (
+                  <li key={label} className="flex items-center gap-2 text-[15px] font-medium text-plum-700">
+                    <Icon className="h-[18px] w-[18px] text-fir-700" strokeWidth={2} aria-hidden="true" />
+                    {label}
                   </li>
                 ))}
               </ul>
-              <div className="p-6">
-                {errorMessage && !isLoading && (
-                  <p role="alert" className="notice-error mb-4">{errorMessage} Tus datos siguen acá: probá de nuevo.</p>
-                )}
-                <button type="submit" disabled={isLoading} className="btn-accent w-full">
-                  {isLoading ? 'Armando tu plan…' : 'Crear mi plan'}
-                  {!isLoading && <ArrowRight className="h-4 w-4" />}
-                </button>
-                <p className="mt-3 text-sm text-plum-300" aria-live="polite">
-                  {isLoading ? 'Puede tardar hasta un minuto.' : 'Recibís 4 guiones listos para grabar.'}
-                </p>
-              </div>
-            </aside>
-          </form>
-        )}
-      </div>
+            </div>
+            <WeekBoard goal={goal} productPhoto={isPhysical ? imagePreview : null} />
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -37,7 +37,7 @@ function Section({ number, children }: { number: number; children: React.ReactNo
   );
 }
 
-function Findings({ title, items, facts, tone }: { title: string; tone: string; items: AuditFinding[]; facts: ProfileFact[] }) {
+function Findings({ title, items, facts }: { title: string; items: AuditFinding[]; facts: ProfileFact[] }) {
   return (
     <div className="space-y-3">
       <h3 className="text-xl font-bold">{title}</h3>
@@ -45,7 +45,7 @@ function Findings({ title, items, facts, tone }: { title: string; tone: string; 
       {items.map((item, i) => {
         const evidence = facts.filter((f) => item.factIds.includes(f.id));
         return (
-          <div key={i} className={`space-y-3 rounded-2xl p-5 text-[15px] ${tone}`}>
+          <div key={i} className="panel space-y-3 p-5 text-[15px]">
             <p className="text-[17px] font-semibold leading-snug"><Checked>{item.title}</Checked></p>
             {evidence.length > 0 ? (
               <div>
@@ -96,6 +96,17 @@ export function StrategyAuditReportView({ report }: { report: StrategyAuditRepor
           </ul>
         )}
 
+        {report.nextChanges[0] && (
+          <section className="rounded-[28px] bg-plum-900 p-6 text-cream-50 lg:p-8">
+            <h2 className="font-sans text-[15px] font-semibold text-plum-200">Empezá por acá</h2>
+            <p className="mt-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] lg:text-[32px]">{report.nextChanges[0].title}</p>
+            <p className="mt-2 max-w-[60ch] text-lg text-plum-100"><Checked>{report.nextChanges[0].action}</Checked></p>
+            {report.nextChanges.length > 1 && (
+              <a href="#auditoria-5" className="btn-cream btn-press mt-5">Ver los {report.nextChanges.length} cambios</a>
+            )}
+          </section>
+        )}
+
         <Section number={1}>
           <div className="max-w-[70ch] space-y-3 text-lg leading-relaxed">
             {report.executiveSummary.map((line, i) => (
@@ -119,8 +130,8 @@ export function StrategyAuditReportView({ report }: { report: StrategyAuditRepor
           </dl>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <Findings title="Fortalezas" tone="bg-yerba-200" items={profile.strengths} facts={profile.facts} />
-            <Findings title="Debilidades" tone="bg-apricot-200" items={profile.weaknesses} facts={profile.facts} />
+            <Findings title="Fortalezas" items={profile.strengths} facts={profile.facts} />
+            <Findings title="Debilidades" items={profile.weaknesses} facts={profile.facts} />
           </div>
 
           <p className="text-[15px] text-plum-700">
@@ -254,7 +265,7 @@ export function StrategyAuditReportView({ report }: { report: StrategyAuditRepor
           <ol className="space-y-4">
             {report.nextChanges.map((c, i) => (
               <li key={i} className="flex gap-4">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-display font-bold ${['bg-apricot-400', 'bg-lilac-300', 'bg-yerba-300'][i % 3]}`}>{i + 1}</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-plum-100 font-semibold text-plum-800">{i + 1}</span>
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <h3 className="text-xl font-bold leading-snug"><Checked>{c.title}</Checked></h3>
                   <p className="text-plum-900"><Checked>{c.action}</Checked></p>
