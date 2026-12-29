@@ -41,7 +41,7 @@ export function HowItWorks({ onNavigate }: { onNavigate: (tab: AppTab) => void }
 
   return (
     <section className="wrap pt-14 lg:pt-20" aria-labelledby="como-funciona">
-      <h2 id="como-funciona" className="mx-auto max-w-[18ch] text-center text-[34px] font-bold leading-[1.05] tracking-[-0.03em] lg:text-[48px]">
+      <h2 id="como-funciona" className="mx-auto max-w-[26ch] text-center text-[34px] font-bold leading-[1.05] tracking-[-0.03em] lg:text-[48px]">
         De no saber qué subir a tener la semana resuelta
       </h2>
       <ul className="mt-8 grid gap-4 lg:mt-12 lg:grid-cols-3">

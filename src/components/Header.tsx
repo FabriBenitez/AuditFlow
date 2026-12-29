@@ -25,7 +25,7 @@ export function Header({ activeTab, setActiveTab, onOpenActions }: HeaderProps) 
   return (
     <header className="on-plum pointer-events-none z-40 -mb-[72px] h-[72px] text-cream-100 md:sticky md:top-0 md:-mb-[92px] md:h-[92px]">
       <div className="mx-auto flex h-full max-w-[1180px] items-end justify-center px-4 pb-2 md:items-center md:px-6 md:pb-0 md:pt-3">
-        <div className="pointer-events-auto flex items-center md:h-[60px] md:w-full md:justify-between md:rounded-full md:border md:border-cream-100/15 md:bg-plum-950/80 md:pl-6 md:pr-2.5 md:shadow-lift md:backdrop-blur-xl">
+        <div className="pointer-events-auto flex items-center md:h-[60px] md:w-full md:justify-between md:rounded-full md:border md:border-cream-100/15 md:bg-plum-950/95 md:pl-6 md:pr-2.5 md:shadow-lift md:backdrop-blur-xl">
           <NavLink
             tab="radar"
             onNavigate={setActiveTab}
