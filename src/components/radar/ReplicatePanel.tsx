@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useModalFocus } from '@/lib/hooks/useModalFocus';
 import { ScriptTimeline, type ScriptBeat } from '@/components/ui/ScriptTimeline';
+import { Photo } from '@/components/ui/Photo';
 import { CopyButton } from '@/components/ui/CopyButton';
 
 export interface ReplicateTarget {
@@ -12,6 +13,8 @@ export interface ReplicateTarget {
   title: string;
   /** Solo en videos reales: los formatos de ejemplo no tienen autor ni vistas. */
   source?: string;
+  /** Foto ilustrativa de los formatos de ejemplo. */
+  cover?: string;
   noviceTip: string;
 }
 
@@ -71,7 +74,12 @@ export function ReplicatePanel({ target, productName, script, onProductNameChang
         className="relative flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-white sm:max-h-none sm:w-[520px] sm:rounded-none"
       >
         <header className="flex items-start justify-between gap-4 border-b border-plum-900/10 px-5 py-4 sm:px-8 sm:py-6">
-          <div className="min-w-0">
+          {target.cover && (
+            <span className="relative h-20 w-[60px] shrink-0 overflow-hidden rounded-lg bg-plum-700">
+              <Photo src={target.cover} eager />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
             <h2 id="replicar-titulo" className="text-[26px] font-bold leading-tight tracking-[-0.02em]">Tu versión de este video</h2>
             <p className="mt-1 line-clamp-2 text-[15px] text-plum-600">
               {target.title}

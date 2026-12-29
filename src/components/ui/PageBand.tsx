@@ -1,16 +1,17 @@
 import React from 'react';
 
 /** Franja ciruela que abre cada pantalla y continúa el menú superior. */
-export function PageBand({ title, lead, children }: { title: string; lead?: string; children?: React.ReactNode }) {
+export function PageBand({ title, lead, children, below }: { title: string; lead?: string; children?: React.ReactNode; below?: React.ReactNode }) {
   return (
     <section className="on-plum bg-plum-900 text-cream-100">
-      <div className="wrap flex flex-col gap-6 pb-8 pt-7 lg:flex-row lg:items-end lg:justify-between lg:pb-10 lg:pt-10">
+      <div className={`wrap flex flex-col gap-6 pt-7 lg:flex-row lg:items-end lg:justify-between lg:pt-10 ${below ? 'pb-6' : 'pb-8 lg:pb-10'}`}>
         <div>
           <h1 className="text-[32px] font-bold leading-[1.08] tracking-[-0.02em] lg:text-[42px]">{title}</h1>
           {lead && <p className="mt-2 max-w-[60ch] text-plum-200 lg:text-lg">{lead}</p>}
         </div>
         {children}
       </div>
+      {below && <div className="wrap pb-8 lg:pb-10">{below}</div>}
     </section>
   );
 }

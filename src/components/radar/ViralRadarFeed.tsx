@@ -9,9 +9,9 @@ import { ContentPillarType, ViralTrendCategory } from '@/types';
 import type { LiveTrendingVideo, LiveViralSearchResponse } from '@/lib/liveViralSearch';
 import { FeedbackPrompt } from '@/components/feedback/FeedbackPrompt';
 import { CopyButton } from '@/components/ui/CopyButton';
-import { FormatPicker } from './FormatPicker';
+import { FormatGallery } from './FormatGallery';
+import { HeroGallery } from './HeroGallery';
 import { LiveVideoCard } from './LiveVideoCard';
-import { PlanPreview } from './PlanPreview';
 import { ReplicatePanel, ReplicateScript, ReplicateTarget } from './ReplicatePanel';
 
 const QUICK_PRODUCT_IDEAS = [
@@ -376,8 +376,8 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
           </div>
 
           {!hasSearch && (
-            <div className="mx-auto w-full max-w-[560px] lg:mr-0">
-              <PlanPreview />
+            <div className="min-w-0">
+              <HeroGallery />
             </div>
           )}
         </div>
@@ -579,8 +579,8 @@ export function ViralRadarFeed({ isActive }: { isActive: boolean }) {
         </div>
       )}
 
-      {/* Formatos de ejemplo, antes de buscar */}
-      {!hasSearch && <FormatPicker onUse={openRemixSheet} />}
+      {/* Ideas de ejemplo, antes de buscar */}
+      {!hasSearch && <FormatGallery onUse={openRemixSheet} />}
 
       <AnimatePresence>
         {sheetVideo && (

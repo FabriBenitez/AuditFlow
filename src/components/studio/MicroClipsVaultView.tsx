@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { MicroClipTemplate, MicroFormatCategory } from '@/types';
 import { CopyButton } from '@/components/ui/CopyButton';
 
@@ -77,7 +78,12 @@ export function MicroClipsVaultView({ productName = 'tu producto o servicio' }: 
               <h3 className="mt-1 text-[22px] font-bold leading-tight">{clip.title}</h3>
               <p className="mt-2 text-[15px] text-plum-700">{clip.algorithmicReason}</p>
 
-              <ol className="mt-5 border-t border-plum-900/10">
+              <details className="group mt-4 border-t border-plum-900/10">
+                <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+                  Ver los {clip.filmingSteps.length} pasos
+                  <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+              <ol className="border-t border-plum-900/10">
                 {clip.filmingSteps.map((step, i) => (
                   <li key={i} className="flex gap-4 border-b border-plum-900/10 py-3 text-[15px]">
                     <span className="w-4 shrink-0 font-bold tabular-nums text-fir-700">{i + 1}</span>
@@ -107,11 +113,12 @@ export function MicroClipsVaultView({ productName = 'tu producto o servicio' }: 
                   <dd className="text-plum-700">{clip.soundAndEditingRecipe.musicVibe}</dd>
                 </div>
               </dl>
+              </details>
 
               <CopyButton
                 text={`PLANTILLA: ${clip.title}\n\nPASOS:\n${clip.filmingSteps.join('\n')}\n\nSFX: ${clip.soundAndEditingRecipe.sfxCue}`}
                 label="Copiar instrucciones"
-                className="mt-6"
+                className="mt-4"
               />
             </article>
           ))}

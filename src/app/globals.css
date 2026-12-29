@@ -174,12 +174,21 @@
   }
 }
 
+/* El texto de la portada entra cuando el panel ya se abrió */
+.hero-caption {
+  animation: hero-caption 320ms cubic-bezier(0.23, 1, 0.32, 1) 220ms both;
+}
+@keyframes hero-caption {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
